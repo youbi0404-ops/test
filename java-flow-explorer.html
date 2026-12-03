@@ -137,7 +137,9 @@ pre.sql{margin:0;padding:10px 12px;font:12px/1.55 var(--mono);white-space:pre-wr
 .doc{color:var(--code-cm);font-family:var(--sans);font-size:12px}
 mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 .hit{background:var(--mark)!important;border-radius:3px}
-#stabs button{padding:7px 7px}
+#stabs{flex-wrap:wrap}
+#stabs button{padding:6px 7px}
+#stabs button small{font-size:10.5px}
 .fh{display:flex;gap:8px;align-items:baseline;cursor:pointer;padding:2px 0 4px;font-family:var(--mono);font-size:12.5px}
 .fh b{font-weight:600}.fh .dir{color:var(--mute);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fh:hover b{color:var(--accent)}
@@ -275,11 +277,12 @@ function tI(T,i,v){return i>=0&&i<T.length&&T[i].t==='i'&&(v===undefined||T[i].v
 function skipAngle(T,i){let d=0;const lim=Math.min(T.length,i+80);for(let k=i;k<lim;k++){const t=T[k];if(t.t==='o'){if(t.v==='<')d++;else if(t.v==='>'){if(--d===0)return k+1;}else if(!',.?[]&'.includes(t.v))return -1;}else if(t.t!=='i')return -1;}return -1;}
 const MODS=new Set(['public','private','protected','static','final','abstract','synchronized','native','transient','volatile','strictfp','default']);
 const KW=new Set(['if','else','for','while','do','switch','case','default','try','catch','finally','return','throw','new','break','continue','synchronized','instanceof','assert','this','super','class','void','int','long','double','float','boolean','char','byte','short','null','true','false','final','throws','extends','implements','import','package','static','public','private','protected','abstract','interface','enum']);
-const CALLKW=new Set(['if','for','while','switch','catch','synchronized','return','new','super','this','assert','throw','else','do','case','function','typeof','var','in','delete']);
+const CALLKW=new Set(['if','for','while','switch','catch','synchronized','return','new','super','this','assert','throw','else','do','case']);
+const JSKW=new Set(['function','typeof','var','in','delete','void']);
 
 function parseAnno(T,p){
   let q=p+1,name='';
-  while(q<T.length&&(T[q].t==='i'||tO(T,q,'.'))){if(T[q].t==='i')name=T[q].v;q++;}
+  if(tI(T,q)){name=T[q].v;q++;while(tO(T,q,'.')&&tI(T,q+1)){name=T[q+1].v;q+=2;}}
   const an={name,args:{}};
   if(tO(T,q,'(')){
     const e=mt(T,q);let cur=an.args.value={strs:[],ids:[]};let d=0;
@@ -295,21 +298,33 @@ function parseAnno(T,p){
 /* 문자열 인자 평가용: "a" + CONST 형태만 추출 */
 function strParts(T,a,b){
   const parts=[];let expect=true;
+  const dyn=()=>parts.length&&parts[0].s!==undefined&&expect?parts.concat({dyn:true}):null;
   for(let k=a;k<b;k++){const t=T[k];
     if(expect){
       if(t.t==='s'){parts.push({s:t.v});expect=false;}
-      else if(t.t==='i'&&!KW.has(t.v)){let id=t.v;while(tO(T,k+1,'.')&&tI(T,k+2)&&k+2<b){id+='.'+T[k+2].v;k+=2;}if(tO(T,k+1,'('))return null;parts.push({id});expect=false;}
-      else return null;
-    }else{if(tO(T,k,'+'))expect=true;else return null;}
+      else if(t.t==='i'&&!KW.has(t.v)){let id=t.v;while(tO(T,k+1,'.')&&tI(T,k+2)&&k+2<b){id+='.'+T[k+2].v;k+=2;}if(tO(T,k+1,'('))return dyn();parts.push({id});expect=false;}
+      else return dyn();
+    }else{if(tO(T,k,'+'))expect=true;else return parts.length&&parts[0].s!==undefined?parts.concat({dyn:true}):null;}
   }
-  return parts.length&&!expect?parts:null;
+  return parts.length&&!expect?parts:dyn();
+}
+/* 메서드 본문의 String 지역변수 = "리터럴" (+ 상수) */
+function scanLocalStr(T,a,b){
+  const out={};
+  for(let k=a;k<b-3;k++){
+    if(!tI(T,k,'String')||!tI(T,k+1)||!tO(T,k+2,'='))continue;
+    if(tO(T,k-1,'.'))continue;
+    let e=k+3,d=0;for(;e<b;e++){const t=T[e];if(t.t!=='o')continue;if(OPEN[t.v])d++;else if(CLOSE[t.v])d--;else if(d===0&&(t.v===';'||t.v===','))break;}
+    const pr=strParts(T,k+3,e);if(pr&&!(T[k+1].v in out))out[T[k+1].v]=pr;k=e;
+  }
+  return out;
 }
 /* 메서드 본문에서 호출 추출 */
 function extractCalls(T,a,b,js){
   const out=[];
   for(let k=a;k<b-1;k++){
     const t=T[k];
-    if(t.t!=='i'||!tO(T,k+1,'(')||CALLKW.has(t.v))continue;
+    if(t.t!=='i'||!tO(T,k+1,'(')||CALLKW.has(t.v)||(js&&JSKW.has(t.v)))continue;
     const pv=T[k-1];let rk='self',rv='';
     if(pv&&pv.t==='i'){ if(!['return','else','do','throw','case','assert'].includes(pv.v))continue; }
     else if(pv&&pv.t==='o'&&pv.v==='.'){
@@ -444,7 +459,7 @@ function parseJava(path,src){
         {const dc=docAt(start);if(dc){me.doc=dc.text;me.sum=dc.sum;me.dl=dc.l;}}
         p=pe+1;while(p<end&&!O(p,'{')&&!O(p,';'))p++;
         if(O(p,'{')){const be=mt(T,p,end+1);me.abstract=false;me.bodyA=T[p].a;me.bodyB=T[be].b;me.bl=T[p].l;me.endLine=T[be].l;
-          me.raw=extractCalls(T,p+1,be);me.locals=scanLocals(T,p+1,be);me.inline=scanInlineSql(T,p+1,be);p=be+1;}
+          me.raw=extractCalls(T,p+1,be);me.locals=scanLocals(T,p+1,be);me.lstr=scanLocalStr(T,p+1,be);me.inline=scanInlineSql(T,p+1,be);p=be+1;}
         else p++;
         if(!me.ctor)cls.methods.push(me);
       }else{
@@ -513,13 +528,16 @@ function parseXml(path,text,db){
       for(const pr of kids(b,'property')){
         const pn=pr.getAttribute('name');let ref=pr.getAttribute('ref');
         if(!ref){const r=kids(pr,'ref')[0];if(r)ref=r.getAttribute('bean')||r.getAttribute('local');}
-        if(pn&&ref)props[pn]=ref;
+        if(pn&&ref)props[pn]=(pn in props&&props[pn]!==ref)?'':ref;
         if(/UrlHandlerMapping$/.test(cls)&&pn&&/^(mappings|urlMap)$/.test(pn)){
           for(const e of pr.getElementsByTagNameNS('*','prop'))db.urlMaps.push({url:e.getAttribute('key'),bean:e.textContent.trim()});
           for(const e of pr.getElementsByTagNameNS('*','entry'))db.urlMaps.push({url:e.getAttribute('key'),bean:e.getAttribute('value-ref')||e.getAttribute('value')});
           for(const e of kids(pr,'value'))for(const ln of e.textContent.split(/\n/)){const mm=ln.trim().match(/^(\S+)\s*=\s*(\S+)$/);if(mm)db.urlMaps.push({url:mm[1],bean:mm[2]});}
         }
       }
+      for(const at of Array.from(b.attributes)){if(at.prefix!=='p')continue;let pn=at.localName,ref=null;
+        if(/-ref$/.test(pn)){pn=pn.slice(0,-4);ref=at.value;}else{const mm=at.value.match(/#\{\s*new\s+([\w.$]+)\s*\(/);if(mm)ref='#cls:'+mm[1];}
+        if(ref)props[pn]=(pn in props&&props[pn]!==ref)?'':ref;}
       if(Object.keys(props).length)db.beanProps.set(cls,props);
     }
     return true;
@@ -610,7 +628,7 @@ function matchServer(s0,cls){
  *  3. 모델 구축 (타입 해석, 호출 그래프)
  * ===================================================================== */
 let DB=null;
-function newDB(){return {nFiles:0,nJava:0,nXml:0,nUi:0,uiMiss:0,jsGlobal:new Map(),urlIndex:new Map(),urlSeg:new Map(),files:[],classes:[],methods:[],sqls:[],tables:new Map(),entries:[],bySimple:new Map(),byFqn:new Map(),beans:new Map(),beanProps:new Map(),urlMaps:[],srcs:new Map(),fails:[],unresolved:0,name:''};}
+function newDB(){return {nFiles:0,nJava:0,nXml:0,sqlMiss:[],nUi:0,uiMiss:0,jsGlobal:new Map(),urlIndex:new Map(),urlSeg:new Map(),files:[],classes:[],methods:[],sqls:[],tables:new Map(),entries:[],bySimple:new Map(),byFqn:new Map(),beans:new Map(),beanProps:new Map(),urlMaps:[],srcs:new Map(),fails:[],unresolved:0,name:''};}
 const decap=s=>s?s[0].toLowerCase()+s.slice(1):s;
 const lastSeg=s=>s.slice(s.lastIndexOf('.')+1);
 function annoOf(list,name){return list.find(a=>a.name===name);}
@@ -627,7 +645,7 @@ function resolveType(name,ctx){
   }
   const l=DB.bySimple.get(name);return l?l[0]:null;
 }
-function beanClass(id){const fq=DB.beans.get(id);return fq?DB.byFqn.get(fq)||null:null;}
+function beanClass(id){if(id&&id.startsWith('#cls:'))return DB.byFqn.get(id.slice(5))||null;const fq=DB.beans.get(id);return fq?DB.byFqn.get(fq)||null:null;}
 function superOf(c){if(c._sup!==undefined)return c._sup;return c._sup=(c.kind==='class'&&c.ext[0]?resolveType(c.ext[0],c):null)||null;}
 function parentsOf(c){if(c._par)return c._par;const out=[];for(const n of c.ext.concat(c.impl)){const t=resolveType(n,c);if(t&&t!==c)out.push(t);}return c._par=out;}
 function findMethod(c,name,ac,seen){
@@ -654,14 +672,17 @@ function fieldInfo(cls,name){
   }
   return null;
 }
-function evalParts(parts,cls){
-  if(!parts)return null;let s='';
+function evalParts(parts,cls,m,dp){
+  if(!parts||(dp||0)>4)return null;let s='';
+  const pre=()=>s.length>=4&&/^[\w.$-]+$/.test(s)?{prefix:s}:null;
   for(const p of parts){
     if(p.s!==undefined){s+=p.s;continue;}
+    if(p.dyn)return pre();
+    if(m&&m.lstr&&!p.id.includes('.')&&m.lstr[p.id]){const v=evalParts(m.lstr[p.id],cls,null,(dp||0)+1);if(typeof v==='string'){s+=v;continue;}if(v&&v.prefix){s+=v.prefix;return pre();}return pre();}
     let owner=cls,fn=p.id;
     if(p.id.includes('.')){const i=p.id.lastIndexOf('.');owner=resolveType(p.id.slice(0,i),cls);fn=p.id.slice(i+1);}
     let v=null,hop=0;while(owner&&hop++<12){const f=owner.fields[fn];if(f){v=f.constStr;break;}owner=superOf(owner);}
-    if(v==null)return null;s+=v;
+    if(v==null)return pre();s+=v;
   }
   return s;
 }
@@ -694,16 +715,26 @@ function resolveCall(r,m){
         if(!res.targets.length)res.targets.push(mm);
         if(mm.sql)res.sqls.push(mm.sql);
       }else res.targets.push(mm);
-    }else if(r.rk!=='self'&&r.rk!=='super')res.miss=true;
+    }else if(r.rk!=='self'&&r.rk!=='super'&&!isAccessorOf(type,r.n))res.miss=true;
   }
   if(scr&&r.sl)for(const s0 of r.sl){const hit=matchServer(s0,cls);
     if(hit){for(const t of hit)if(!res.targets.includes(t)&&t!==m)res.targets.push(t);}
     else if(/\.(do|action|jsp|xpl|json)([?#]|$)/i.test(s0.trim()))res.urlMiss=s0.trim();}
   for(const ap of r.ap){
-    const s=evalParts(ap,cls);if(!s)continue;
-    const l=DB.sqlIndex.get(s);if(l)for(const q of l)if(!res.sqls.includes(q))res.sqls.push(q);
+    const s=evalParts(ap,cls,m);if(!s)continue;
+    if(typeof s==='string'){const l=DB.sqlIndex.get(s);if(l){for(const q of l)if(!res.sqls.includes(q))res.sqls.push(q);}else if(ap===r.ap[0]&&/^[A-Za-z_$][\w$]*\.[A-Za-z_$][\w$]*$/.test(s)&&/^(select|insert|update|delete|query|find|create|remove|execute|exec|list|save|batch|get(Object|List|Map|Count))/i.test(r.n)&&(cls.layer==='dao'||/^(selectOne|selectList|selectMap|queryFor|insert|update|delete)/.test(r.n)))res.sqlMiss=s;continue;}
+    const P=s.prefix,K=DB.sqlKeys;if(!K||(!P.includes('.')&&P.length<8))continue;
+    let lo=0,hi=K.length;while(lo<hi){const mid=(lo+hi)>>1;if(K[mid]<P)lo=mid+1;else hi=mid;}
+    let n=0;for(let i=lo;i<K.length&&K[i].startsWith(P)&&n<12;i++,n++)for(const q of DB.sqlIndex.get(K[i]))if(!res.sqls.includes(q)){res.sqls.push(q);res.dyn=true;}
   }
   return res;
+}
+function isAccessorOf(type,name){
+  const mm=/^(get|set|is)([A-Z]\w*)$/.exec(name);if(!mm)return false;
+  if(type.layer==='model')return true;
+  const fn=decap(mm[2]);let c=type,hop=0;
+  while(c&&hop++<12){if(c.fields[fn]||c.annos.some(a=>/^(Getter|Setter|Data|Value)$/.test(a.name)))return true;c=superOf(c);}
+  return false;
 }
 function classify(c){
   const n=c.simple,a=c.annos.map(x=>x.name),e=c.ext.concat(c.impl).map(lastSeg).join(' ');
@@ -734,12 +765,13 @@ function buildModel(){
   const idx=(k,q)=>{if(!db.sqlIndex.has(k))db.sqlIndex.set(k,[]);db.sqlIndex.get(k).push(q);};
   for(const q of db.sqls){idx(q.sid,q);if(q.ns)idx(q.ns+'.'+q.sid,q);
     if(q.ns){const mc=db.byFqn.get(q.ns);if(mc){const l=mc.mByName.get(q.sid);if(l)l.forEach(m=>m.sql=q);}}}
+  db.sqlKeys=[...db.sqlIndex.keys()].sort();
   // URL 매핑된 클래스는 컨트롤러 계층으로
   for(const u of db.urlMaps){const c=u.cls?db.byFqn.get(u.cls):beanClass(u.bean);if(c){u.c=c;if(c.layer==='etc')c.layer='controller';}}
   // 호출 해석
   const link=m=>{
     const items=[];
-    for(const r of m.raw){const res=resolveCall(r,m);if(res.miss)db.unresolved++;if(res.urlMiss){(m.urlMiss=m.urlMiss||[]).push(res.urlMiss);db.uiMiss++;}if(res.targets.length||res.sqls.length)items.push(res);}
+    for(const r of m.raw){const res=resolveCall(r,m);if(res.miss)db.unresolved++;if(res.urlMiss){(m.urlMiss=m.urlMiss||[]).push(res.urlMiss);db.uiMiss++;}if(res.sqlMiss&&!res.sqls.length)db.sqlMiss.push({m,id:res.sqlMiss,line:r.l});if(res.targets.length||res.sqls.length)items.push(res);}
     m.inline.forEach((g,i)=>{const info=sqlInfo(g.text);
       const q={key:m.cls.fqn+'.'+m.name+'#inline'+i,sid:m.cls.simple+'.'+m.name+' 인라인SQL'+(m.inline.length>1?' #'+(i+1):''),ns:'',file:m.cls.file,line:g.l,text:g.text,type:info.type,tables:info.tables,kind:'inline',callers:[]};
       db.sqls.push(q);items.push({targets:[],sqls:[q],line:g.l,name:'(inline)'});});
@@ -790,7 +822,7 @@ function buildModel(){
 /* =====================================================================
  *  4. 파일 로딩
  * ===================================================================== */
-const SKIP_DIR=/(^|\/)(\.git|\.svn|\.idea|\.settings|node_modules|target|build|dist|out|classes)\//;
+const SKIP_DIR=/(^|\/)(\.git|\.svn|\.idea|\.settings|node_modules|target|build|dist|out|classes|src\/test)\//;
 function decode(buf,mode){
   if(mode!=='auto')return new TextDecoder(mode).decode(buf);
   const head=new TextDecoder('latin1').decode(buf.slice(0,200));
@@ -955,6 +987,8 @@ function render(){
   else{tool.classList.add('hide');renderClass(view,sel.cls);}
 }
 /* ---------- 트리 공통 ---------- */
+const sqlGroupKey=s=>s.kind==='xml'?(s.ns?s.ns+'.':'')+s.sid:s.key;
+function sqlVariants(s){return s.kind==='xml'?(DB.sqlIndex.get((s.ns?s.ns+'.':'')+s.sid)||[s]).filter(q=>sqlGroupKey(q)===sqlGroupKey(s)):[s];}
 function kidsDown(it){
   if(it.t==='sql')return it.sql.tables.map(t=>({t:'tb',tb:DB.tables.get(t.name),ops:t.ops}));
   if(it.t!=='m')return [];
@@ -965,7 +999,7 @@ function kidsDown(it){
       if(S.hideUtil&&t.cls.layer==='util')continue;
       const k='m'+t.id,ex=seen.get(k);if(ex){ex.n++;continue;}
       const x={t:'m',m:t,line:e.line,poly:e.targets.length>1&&it.m.cls.layer!=='screen',n:1};seen.set(k,x);out.push(x);}
-    for(const s of e.sqls){const k='s'+s.key,ex=seen.get(k);if(ex){ex.n++;continue;}const x={t:'sql',sql:s,line:e.line,n:1};seen.set(k,x);out.push(x);}
+    for(const s of e.sqls){const k='s'+sqlGroupKey(s),ex=seen.get(k);if(ex){if(ex.sql!==s){if(!ex.vars.includes(s))ex.vars.push(s);}else ex.n++;continue;}const x={t:'sql',sql:s,line:e.line,n:1,vars:[s],dyn:!!e.dyn};seen.set(k,x);out.push(x);}
   }
   return out;
 }
@@ -989,7 +1023,7 @@ function rowOf(it,dir){
     if(!it.root)row.appendChild(h('button',{class:'go',title:'이 메서드를 기준으로 보기',onclick:e=>{e.stopPropagation();select({t:'m',m});}},'→ 기준으로'));
     row.ondblclick=()=>{if(!it.root)select({t:'m',m});};
   }else if(it.t==='sql'){
-    const s=it.sql;row.append(badge('sql'),h('span',{text:s.sid}),h('span',{class:'dim',text:CRUD[s.type]+(s.kind==='inline'?' · 소스 내 SQL(추정)':'')}),docSpan(s.sum)||'');
+    const s=it.sql;row.append(badge('sql'),h('span',{text:s.sid}),it.vars&&it.vars.length>1?h('span',{class:'tag',title:it.vars.map(q=>q.file.split('/').pop()).join('\n'),text:'DB별 '+it.vars.length+'개'}):'',it.dyn?h('span',{class:'tag warn',title:'SQL ID를 실행 시점에 조립합니다. 접두어가 같은 SQL을 후보로 표시합니다.',text:'동적 ID 후보'}):'',h('span',{class:'dim',text:CRUD[s.type]+(s.kind==='inline'?' · 소스 내 SQL(추정)':'')}),docSpan(s.sum)||'');
     if(dir==='down')for(const t of s.tables.slice(0,4))row.appendChild(h('span',{class:'tag tb',text:t.name,onclick:e=>{e.stopPropagation();select({t:'table',tb:DB.tables.get(t.name)});}}));
   }else{
     row.append(badge('table'),h('span',{text:it.tb.name}),h('span',{class:'dim',text:it.ops||''}));
@@ -1356,7 +1390,7 @@ function renderClass(view,c){
 function renderDash(view){
   const cards=h('div',{class:'cards'});
   const card=(n,l)=>cards.appendChild(h('div',{class:'card'},h('div',{class:'n',text:String(n)}),h('div',{class:'l',text:l})));
-  card(DB.nJava,'Java 파일');card(DB.nXml,'설정/SQL XML');if(DB.nUi){card(DB.nUi,'화면/스크립트(xfdl·xjs)');card(DB.uiMiss,'화면→서버 미연결 URL');}card(DB.classes.length,'클래스');card(DB.methods.length,'메서드');card(DB.entries.length,'진입점(URL 등)');card(DB.sqls.length,'SQL');card(DB.tables.size,'테이블');card(DB.unresolved,'해석 못한 호출');
+  card(DB.nJava,'Java 파일');card(DB.nXml,'설정/SQL XML');if(DB.nUi){card(DB.nUi,'화면/스크립트(xfdl·xjs)');card(DB.uiMiss,'화면→서버 미연결 URL');}card(DB.classes.length,'클래스');card(DB.methods.length,'메서드');card(DB.entries.length,'진입점(URL 등)');card(DB.sqls.length,'SQL');card(DB.tables.size,'테이블');card(DB.unresolved,'해석 못한 호출');if(DB.sqlKeys&&DB.sqlKeys.length)card(DB.sqlMiss.length,'SQL ID 불일치 의심');
   view.appendChild(cards);
   view.appendChild(h('p',{class:'note',text:'왼쪽 목록에서 진입점(URL)이나 메서드를 고르면 호출 흐름이 그려집니다. 분석 시간 '+DB.ms+'ms.'}));
   const g=h('div',{class:'grid2'});view.appendChild(g);
@@ -1365,13 +1399,22 @@ function renderDash(view){
   const lc={};for(const c of DB.classes)lc[c.layer]=(lc[c.layer]||0)+1;
   const lrows=Object.keys(lc).sort((a,b)=>lc[b]-lc[a]).map(k=>({bd:badge(k),nm:LAYER[k][1],v:lc[k],go:()=>{S.stab='class';renderSideTabs();renderSide();}}));
   rank('계층별 클래스 수',lrows,Math.max(1,...lrows.map(r=>r.v)));
-  const tr=[...DB.tables.values()].sort((a,b)=>b.sqls.length-a.sqls.length).slice(0,12).map(t=>({bd:badge('table'),nm:t.name,v:t.sqls.length,go:()=>select({t:'table',tb:t})}));
+  const tcnt=t=>new Set(t.sqls.map(x=>sqlGroupKey(x.sql))).size;
+  const tr=[...DB.tables.values()].sort((a,b)=>tcnt(b)-tcnt(a)).slice(0,12).map(t=>({bd:badge('table'),nm:t.name,v:tcnt(t),go:()=>select({t:'table',tb:t})}));
   rank('SQL에서 많이 쓰이는 테이블',tr,Math.max(1,...tr.map(r=>r.v)));
   const reach=m=>{const seen=new Set([m]),q=[m];while(q.length&&seen.size<3000){const x=q.pop();for(const e of x.out)for(const t of e.targets)if(!seen.has(t)){seen.add(t);q.push(t);}}return seen.size-1;};
   const er=DB.entries.map(e=>({e,v:reach(e.m)})).sort((a,b)=>b.v-a.v).slice(0,12).map(x=>({bd:badge(x.e.m.cls.layer),nm:x.e.url,v:x.v,go:()=>select({t:'m',m:x.e.m})}));
   rank('흐름이 복잡한 진입점 (도달 메서드 수)',er,Math.max(1,...er.map(r=>r.v)));
   const fi=DB.methods.filter(m=>!m.acc&&m.cls.layer!=='model').sort((a,b)=>b.inn.length-a.inn.length).slice(0,12).filter(m=>m.inn.length).map(m=>({bd:badge(m.cls.layer),nm:mLabel(m),v:m.inn.length,go:()=>{S.tab='rev';select({t:'m',m});S.tab='rev';render();}}));
   rank('여러 곳에서 호출되는 공통 메서드 (수정 시 영향 큼)',fi,Math.max(1,...fi.map(r=>r.v)));
+  if(DB.sqlMiss.length){
+    const near=id=>{const ns=id.slice(0,id.indexOf('.')),sid=id.slice(id.indexOf('.')+1);const c=[];
+      for(const k of DB.sqlKeys){const d=k.indexOf('.');if(d<0)continue;if(k.slice(d+1)===sid||k.slice(0,d)===ns&&k.slice(d+1).toLowerCase()===sid.toLowerCase())c.push(k);if(c.length>=3)break;}return c;};
+    const b=h('div',{class:'box'},h('h3',{text:'SQL ID 불일치 의심 '+DB.sqlMiss.length+'건 (코드에서 호출하지만 매퍼에 없는 ID)'}));
+    for(const x of DB.sqlMiss.slice(0,60)){const nb=near(x.id);
+      b.appendChild(h('div',{class:'rk',style:'align-items:flex-start',title:'클릭: 호출하는 메서드로 이동',onclick:()=>{select({t:'m',m:x.m});focusDetail({t:'m',m:x.m,line:x.line});}},badge(x.m.cls.layer),
+        h('div',{style:'flex:1;min-width:0'},h('div',{class:'nm',style:'white-space:normal;word-break:break-all'},h('b',{text:x.id})),h('div',{class:'doc',text:'← '+mLabel(x.m)+' L'+x.line}),nb.length?h('div',{style:'margin-top:2px'},h('span',{class:'tag warn',title:'이름이 비슷한 SQL',text:'비슷한 ID: '+nb.join(', ')})):null)));}
+    g.appendChild(b);}
   if(DB.fails.length){const b=h('div',{class:'box'},h('h3',{text:'읽지 못한 파일 '+DB.fails.length+'건'}));DB.fails.slice(0,50).forEach(f=>b.appendChild(h('div',{class:'kv',text:f})));g.appendChild(b);}
 }
 /* ---------- 상세 패널 ---------- */
@@ -1420,6 +1463,7 @@ function focusDetail(it){
     sec.appendChild(h('div',{class:'kv',text:s.file+' : '+s.line+'행'}));
     if(s.sum)sec.appendChild(h('div',{class:'docbox',text:s.sum}));
     if(s.tables.length)sec.appendChild(h('div',{class:'kv',style:'margin-top:4px'},s.tables.map(t=>h('span',{class:'tag tb',text:t.name+' ('+t.ops+')',onclick:()=>select({t:'table',tb:DB.tables.get(t.name)})}))));
+    {const vs=sqlVariants(s);if(vs.length>1){const d=h('div',{class:'kv',style:'margin-top:4px'},'같은 ID의 다른 파일(DB별 등): ');vs.forEach(q=>d.appendChild(h('span',{class:'chip',onclick:()=>focusDetail({t:'sql',sql:q})},(q===s?'● ':'')+q.file.split('/').pop())));sec.appendChild(d);}}
     sec.appendChild(h('div',{class:'acts'},h('button',{onclick:()=>select({t:'sql',sql:s})},'이 SQL을 쓰는 곳 역추적')));
     box.appendChild(sec);box.appendChild(h('pre',{class:'sql',text:s.text.replace(/\n[ \t]{6,}/g,'\n    ')}));
   }else if(it.t==='file'){
