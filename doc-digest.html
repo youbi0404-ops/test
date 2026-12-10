@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YxACSK2mQDStTpwP9SnV2pP44EYXEGO1ybBcE4uzICI=' 'sha256-rBFIoYcfDDgye7eRTm/9kjT0EsP9D9I/yiM9TY/iSpQ='; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Doc Digest — 로컬 문서 검색·취합 요약</title>
 <style>
@@ -209,10 +209,11 @@ function huff(lens,n){
   return{t,bits:max};
 }
 let FIXL=null,FIXD=null;
+const MAX_OUT=256*1048576;
 function inflateRaw(src,pos,lenient){
   pos=pos||0;const n=src.length;
-  let out=new Uint8Array(Math.max(4096,(n-pos)*4)),op=0,bb=0,bc=0;
-  const grow=need=>{let cap=out.length*2;while(cap<op+need)cap*=2;const o=new Uint8Array(cap);o.set(out.subarray(0,op));out=o;};
+  let out=new Uint8Array(Math.min(1<<26,Math.max(4096,(n-pos)*4))),op=0,bb=0,bc=0;
+  const grow=need=>{if(op+need>MAX_OUT){const e=new Error('압축을 풀면 너무 커지는 파일입니다(압축 폭탄 의심)');e.bomb=true;throw e;}let cap=out.length*2;while(cap<op+need)cap*=2;const o=new Uint8Array(cap);o.set(out.subarray(0,op));out=o;};
   const fill=k=>{while(bc<k){if(pos>=n){if(pos>n+8)throw new Error('압축 데이터가 잘렸습니다');pos++;}else bb|=src[pos++]<<bc;bc+=8;}};
   const bits=k=>{fill(k);const v=bb&((1<<k)-1);bb>>>=k;bc-=k;return v;};
   const sym=h=>{const k=h.bits;fill(k);const e=h.t[bb&((1<<k)-1)],l=e&15;if(!l)throw new Error('압축 데이터 오류');bb>>>=l;bc-=l;return e>>4;};
@@ -254,7 +255,7 @@ function inflateRaw(src,pos,lenient){
       }else throw new Error('압축 데이터 오류');
       if(fin)break;
     }
-  }catch(e){if(!lenient||!op)throw e;}
+  }catch(e){if(e.bomb||!lenient||!op)throw e;}
   return out.length>op*2?out.slice(0,op):out.subarray(0,op);
 }
 function inflateZlib(b,lenient){let p=0;if(b.length>2&&(b[0]&15)===8&&((b[0]<<8|b[1])%31)===0){p=2;if(b[1]&32)p+=4;}return inflateRaw(b,p,lenient);}
@@ -279,10 +280,14 @@ function unzip(b){
   return{names:[...files.keys()],has:n=>files.has(n),read,text:n=>{const d=read(n);return d?decode(d,'utf-8'):'';}};
 }
 function unent(s){return s.indexOf('&')<0?s:s.replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g,(m,e)=>e==='amp'?'&':e==='lt'?'<':e==='gt'?'>':e==='quot'?'"':e==='apos'?"'":String.fromCodePoint(e[1]==='x'?parseInt(e.slice(2),16):parseInt(e.slice(1),10)));}
+/* open…close 사이를 차례로 꺼낸다(닫는 표시가 없으면 거기서 끝). 정규식 대신 써서 조작된 입력에도 선형 시간 */
+function eachBetween(s,open,close,fn){let p=0;for(;;){const a=s.indexOf(open,p);if(a<0)return;const b=s.indexOf(close,a+open.length);if(b<0)return;fn(s.slice(a+open.length,b));p=b+close.length;}}
+function cutBetween(s,open,close){let o='',p=0;for(;;){const a=s.indexOf(open,p);if(a<0)break;const b=s.indexOf(close,a+open.length);o+=s.slice(p,a)+' ';if(b<0){p=s.length;break;}p=b+close.length;}return o+s.slice(p);}
+function trimPipes(s){return s.split('\n').map(l=>{let e=l.length;while(e>0&&(l.charCodeAt(e-1)===32||l.charCodeAt(e-1)===124))e--;return e<l.length?l.slice(0,e):l;}).join('\n');}
 const XSKIP=new Set(['pPr','sectPr','Fallback']);
 /* WordprocessingML / HWPML / DrawingML 공통: <t> 안의 글자만 모으고 문단·표 경계를 줄바꿈으로 */
 function xmlText(xml){
-  const out=[];let inT=0,cell=0,skip=0,m;const re=/<(\/?)(?:[\w.-]+:)?([\w.-]+)([^>]*)>|([^<]+)/g;
+  const out=[];let inT=0,cell=0,skip=0,m;const re=/<(\/?)(?:[\w.-]+:)?([\w.-]+)([^<>]*)>|([^<]+)/g;
   while((m=re.exec(xml))){
     if(m[4]!==undefined){if(inT&&!skip)out.push(m[4]);continue;}
     const close=m[1]==='/',tag=m[2],self=m[3].charCodeAt(m[3].length-1)===47;
@@ -297,7 +302,7 @@ function xmlText(xml){
       case'tr':if(close)out.push('\n');break;
     }
   }
-  return unent(out.join('')).replace(/(?: *\|)+ *(?=\n|$)/g,'');
+  return trimPipes(unent(out.join('')));
 }
 function parseDocx(z){
   let t=xmlText(z.text('word/document.xml'));
@@ -314,21 +319,22 @@ function parsePptx(z){
   return{pages:sl.map(n=>xmlText(z.text(n))),pageLabel:'슬라이드 '};
 }
 function parseXlsx(z){
-  const ss=[];const sx=z.text('xl/sharedStrings.xml');let m;
-  if(sx){const re=/<si>([\s\S]*?)<\/si>|<si\/>/g;while((m=re.exec(sx))){let t='';if(m[1]){const body=m[1].replace(/<rPh[\s\S]*?<\/rPh>/g,''),r2=/<t[^>]*>([^<]*)<\/t>/g;let k;while((k=r2.exec(body)))t+=k[1];}ss.push(unent(t));}}
+  const ss=[],tOf=x=>{let t='';eachBetween(x,'<t','</t>',y=>{const k=y.indexOf('>');if(k>=0&&(k===0||y.charCodeAt(0)===32))t+=y.slice(k+1);});return unent(t);};
+  eachBetween(z.text('xl/sharedStrings.xml'),'<si>','</si>',x=>ss.push(tOf(cutBetween(x,'<rPh','</rPh>'))));
   const names=z.names.filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort(numSort),pages=[];
   for(const n of names){
-    const x=z.text(n),rows=[],rr=/<row[^>]*>([\s\S]*?)<\/row>/g;
-    while((m=rr.exec(x))){
-      const cells=[],cr=/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;let c;
-      while((c=cr.exec(m[1]))){
-        if(c[2]===undefined)continue;
-        const t=(c[1].match(/\bt="(\w+)"/)||[])[1];let v=(c[2].match(/<v>([^<]*)<\/v>/)||[])[1];
-        if(t==='s')v=ss[+v];else if(t==='inlineStr'){v=(c[2].match(/<t[^>]*>([^<]*)<\/t>/)||[])[1];if(v)v=unent(v);}else if(v!==undefined)v=unent(v);
+    const rows=[];
+    eachBetween(z.text(n),'<row','</row>',row=>{
+      const cells=[];
+      eachBetween(row,'<c ','</c>',c=>{
+        const k=c.indexOf('>');if(k<0)return;
+        const at=c.slice(0,k),body=c.slice(k+1),t=(at.match(/\bt="(\w+)"/)||[])[1];let v;
+        eachBetween(body,'<v>','</v>',x=>{if(v===undefined)v=x;});
+        if(t==='s')v=ss[+v];else if(t==='inlineStr')v=tOf(body);else if(v!==undefined)v=unent(v);
         if(v!==undefined&&v!=='')cells.push(v);
-      }
+      });
       if(cells.length)rows.push(cells.join(' | '));
-    }
+    });
     pages.push(rows.join('\n'));
   }
   return{pages,pageLabel:'시트 '};
@@ -391,7 +397,7 @@ function parseHwp(cfb){
   }
   const paras=[];
   for(const n of secs){
-    let d=cfb.read(n);
+    let d=cfb.read(n);if(!d)continue;
     if(flags&1){try{d=inflateRaw(d,0,true);}catch(e){d=inflateZlib(d,true);}}
     let p=0;
     while(p+4<=d.length){const h=u32(d,p);p+=4;let size=h>>>20;if(size===0xFFF){size=u32(d,p);p+=4;}if((h&0x3FF)===67){const t=hwpPara(d,p,Math.min(p+size,d.length));if(t)paras.push(t);}p+=size;}
@@ -420,8 +426,8 @@ function parseDoc(cfb){
   }
   if(!out)throw new Error('Word 문서 본문을 읽지 못했습니다');
   for(let i=0;i<3;i++)out=out.replace(/\x13[^\x13\x14\x15]*\x14/g,'').replace(/\x13[^\x13\x14\x15]*\x15/g,'');
-  out=out.replace(/[\x13\x14\x15\x01\x02\x05\x08\x1F]/g,'').replace(/\x07\x07/g,'\n').replace(/\x07/g,' | ').replace(/[\r\x0B\x0C]/g,'\n').replace(/\x1E/g,'-').replace(/(?: *\|)+ *(?=\n|$)/g,'');
-  return{text:out};
+  out=out.replace(/[\x13\x14\x15\x01\x02\x05\x08\x1F]/g,'').replace(/\x07\x07/g,'\n').replace(/\x07/g,' | ').replace(/[\r\x0B\x0C]/g,'\n').replace(/\x1E/g,'-');
+  return{text:trimPipes(out)};
 }
 
 /* ───────────── 텍스트 ───────────── */
@@ -436,7 +442,9 @@ function parseTxt(b){
 }
 function parseHtml(b){
   let s=parseTxt(b);
-  s=s.replace(/<(script|style|head)\b[\s\S]*?<\/\1>/gi,' ').replace(/<!--[\s\S]*?-->/g,' ').replace(/<(?:br|\/p|\/div|\/li|\/tr|\/h\d)\b[^>]*>/gi,'\n').replace(/<[^>]+>/g,' ');
+  s=cutBetween(s,'<!--','-->');
+  for(const tag of['script','style','head']){const lo=s.toLowerCase();let o='',p=0;for(;;){const a=lo.indexOf('<'+tag,p);if(a<0)break;const b=lo.indexOf('</'+tag,a);o+=s.slice(p,a)+' ';if(b<0){p=s.length;break;}p=b;}s=o+s.slice(p);}
+  s=s.replace(/<(?:br|\/p|\/div|\/li|\/tr|\/h\d)\b[^<>]*>/gi,'\n').replace(/<[^<>]+>/g,' ');
   return unent(s.replace(/&nbsp;/g,' '));
 }
 
@@ -471,6 +479,7 @@ function parseObj(L){
   }
   if(c===60){
     if(b[L.p+1]===60){
+      if((L.d=(L.d||0)+1)>200)throw new Error('PDF 구조가 비정상적으로 깊습니다');
       L.p+=2;const d={};
       for(;;){
         skipWs(L);if(L.p>=n)break;
@@ -479,9 +488,9 @@ function parseObj(L){
         if(typeof k!=='string'||k[0]!=='/')continue;
         const v=parseObj(L);if(v===EOF)break;
         if(v instanceof Kw){if(v.k==='>'&&b[L.p]===62){L.p++;break;}continue;}
-        d[k.slice(1)]=v;
+        if(k!=='/__proto__')d[k.slice(1)]=v;
       }
-      return d;
+      L.d--;return d;
     }
     let p=L.p+1,s='',hi=-1;
     while(p<n&&b[p]!==62){const ch=b[p++];const v=ch>=48&&ch<=57?ch-48:ch>=65&&ch<=70?ch-55:ch>=97&&ch<=102?ch-87:-1;if(v<0)continue;if(hi<0)hi=v;else{s+=String.fromCharCode(hi<<4|v);hi=-1;}}
@@ -489,9 +498,10 @@ function parseObj(L){
     L.p=p+1;return new Str(s);
   }
   if(c===91){
+    if((L.d=(L.d||0)+1)>200)throw new Error('PDF 구조가 비정상적으로 깊습니다');
     L.p++;const a=[];
     for(;;){skipWs(L);if(L.p>=n)break;if(b[L.p]===93){L.p++;break;}const v=parseObj(L);if(v===EOF)break;if(v instanceof Kw){if(v.k==='endobj'||v.k==='stream')break;continue;}a.push(v);}
-    return a;
+    L.d--;return a;
   }
   let s=L.p,p=s;while(p<n&&!WS[b[p]]&&!DL[b[p]])p++;
   if(p===s){L.p=s+1;return new Kw(String.fromCharCode(c));}
@@ -541,7 +551,7 @@ function lzw(src,early){
   let o=new Uint8Array(Math.max(1024,src.length*4)),op=0,bb=0,bc=0,size=9,next=258,old=-1,p=0;
   const L=c=>c<256?1:ln[c];
   const first=c=>{while(c>=256)c=pre[c];return c;};
-  const emit=c=>{const l=L(c);if(op+l>o.length){const t=new Uint8Array(Math.max(o.length*2,op+l));t.set(o.subarray(0,op));o=t;}for(let i=l-1;i>0;i--){o[op+i]=suf[c];c=pre[c];}o[op]=c;op+=l;};
+  const emit=c=>{const l=L(c);if(op+l>MAX_OUT)throw new Error('압축을 풀면 너무 커지는 파일입니다(압축 폭탄 의심)');if(op+l>o.length){const t=new Uint8Array(Math.max(o.length*2,op+l));t.set(o.subarray(0,op));o=t;}for(let i=l-1;i>0;i--){o[op+i]=suf[c];c=pre[c];}o[op]=c;op+=l;};
   for(;;){
     while(bc<size){if(p>=src.length)return o.subarray(0,op);bb=(bb<<8)|src[p++];bc+=8;}
     const code=(bb>>>(bc-size))&((1<<size)-1);bc-=size;bb&=(1<<bc)-1;
@@ -572,28 +582,26 @@ function ahex(d){const o=[];let hi=-1;for(let i=0;i<d.length;i++){const c=d[i];i
 function parseCMap(s){
   const map=new Map();let m;
   const hx=h=>{h=h.replace(/\s+/g,'');if(h.length<=2)return h?String.fromCharCode(parseInt(h,16)):'';let o='';for(let i=0;i+3<h.length;i+=4)o+=String.fromCharCode(parseInt(h.substr(i,4),16));return o;};
-  const rc=/beginbfchar([\s\S]*?)endbfchar/g;
-  while((m=rc.exec(s))){const re=/<([0-9a-fA-F\s]+)>\s*<([0-9a-fA-F\s]*)>/g;let k;while((k=re.exec(m[1])))map.set(parseInt(k[1].replace(/\s/g,''),16),hx(k[2]));}
-  const rr=/beginbfrange([\s\S]*?)endbfrange/g;
-  while((m=rr.exec(s))){
+  eachBetween(s,'beginbfchar','endbfchar',blk=>{const re=/<([0-9a-fA-F\s]+)>\s*<([0-9a-fA-F\s]*)>/g;let k;while((k=re.exec(blk))&&map.size<400000)map.set(parseInt(k[1].replace(/\s/g,''),16),hx(k[2]));});
+  eachBetween(s,'beginbfrange','endbfrange',blk=>{m=[0,blk];
     const re=/<([0-9a-fA-F\s]+)>\s*<([0-9a-fA-F\s]+)>\s*(?:<([0-9a-fA-F\s]*)>|\[([^\]]*)\])/g;let k;
     while((k=re.exec(m[1]))){
-      const lo=parseInt(k[1].replace(/\s/g,''),16),hi=parseInt(k[2].replace(/\s/g,''),16);if(!(hi>=lo)||hi-lo>70000)continue;
+      const lo=parseInt(k[1].replace(/\s/g,''),16),hi=parseInt(k[2].replace(/\s/g,''),16);if(!(hi>=lo)||hi-lo>70000||map.size>400000)continue;
       if(k[3]!==undefined){const d=hx(k[3]);if(!d)continue;const pre=d.slice(0,-1),last=d.charCodeAt(d.length-1);for(let c=lo;c<=hi;c++)map.set(c,pre+String.fromCharCode(last+c-lo));}
-      else{const arr=k[4].match(/<[^>]*>/g)||[];for(let c=lo;c<=hi&&c-lo<arr.length;c++)map.set(c,hx(arr[c-lo].slice(1,-1)));}
+      else{const arr=k[4].match(/<[^<>]*>/g)||[];for(let c=lo;c<=hi&&c-lo<arr.length;c++)map.set(c,hx(arr[c-lo].slice(1,-1)));}
     }
-  }
+  });
   return map;
 }
 const GLY={space:' ',nbspace:' ',exclam:'!',quotedbl:'"',numbersign:'#',dollar:'$',percent:'%',ampersand:'&',quotesingle:"'",parenleft:'(',parenright:')',asterisk:'*',plus:'+',comma:',',hyphen:'-',minus:'-',period:'.',slash:'/',zero:'0',one:'1',two:'2',three:'3',four:'4',five:'5',six:'6',seven:'7',eight:'8',nine:'9',colon:':',semicolon:';',less:'<',equal:'=',greater:'>',question:'?',at:'@',bracketleft:'[',backslash:'\\',bracketright:']',asciicircum:'^',underscore:'_',grave:'`',braceleft:'{',bar:'|',braceright:'}',asciitilde:'~',bullet:'•',endash:'–',emdash:'—',quoteleft:'‘',quoteright:'’',quotedblleft:'“',quotedblright:'”',quotesinglbase:'‚',quotedblbase:'„',ellipsis:'…',fi:'fi',fl:'fl',ff:'ff',ffi:'ffi',ffl:'ffl',degree:'°',copyright:'©',registered:'®',trademark:'™',section:'§',paragraph:'¶',periodcentered:'·',middot:'·',multiply:'×',divide:'÷',plusminus:'±',germandbls:'ß',ae:'æ',AE:'Æ',oe:'œ',OE:'Œ',oslash:'ø',Oslash:'Ø',guillemotleft:'«',guillemotright:'»',guilsinglleft:'‹',guilsinglright:'›',dagger:'†',daggerdbl:'‡',perthousand:'‰',Euro:'€',sterling:'£',yen:'¥',cent:'¢',exclamdown:'¡',questiondown:'¿',mu:'µ',dotlessi:'ı',lslash:'ł',Lslash:'Ł',onehalf:'½',onequarter:'¼',threequarters:'¾',onesuperior:'¹',twosuperior:'²',threesuperior:'³',logicalnot:'¬',brokenbar:'¦',ordfeminine:'ª',ordmasculine:'º',currency:'¤',florin:'ƒ',fraction:'⁄'};
 const ACC={acute:'́',grave:'̀',circumflex:'̂',dieresis:'̈',tilde:'̃',cedilla:'̧',ring:'̊',caron:'̌'};
 function glyphName(n){
   if(n.length===1)return n;
-  if(GLY[n]!==undefined)return GLY[n];
+  if(Object.prototype.hasOwnProperty.call(GLY,n))return GLY[n];
   let m=n.match(/^uni([0-9A-Fa-f]{4})/)||n.match(/^u([0-9A-Fa-f]{4,6})$/);
   if(m){try{return String.fromCodePoint(parseInt(m[1],16));}catch(e){return null;}}
   m=n.match(/^([A-Za-z])([a-z]+)$/);
-  if(m&&ACC[m[2]])return(m[1]+ACC[m[2]]).normalize('NFC');
+  if(m&&Object.prototype.hasOwnProperty.call(ACC,m[2]))return(m[1]+ACC[m[2]]).normalize('NFC');
   return null;
 }
 let T_WIN=null,T_MAC=null;
@@ -762,7 +770,7 @@ class Pdf{
             while(i<W.length){
               const c=this.res(W[i]),nx=this.res(W[i+1]);
               if(Array.isArray(nx)){for(let k=0;k<nx.length;k++){const w=this.res(nx[k]);if(typeof w==='number')m.set(c+k,w);}i+=2;}
-              else{const w=this.res(W[i+2]);if(typeof c==='number'&&typeof nx==='number'&&typeof w==='number'&&nx-c<70000)for(let k=c;k<=nx;k++)m.set(k,w);i+=3;}
+              else{const w=this.res(W[i+2]);if(typeof c==='number'&&typeof nx==='number'&&typeof w==='number'&&nx-c<70000&&m.size<400000)for(let k=c;k<=nx;k++)m.set(k,w);i+=3;}
             }
             if(m.size)F.w=m;
           }
@@ -826,7 +834,8 @@ class Pdf{
       tm=mul([1,0,0,1,adv,0],tm);
     };
     const nl=()=>{tlm=mul([1,0,0,1,0,-tl],tlm);tm=tlm;};
-    for(let guard=0;guard<5e6;guard++){
+    for(;;){
+      if(++this.ops>2e6)break;
       const v=parseObj(L);if(v===EOF)break;
       if(!(v instanceof Kw)){if(st.length<64)st.push(v);continue;}
       switch(v.k){
@@ -849,8 +858,8 @@ class Pdf{
         case'TJ':{const a=st[st.length-1];if(Array.isArray(a))for(const x of a){if(x instanceof Str)show(x);else if(typeof x==='number')tm=mul([1,0,0,1,-x/1000*fs*th,0],tm);}break;}
         case'Do':{
           const nm=st[st.length-1],x=typeof nm==='string'?this.res(xo[nm.slice(1)]):null;
-          if(x instanceof Stream&&x.dict.Subtype==='/Form'&&depth<8){
-            const mt=this.res(x.dict.Matrix);let d;try{d=this.data(x);}catch(e){break;}
+          if(x instanceof Stream&&x.dict.Subtype==='/Form'&&depth<8&&this.ops<2e6){
+            const mt=this.res(x.dict.Matrix);let d;try{d=this.data(x);}catch(e){if(e.bomb)throw e;break;}
             this.interp(d,this.res(x.dict.Resources)||res,Array.isArray(mt)&&mt.length===6?mul(mt,ctm):ctm,runs,depth+1);
           }
           break;
@@ -864,17 +873,19 @@ class Pdf{
     if(this.enc)throw new Error('암호화(보안 설정)된 PDF는 읽을 수 없습니다');
     const pages=this.pages();if(!pages.length)throw new Error('PDF 쪽 구조를 찾지 못했습니다');
     const texts=[];
+    let total=0,cut=false;
     for(const pg of pages){
-      const runs=[];
+      if(total>4e7){cut=true;break;}
+      const runs=[];this.ops=0;
       try{
         const c=this.res(pg.page.Contents),parts=[];
-        const add=x=>{x=this.res(x);if(x instanceof Stream){try{parts.push(this.data(x),Uint8Array.of(10));}catch(e){}}};
+        const add=x=>{x=this.res(x);if(x instanceof Stream){try{parts.push(this.data(x),Uint8Array.of(10));}catch(e){if(e.bomb)throw e;}}};
         if(Array.isArray(c))c.forEach(add);else add(c);
         if(parts.length)this.interp(parts.length===2?parts[0]:concat(parts),pg.res,IDENT,runs,0);
-      }catch(e){}
-      texts.push(layoutRuns(runs));
+      }catch(e){if(e.bomb)throw e;}
+      total+=this.ops;texts.push(layoutRuns(runs));
     }
-    return{pages:joinParas(texts),pageLabel:'p.',note:this.bad>20?'일부 글꼴에 유니코드 정보가 없어 읽지 못한 글자가 있습니다':''};
+    return{pages:joinParas(texts),pageLabel:'p.',note:cut?'구조가 지나치게 복잡해 앞부분 '+texts.length+'쪽만 읽었습니다':this.bad>20?'일부 글꼴에 유니코드 정보가 없어 읽지 못한 글자가 있습니다':''};
   }
 }
 function b_isEI(d,p,n){return WS[d[p]]&&d[p+1]===69&&d[p+2]===73&&(p+3>=n||WS[d[p+3]]);}
@@ -882,7 +893,7 @@ function b_isEI(d,p,n){return WS[d[p]]&&d[p+1]===69&&d[p+2]===73&&(p+3>=n||WS[d[
 /* ───────────── 파일 → 텍스트 ───────────── */
 function clean(t){
   t=t.replace(/\r\n?/g,'\n').replace(/[  -  　\t\v]+/g,' ').replace(/[\u0000-\u0008\u000B-\u001F​-‏﻿�￾￿]/g,'');
-  t=t.replace(/ *\n */g,'\n').replace(/ {2,}/g,' ').replace(/\n{2,}/g,'\n').replace(/^\s+|\s+$/g,'');
+  t=t.replace(/ {2,}/g,' ').replace(/ ?\n ?/g,'\n').replace(/\n{2,}/g,'\n').trim();
   return t.normalize?t.normalize('NFC'):t;
 }
 const TEXT_EXT=new Set(['txt','md','csv','log','text','tsv']);
