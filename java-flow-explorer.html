@@ -191,6 +191,7 @@ svg text{font-family:var(--mono);font-size:11.5px;fill:var(--text)}
     <select id="enc"><option value="auto">자동</option><option value="utf-8">UTF-8</option><option value="euc-kr">EUC-KR/MS949</option></select>
   </label>
   <button id="btnFind" class="hide" title="모든 소스에서 문자열 찾기 (Ctrl+Shift+F)">소스 검색</button>
+  <button id="btnMsg" class="hide" title="전문(고정길이 문자열)을 붙여 넣고 IVO/EVO 레이아웃으로 항목별로 나누어 보기">전문 매핑</button>
   <button id="btnCfg" title="클래스명 접미사로 계층(Controller/Service/DAO…)을 나누는 규칙">설정</button>
   <button id="btnOpen" class="pri">프로젝트 폴더 선택</button>
   <input type="file" id="dir" webkitdirectory multiple class="hide">
@@ -838,7 +839,8 @@ function resolveCall(r,m){
   }
   if(scr&&r.sl)for(const s0 of r.sl){const hit=matchServer(s0,cls);
     if(hit){for(const t of hit)if(!res.targets.includes(t)&&t!==m)res.targets.push(t);}
-    else if(/\.(do|action|jsp|xpl|json)([?#]|$)/i.test(s0.trim()))res.urlMiss=s0.trim();}
+    else if(/\.(do|action|jsp|xpl|json)([?#]|$)/i.test(s0.trim()))res.urlMiss=s0.trim();
+    else if(s0===r.sl[0]&&/(call_?service|transaction|_tran|callsvc)/i.test(r.n)&&/^[A-Z][A-Z0-9_]{4,20}$/.test(s0))res.urlMiss='거래ID '+s0;}
   for(const ap of r.ap){
     const s=evalParts(ap,cls,m);if(!s)continue;
     if(typeof s==='string'){let l=narrowSql(DB.sqlIndex.get(/\.ctl$/i.test(s)?s.slice(s.lastIndexOf('/')+1):s),cls,s.includes('.'));
@@ -1084,7 +1086,7 @@ const docSpan=x=>x&&S.showDoc?h('span',{class:'doc',text:'— '+x,title:x}):null
 
 function showWelcome(busy){$('welcome').classList.remove('hide');$('app').classList.add('hide');}
 function startUI(){
-  $('welcome').classList.add('hide');$('app').classList.remove('hide');$('swrap').classList.remove('hide');$('btnFind').classList.remove('hide');
+  $('welcome').classList.add('hide');$('app').classList.remove('hide');$('swrap').classList.remove('hide');$('btnFind').classList.remove('hide');$('btnMsg').classList.remove('hide');
   $('proj').textContent=DB.name?'📁 '+DB.name:'';$('proj').title=DB.name;
   S.sel=null;S.hist=[];S.stab=DB.entries.length?'entry':'class';S.proj='';S.ek='';
   {const sp=$('spj');sp.innerHTML='';sp.appendChild(h('option',{value:''},'전체 프로젝트 ('+DB.projs.length+')'));for(const p of DB.projs)sp.appendChild(h('option',{value:p},p));sp.classList.toggle('hide',DB.projs.length<2);}
@@ -1152,8 +1154,8 @@ function select(sel,noHist){
   S.sel=sel;
   if(sel){
     if(sel.t==='m'){if(!['flow','seq','logic','rev'].includes(S.tab))S.tab='flow';}
-    else if(sel.t==='c')S.tab='cls';else if(sel.t==='q')S.tab='q';else if(sel.t==='f')S.tab='file';else S.tab='rev';
-    if(sel.t==='f')focusDetail({t:'file',path:sel.path,line:0});else if(sel.t!=='q')focusDetail(sel.t==='m'?{t:'m',m:sel.m}:sel.t==='sql'?{t:'sql',sql:sel.sql}:sel.t==='c'?{t:'c',cls:sel.cls}:null);
+    else if(sel.t==='c')S.tab='cls';else if(sel.t==='q'||sel.t==='msg')S.tab='q';else if(sel.t==='f')S.tab='file';else S.tab='rev';
+    if(sel.t==='f')focusDetail({t:'file',path:sel.path,line:0});else if(sel.t==='msg'){if(sel.cls)focusDetail({t:'c',cls:sel.cls});}else if(sel.t!=='q')focusDetail(sel.t==='m'?{t:'m',m:sel.m}:sel.t==='sql'?{t:'sql',sql:sel.sql}:sel.t==='c'?{t:'c',cls:sel.cls}:null);
   }
   renderSide();render();
 }
@@ -1165,7 +1167,7 @@ function render(){
   if(!sel){head.appendChild(h('span',{class:'ttl',text:'분석 요약'}));head.appendChild(h('span',{class:'sub',text:DB.name}));tabs.classList.add('hide');tool.classList.add('hide');renderDash(view);return;}
   head.appendChild(h('button',{onclick:back,title:'뒤로'},'←'));
   head.appendChild(h('button',{onclick:()=>{S.hist=[];select(null,true);},title:'요약으로'},'요약'));
-  if(sel.t==='q'||sel.t==='f'){tabs.classList.add('hide');(sel.t==='q'?renderSearch:renderFile)(head,tool,view,sel);return;}
+  if(sel.t==='q'||sel.t==='f'||sel.t==='msg'){tabs.classList.add('hide');(sel.t==='q'?renderSearch:sel.t==='f'?renderFile:renderMsg)(head,tool,view,sel);return;}
   if(sel.t==='m'){const m=sel.m;head.appendChild(badge(m.cls.layer));head.appendChild(h('span',{class:'ttl',text:mLabel(m)}));
     head.appendChild(h('span',{class:'sub',text:[m.sum,m.entries.map(e=>e.url).join(', ')||m.cls.pkg].filter(Boolean).join('  ·  ')}));}
   else if(sel.t==='sql'){head.appendChild(badge('sql'));head.appendChild(h('span',{class:'ttl',text:sel.sql.sid}));head.appendChild(h('span',{class:'sub',text:sel.sql.file}));}
@@ -1555,6 +1557,83 @@ function relatedVOs(m){
   for(const n of names){if(!n)continue;const c=resolveType(n,m.cls);if(c&&c.layer==='model'&&!out.includes(c)&&Object.keys(c.fields).length)out.push(c);if(out.length>=5)break;}
   return out;
 }
+/* ---------- 전문 매핑: 고정길이 전문을 VO(IVO=EAI, EVO=FEP) 레이아웃으로 나누어 보기 ---------- */
+const msgKind=c=>/IVO$/.test(c.simple)?'EAI 거래 전문':/EVO$/.test(c.simple)?'FEP 거래 전문':'';
+function detectLen(t){
+  const P=[/\b(?:length|len|size|maxLength|byteLength|fixedLength|bytes?)\s*=\s*(\d+)/i,/@\w+\s*\(\s*(\d+)\s*[,)]/,/(?:길이|자릿수|사이즈|LEN(?:GTH)?)\s*[:=]?\s*(\d+)/i,/(\d+)\s*(?:bytes?|바이트|자리)/i,/[\[(]\s*(\d+)\s*[\])]/];
+  for(const re of P){const m=re.exec(t);if(m&&+m[1]>0&&+m[1]<100000)return +m[1];}
+  return 0;
+}
+function msgLayout(c,ov,pre,depth,out){
+  out=out||[];pre=pre||'';const lines=(DB.srcs.get(c.file)||'').split('\n');let prev=c.line;
+  for(const fn in c.fields){const f=c.fields[fn];
+    if(f.constStr!==undefined||/^[A-Z0-9_]+$/.test(fn)||fn==='serialVersionUID'){prev=f.line;continue;}
+    const seg=lines.slice(prev,f.line).join('\n'),decl=lines[f.line-1]||'';prev=f.line;
+    const inner=(decl.match(/<\s*([\w.$]+)\s*>/)||[])[1],arr=!!inner||/\[\s*\]/.test(decl);
+    const sub=resolveType(inner||f.type,c),key=pre+fn;
+    if(sub&&sub!==c&&!sub.ui&&sub.layer==='model'&&(depth||0)<4&&Object.keys(sub.fields).length){
+      const n=arr?Math.max(0,Math.min(500,ov[key+'#']===undefined?1:ov[key+'#'])):1;
+      out.push({grp:true,key,name:key,sum:f.sum||sub.sum||'',type:sub.simple,arr,n});
+      for(let i=0;i<n;i++)msgLayout(sub,ov,key+(arr?'['+i+']':'')+'.',(depth||0)+1,out);
+      continue;}
+    const auto=detectLen(seg.replace(/"[^"]*"/g,'')+'\n'+(f.doc||''));
+    out.push({key,name:key,sum:f.sum||'',type:f.type?lastSeg(f.type):'',len:ov[key]===undefined?auto:ov[key],auto});
+  }
+  return out;
+}
+const chW=(ch,enc)=>{const c=ch.codePointAt(0);return c<128||enc==='char'?1:enc==='utf8'?(c<0x800?2:c<0x10000?3:4):2;};
+function msgSlice(msg,rows,skip,enc){
+  const cs=Array.from(msg),w=cs.map(ch=>chW(ch,enc));let i=0,pos=0,stop=false;const total=w.reduce((a,b)=>a+b,0);
+  while(i<cs.length&&pos<skip){pos+=w[i];i++;}
+  for(const r of rows){if(r.grp)continue;r.off=pos;r.val=null;
+    if(stop||!r.len){stop=true;continue;}
+    let v='',got=0;while(i<cs.length&&got<r.len){got+=w[i];v+=cs[i];i++;}
+    r.val=v;r.got=got;pos+=got;}
+  return {total,used:pos};
+}
+function openMsg(c){const p=S.sel&&S.sel.t==='msg'?S.sel:(S.msgLast||{});select(S.msgLast={t:'msg',cls:c||p.cls||null,msg:p.msg||'',skip:p.skip||0,enc:p.enc||'euckr',keepNl:!!p.keepNl,ov:c&&c!==p.cls?{}:(p.ov||{})});}
+function renderMsg(head,tool,view,sel){
+  head.appendChild(h('span',{class:'ttl',text:'전문 매핑'}));
+  head.appendChild(h('span',{class:'sub',text:'전문을 붙여 넣고 레이아웃(IVO = EAI, EVO = FEP)을 고르면 항목별 값을 보여줍니다'}));
+  tool.classList.remove('hide');
+  const cands=DB.classes.filter(c=>c.layer==='model'&&!c.ui&&Object.keys(c.fields).length).sort((a,b)=>(msgKind(b)?1:0)-(msgKind(a)?1:0)||(a.simple<b.simple?-1:1));
+  const dl=h('datalist',{id:'msgdl'});for(const c of cands.slice(0,3000))dl.appendChild(h('option',{value:c.simple},(msgKind(c)?'['+msgKind(c).slice(0,3)+'] ':'')+(c.sum||c.pkg)));
+  const pick=v=>{v=v.trim();const c=cands.find(x=>x.simple===v)||cands.find(x=>x.simple.toLowerCase()===v.toLowerCase())||(v.length>3?cands.find(x=>x.simple.toLowerCase().includes(v.toLowerCase())):null);if(c&&c!==sel.cls){sel.cls=c;sel.ov={};focusDetail({t:'c',cls:c});render();}};
+  const encS=h('select',{title:'전문 길이를 세는 단위',onchange:e=>{sel.enc=e.target.value;render();}});
+  for(const [v,l] of [['euckr','EUC-KR 바이트 (한글 2)'],['utf8','UTF-8 바이트 (한글 3)'],['char','글자 수']])encS.appendChild(h('option',Object.assign({value:v},sel.enc===v?{selected:''}:{}),l));
+  tool.append(h('label',null,'레이아웃 ',h('input',{type:'text',list:'msgdl',id:'msgcls',value:sel.cls?sel.cls.simple:'',placeholder:'IVO / EVO 클래스명 입력 또는 선택',style:'width:300px',spellcheck:'false',onchange:e=>pick(e.target.value)})),dl,encS,
+    h('label',{title:'전문 앞쪽의 공통 헤더처럼 레이아웃에 없는 부분의 길이'},'시작 위치 ',h('input',{type:'number',min:'0',value:String(sel.skip),style:'width:80px',onchange:e=>{sel.skip=Math.max(0,+e.target.value||0);render();}})),
+    h('label',null,h('input',Object.assign({type:'checkbox',onchange:e=>{sel.keepNl=e.target.checked;render();}},sel.keepNl?{checked:''}:{})),'줄바꿈도 전문에 포함'));
+  const ta=h('textarea',{id:'msgta',spellcheck:'false',placeholder:'여기에 전문을 그대로 붙여 넣으세요 (로그에서 복사한 고정길이 문자열)',style:'width:100%;height:110px;font-family:var(--mono);font-size:12px;white-space:pre;overflow:auto;box-sizing:border-box;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px'});
+  ta.value=sel.msg;let tm=0;ta.oninput=()=>{sel.msg=ta.value;clearTimeout(tm);tm=setTimeout(()=>draw(),150);};
+  view.appendChild(ta);
+  const res=h('div',{style:'margin-top:10px'});view.appendChild(res);
+  const draw=()=>{
+    res.innerHTML='';
+    if(!sel.cls){res.appendChild(h('div',{class:'empty',text:'위에서 레이아웃 클래스(IVO / EVO)를 고르세요. 클래스 화면의 "이 레이아웃으로 전문 매핑" 버튼으로도 들어올 수 있습니다.'}));return;}
+    const rows=msgLayout(sel.cls,sel.ov),msg=sel.keepNl?sel.msg:sel.msg.replace(/[\r\n]/g,'');
+    const st=msgSlice(msg,rows,sel.skip,sel.enc),leaf=rows.filter(r=>!r.grp),sum=leaf.reduce((a,r)=>a+(r.len||0),0),unk=leaf.filter(r=>!r.len).length,rest=st.total-sel.skip-sum;
+    const unit=sel.enc==='char'?'자':'바이트';
+    res.appendChild(h('p',{class:'note'},h('b',{text:sel.cls.simple}),(msgKind(sel.cls)?' ('+msgKind(sel.cls)+')':'')+(sel.cls.sum?' — '+sel.cls.sum:'')+'  ·  항목 '+leaf.length+'개  ·  레이아웃 길이 '+sum+unit+'  ·  전문 길이 '+st.total+unit+(sel.skip?' (시작 위치 '+sel.skip+')':'')+'  ',
+      !msg?null:unk?h('span',{class:'tag warn',text:'길이를 모르는 항목 '+unk+'개 — 길이 칸에 직접 입력하세요'}):rest===0?h('span',{class:'tag',style:'color:var(--c-svc);border-color:var(--c-svc)',text:'길이 일치'}):h('span',{class:'tag warn',text:rest>0?'전문이 '+rest+unit+' 더 김':'전문이 '+(-rest)+unit+' 모자람'}),
+      h('button',{style:'margin-left:8px',onclick:e=>{const t=rows.map(r=>r.grp?'['+r.name+'] '+r.sum:[r.name,r.sum,r.len||'',r.off,r.val==null?'':r.val].join('\t')).join('\n');navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>{e.target.textContent='복사됨';});}},'표 복사')));
+    const tb=h('table',{class:'ft',style:'font-size:12.5px'});
+    tb.appendChild(h('tr',{style:'color:var(--mute)'},h('td',{text:'#'}),h('td',{text:'항목'}),h('td',{text:'설명(주석)'}),h('td',{text:'위치'}),h('td',{text:'길이'}),h('td',{text:'값'})));
+    let n=0;
+    for(const r of rows){
+      const ind='padding-left:'+((r.name.split('.').length-1)*14)+'px',nm=r.name.slice(r.name.lastIndexOf('.')+1);
+      if(r.grp){tb.appendChild(h('tr',{style:'background:var(--panel2)'},h('td'),h('td',{class:'n',style:ind},h('b',{text:nm+(r.arr?' [ ]':'')})),h('td',{class:'d',text:(r.sum?r.sum+'  ·  ':'')+r.type}),h('td'),
+        h('td',null,r.arr?h('label',{title:'반복 건수'},'× ',h('input',{type:'number',min:'0',value:String(r.n),style:'width:56px',onchange:e=>{sel.ov[r.key+'#']=Math.max(0,+e.target.value||0);draw();}})):null),h('td',{class:'d',text:r.arr?'반복부 — 건수를 입력하세요':''})));continue;}
+      const short=r.val!=null&&r.got<r.len;
+      tb.appendChild(h('tr',null,h('td',{class:'t',text:String(++n)}),h('td',{class:'n',style:ind,text:nm}),h('td',{class:'d',text:r.sum}),h('td',{class:'t',text:String(r.off)}),
+        h('td',null,h('input',{type:'number',min:'0',value:r.len?String(r.len):'',placeholder:'?',title:r.auto?'소스에서 읽은 길이 '+r.auto:'소스에서 길이를 찾지 못했습니다',style:'width:64px'+(r.len?(r.len!==r.auto?';border-color:var(--accent)':''):';border-color:var(--warn)'),onchange:e=>{const v=+e.target.value||0;if(v)sel.ov[r.key]=v;else delete sel.ov[r.key];draw();}})),
+        h('td',{class:'n',style:'white-space:pre;word-break:normal'},r.val==null?h('span',{style:'color:var(--mute)',text:msg?'—':''}):h('span',{style:'background:var(--mark);padding:0 1px',title:'공백 포함 원문',text:r.val}),short?h('span',{class:'tag warn',style:'margin-left:6px',text:'전문 끝 ('+r.got+'/'+r.len+')'}):null,r.val!=null&&r.val!==r.val.trim()&&r.val.trim()?h('span',{class:'doc',text:'  → '+r.val.trim()}):null)));
+    }
+    res.appendChild(h('div',{class:'box'},tb));
+    if(rest>0&&!unk&&msg){const cs=Array.from(msg);let acc=0,i=0;while(i<cs.length&&acc<sel.skip+sum){acc+=chW(cs[i],sel.enc);i++;}res.appendChild(h('div',{class:'box',style:'margin-top:10px'},h('h3',{text:'레이아웃 뒤에 남은 부분 '+rest+unit}),h('pre',{class:'sql',style:'white-space:pre-wrap;word-break:break-all',text:cs.slice(i).join('')})));}
+  };
+  draw();
+}
 /* ---------- 클래스 구조 ---------- */
 function renderClass(view,c){
   const b1=h('div',{class:'box',style:'margin-bottom:12px'},h('h3',{text:'기본 정보'}));
@@ -1563,6 +1642,7 @@ function renderClass(view,c){
   if(c.impl.length)b1.appendChild(h('div',{class:'kv',text:'implements '+c.impl.join(', ')}));
   if(c.subs.length){const d=h('div',{class:'kv'},'구현/하위 클래스: ');c.subs.forEach(s=>d.appendChild(h('span',{class:'chip',onclick:()=>select({t:'c',cls:s})},badge(s.layer),s.simple)));b1.appendChild(d);}
   b1.appendChild(h('div',{class:'kv',text:c.file+':'+c.line}));
+  if(c.layer==='model'&&!c.ui){const k=msgKind(c);b1.appendChild(h('div',{class:'dsec',style:'padding:0;border:0'},h('div',{class:'acts'},k?h('span',{class:'tag',text:k}):null,h('button',{onclick:()=>openMsg(c)},'이 레이아웃으로 전문 매핑'))));}
   if(c.doc)b1.appendChild(h('div',{class:'docbox',text:c.doc}));
   view.appendChild(b1);
   const deps=[];for(const fn in c.fields){const fi=fieldInfo(c,fn);if(fi&&fi.cls&&fi.cls.layer!=='model')deps.push([fn,fi.cls,c.fields[fn].type]);}
@@ -1720,6 +1800,7 @@ function openCfg(){
   bg.appendChild(bx);document.body.appendChild(bg);
 }
 $('btnCfg').onclick=openCfg;
+$('btnMsg').onclick=()=>openMsg(S.sel&&S.sel.t==='c'&&S.sel.cls.layer==='model'?S.sel.cls:null);
 document.addEventListener('keydown',e=>{if(DB&&(e.ctrlKey||e.metaKey)&&e.shiftKey&&(e.key==='F'||e.key==='f')){e.preventDefault();openSearch('');}});
 $('gq').oninput=e=>gsearch(e.target.value);
 $('gq').onblur=()=>setTimeout(()=>$('gres').style.display='none',150);
