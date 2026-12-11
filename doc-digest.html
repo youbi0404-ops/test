@@ -1,0 +1,2206 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gJvLtI7K6FVm1igl7O46N6IITaGbS/6HKb3LaqOvdek=' 'sha256-Qda65KWlxejFIAF1fIqRO/BvXt0/plzurB1mViQpjPw='; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doc Digest — 로컬 문서 검색·취합 요약</title>
+<style>
+:root{
+  --mark:#ffe58a; --tgt:#d9f2e4;
+  --bg:#f4f5f7; --panel:#ffffff; --panel2:#f9fafb; --line:#dfe3e8; --text:#1c2430; --mute:#6b7685;
+  --accent:#2457d6; --accent-bg:#e8eefc; --hover:#eef1f5; --sel:#dde7fd; --warn:#b3610b; --err:#c2304a;
+  --c-hwp:#0e7c86; --c-pdf:#c2304a; --c-doc:#2457d6; --c-txt:#6b7685; --c-ppt:#b3610b; --c-xls:#0d8a5f; --c-one:#7a3fb0;
+  --mono:Consolas,"D2Coding","Courier New",monospace;
+  --sans:"Malgun Gothic","맑은 고딕","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --mark:#6b5600; --tgt:#1f4233;
+    --bg:#14171c; --panel:#1b1f26; --panel2:#20252d; --line:#2f3640; --text:#e3e7ec; --mute:#8d97a5;
+    --accent:#7aa2ff; --accent-bg:#22304f; --hover:#262c36; --sel:#2a3a5e; --warn:#f0a34e; --err:#f27f95;
+    --c-hwp:#5fd3dc; --c-pdf:#f27f95; --c-doc:#7aa2ff; --c-txt:#8d97a5; --c-ppt:#f0a34e; --c-xls:#4fcf9d; --c-one:#c7a0f5;
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.55 var(--sans);display:flex;flex-direction:column;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer;white-space:nowrap;flex:none}
+button:hover{background:var(--hover)}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+button.pri:hover{filter:brightness(1.1)}
+input[type=text],select{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+input[type=text]:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
+.hide{display:none!important}
+header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
+header h1{font-size:15px;margin:0 6px 0 0;white-space:nowrap}
+header .sp{flex:1}
+#stat{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#welcome{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto}
+.drop{max-width:720px;width:100%;background:var(--panel);border:2px dashed var(--line);border-radius:12px;padding:28px 32px}
+.drop.over{border-color:var(--accent);background:var(--accent-bg)}
+.drop h2{margin:0 0 6px;font-size:18px}
+.drop p{margin:4px 0;color:var(--mute)}
+.drop .btns{display:flex;gap:8px;margin:16px 0 10px;flex-wrap:wrap}
+.drop ul{margin:14px 0 0;padding-left:18px;color:var(--mute)}
+.drop li{margin:3px 0}
+#prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;display:none;margin-top:10px}
+#prog div{height:100%;width:0;background:var(--accent);transition:width .1s}
+#ocrOpt{display:block;margin-top:12px;color:var(--mute);font-size:13px} #ocrOpt.hide{display:none} #ocrOpt input{vertical-align:-2px;margin-right:4px}
+#pmsg{min-height:1.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app{flex:1;display:flex;min-height:0}
+#side{width:320px;flex:none;display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line);min-height:0}
+#main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.filter{padding:8px;flex:none;border-bottom:1px solid var(--line);display:flex;gap:6px;align-items:center}
+.filter input{flex:1;min-width:0}
+.shead{padding:6px 10px;color:var(--mute);border-bottom:1px solid var(--line);flex:none;font-size:12px}
+.list{flex:1;overflow:auto;min-height:0}
+.li{padding:6px 10px;cursor:pointer;border-bottom:1px solid var(--line);overflow:hidden}
+.li:hover{background:var(--hover)}
+.li.on{background:var(--sel)}
+.li.fail{cursor:default}
+.li .t1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:6px;align-items:center}
+.li .t1 .nm{overflow:hidden;text-overflow:ellipsis;flex:1}
+.li .t2{color:var(--mute);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .t2.w{color:var(--warn);white-space:normal}
+.li .t2.e{color:var(--err);white-space:normal}
+.bd{display:inline-block;min-width:34px;text-align:center;font:600 10px/16px var(--sans);padding:0 4px;border-radius:4px;color:#fff;flex:none;text-transform:uppercase}
+.bd.hwp,.bd.hwpx{background:var(--c-hwp)} .bd.pdf{background:var(--c-pdf)} .bd.doc,.bd.docx{background:var(--c-doc)}
+.bd.ppt,.bd.pps,.bd.pptx,.bd.ppsx{background:var(--c-ppt)} .bd.one{background:var(--c-one)} .bd.xls,.bd.xlsx,.bd.xlsm,.bd.xlsb,.bd.xlt,.bd.xltx,.bd.xltm,.bd.csv,.bd.tsv{background:var(--c-xls)} .bd{background:var(--c-txt)}
+@media (prefers-color-scheme: dark){.bd{color:#14171c}}
+.pill{font-size:11px;padding:0 6px;border-radius:9px;background:var(--accent-bg);color:var(--accent);flex:none}
+#qbar{display:flex;gap:8px;align-items:center;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
+#q{flex:1;min-width:0;padding:7px 10px;font-size:14px}
+#qbar label{color:var(--mute);white-space:nowrap;display:flex;gap:4px;align-items:center}
+.tabs{display:flex;border-bottom:1px solid var(--line);flex:none;background:var(--panel)}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:7px 14px;color:var(--mute)}
+.tabs button.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+#view{flex:1;overflow:auto;padding:14px 18px;min-height:0}
+.wrap{max-width:920px}
+.hint{color:var(--mute);padding:20px 4px}
+.hit{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:10px;cursor:pointer}
+.hit:hover{border-color:var(--accent)}
+.hit .hh{display:flex;gap:8px;align-items:center;margin-bottom:4px;min-width:0}
+.hit .hh .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hit .hh .loc{color:var(--mute);white-space:nowrap}
+.hit .hh .sp{flex:1}
+.bar{width:60px;height:5px;background:var(--line);border-radius:3px;overflow:hidden;flex:none}
+.bar i{display:block;height:100%;background:var(--accent)}
+.hit .tx{white-space:pre-wrap;word-break:break-word}
+.rep{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 20px}
+.rep h2{font-size:17px;margin:0 0 4px}
+.rep h3{font-size:14px;margin:20px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.rep h4{font-size:13px;margin:14px 0 4px;display:flex;gap:6px;align-items:center}
+.rep h4 .nm{cursor:pointer}
+.rep h4 .nm:hover{color:var(--accent);text-decoration:underline}
+.rep .meta{color:var(--mute);margin-bottom:8px}
+.rep ol,.rep ul{margin:4px 0;padding-left:22px}
+.rep li{margin:5px 0}
+.s{cursor:pointer;border-radius:3px}
+.s:hover{background:var(--hover)}
+.cite{color:var(--mute);font-size:11.5px;white-space:nowrap;margin-left:4px}
+.also{color:var(--warn);font-size:11.5px;margin-left:4px}
+.kw{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:0 8px;margin:2px 4px 2px 0;cursor:pointer;background:var(--panel);font-size:12px}
+.kw:hover{background:var(--accent-bg);border-color:var(--accent)}
+.acts{display:flex;gap:6px;margin-bottom:10px;align-items:center;flex-wrap:wrap}
+.acts .sp{flex:1}
+.acts .note{color:var(--mute);font-size:12px}
+.dhead{display:flex;gap:8px;align-items:center;margin-bottom:6px;min-width:0}
+.dhead .nm{font:600 15px var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dmeta{color:var(--mute);margin-bottom:8px}
+.dnote{color:var(--warn);margin-bottom:8px}
+.body{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin-top:12px}
+.body p{margin:0 0 7px;white-space:pre-wrap;word-break:break-word}
+.body .pg{color:var(--mute);font-size:11px;border-top:1px dashed var(--line);margin:12px 0 8px;padding-top:3px;text-align:right}
+.tgt{background:var(--tgt);border-radius:3px}
+.more{padding:8px;text-align:center}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:6px 14px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+#toast.on{opacity:.92}
+</style>
+</head>
+<body>
+<header>
+  <h1>Doc Digest</h1>
+  <span id="stat">로컬 문서 검색·취합 요약</span>
+  <span class="sp"></span>
+  <button id="btnSkipOcr" class="hide" title="남은 문서는 그림 속 글자를 읽지 않고 불러옵니다">그림 읽기 건너뛰기</button>
+  <button id="btnClear" class="hide" title="불러온 문서를 모두 비웁니다">모두 지우기</button>
+  <button id="btnFiles" class="hide">파일 추가</button>
+  <button id="btnOpen" class="pri">문서 폴더 선택</button>
+  <input type="file" id="dir" webkitdirectory multiple class="hide">
+  <input type="file" id="files" multiple class="hide" accept=".hwp,.hwpx,.pdf,.doc,.docx,.txt,.md,.csv,.log,.ppt,.pps,.pptx,.ppsx,.one,.xls,.xlsx,.xlsm,.tsv,.htm,.html">
+</header>
+
+<div id="welcome">
+  <div class="drop" id="drop">
+    <h2>문서 폴더를 선택하세요</h2>
+    <p>폴더나 파일을 이 영역에 끌어다 놓거나 아래 버튼으로 선택하면 바로 읽어서 색인합니다.</p>
+    <div class="btns">
+      <button class="pri" id="btnOpen2">문서 폴더 선택</button>
+      <button id="btnFiles2">파일 선택</button>
+      <button id="btnSample">샘플 문서로 체험</button>
+    </div>
+    <label id="ocrOpt" class="hide"><input type="checkbox" id="ocrOn" checked> 그림 속 글자도 읽기(OCR) — 캡처 그림 파일과 문서에 붙은 그림. 그림 한 장에 1초쯤 걸립니다.</label>
+    <div id="prog"><div></div></div>
+    <p id="pmsg"></p>
+    <ul>
+      <li>한글(.hwp, .hwpx), PDF, 워드(.doc, .docx), 텍스트(.txt, .md, .log), 파워포인트(.ppt, .pptx), 원노트(.one), 엑셀(.xls, .xlsx, .xlsm, .csv)을 읽습니다.</li>
+      <li>모든 처리는 이 브라우저 안에서만 수행됩니다. 네트워크 통신이 전혀 없으며 문서가 PC 밖으로 나가지 않습니다.</li>
+      <li>브라우저가 "파일 N개를 업로드하시겠습니까?"라고 묻는 것은 로컬 파일 읽기 허용 확인이며 실제 전송은 없습니다.</li>
+      <li>검색어를 넣으면 관련 단락을 찾고, 여러 문서의 핵심 문장을 모아 출처와 함께 정리합니다.</li>
+      <li>요약은 원문 문장을 그대로 추려내는 발췌 방식입니다. 문장을 새로 지어내지 않으므로 원문에 없는 내용이 섞이지 않습니다.</li>
+      <li>스캔 이미지로만 된 PDF, 암호가 걸린 문서, 배포용(열람 제한) 한글 문서는 본문을 읽을 수 없습니다.</li>
+    </ul>
+  </div>
+</div>
+
+<div id="app" class="hide">
+  <aside id="side">
+    <div class="filter"><input type="text" id="sq" placeholder="문서 목록 필터" autocomplete="off"></div>
+    <div class="shead" id="shead"></div>
+    <div class="list" id="slist"></div>
+  </aside>
+  <section id="main">
+    <div id="qbar">
+      <input type="text" id="q" placeholder="검색어 입력 후 Enter — 예: 예산 집행 현황   ·   &quot;정확한 구절&quot;   ·   -제외어" autocomplete="off">
+      <button class="pri" id="btnGo">검색·요약</button>
+      <label>요약 분량
+        <select id="lvl"><option value="0">짧게</option><option value="1" selected>보통</option><option value="2">자세히</option></select>
+      </label>
+    </div>
+    <div class="tabs" id="tabs">
+      <button data-t="digest" class="on">취합 요약</button>
+      <button data-t="search">검색 결과</button>
+      <button data-t="doc">문서 보기</button>
+    </div>
+    <div id="view"></div>
+  </section>
+</div>
+<div id="toast"></div>
+
+<script>
+/*==ENGINE-BEGIN==*/
+const DD=(()=>{
+'use strict';
+/* ───────────── 바이트 유틸 ───────────── */
+const u16=(b,o)=>b[o]|b[o+1]<<8;
+const u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0;
+function bin(b,s,e){s=s||0;e=e==null?b.length:e;let o='';for(let i=s;i<e;i+=8192)o+=String.fromCharCode.apply(null,b.subarray(i,Math.min(e,i+8192)));return o;}
+function binBytes(s){const b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i)&255;return b;}
+const _dec={};
+function decode(b,enc){let d=_dec[enc];if(!d)d=_dec[enc]=new TextDecoder(enc);return d.decode(b);}
+function concat(parts,size){let t=0;for(const p of parts)t+=p.length;if(size!=null&&size<t)t=size;const o=new Uint8Array(t);let p=0;for(const a of parts){if(p>=t)break;const n=Math.min(a.length,t-p);o.set(n===a.length?a:a.subarray(0,n),p);p+=n;}return o;}
+const numSort=(a,b)=>(parseInt((a.match(/(\d+)\D*$/)||[0,0])[1])-parseInt((b.match(/(\d+)\D*$/)||[0,0])[1]));
+
+/* ───────────── inflate (RFC 1951) ───────────── */
+const LBASE=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+const LEXT=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+const DBASE=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+const DEXT=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+const CLORD=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+function huff(lens,n){
+  let max=0;for(let i=0;i<n;i++)if(lens[i]>max)max=lens[i];
+  if(!max)return{t:new Uint16Array(1),bits:0};
+  const cnt=new Uint16Array(16),next=new Uint16Array(16);
+  for(let i=0;i<n;i++)cnt[lens[i]]++;
+  cnt[0]=0;let code=0;
+  for(let b=1;b<=max;b++){code=(code+cnt[b-1])<<1;next[b]=code;}
+  const size=1<<max,t=new Uint16Array(size);
+  for(let i=0;i<n;i++){const l=lens[i];if(!l)continue;let c=next[l]++,r=0;for(let k=0;k<l;k++){r=(r<<1)|(c&1);c>>=1;}for(let j=r;j<size;j+=1<<l)t[j]=(i<<4)|l;}
+  return{t,bits:max};
+}
+let FIXL=null,FIXD=null;
+const MAX_OUT=256*1048576;
+function inflateRaw(src,pos,lenient){
+  pos=pos||0;const n=src.length;
+  let out=new Uint8Array(Math.min(1<<26,Math.max(4096,(n-pos)*4))),op=0,bb=0,bc=0;
+  const grow=need=>{if(op+need>MAX_OUT){const e=new Error('압축을 풀면 너무 커지는 파일입니다(압축 폭탄 의심)');e.bomb=true;throw e;}let cap=out.length*2;while(cap<op+need)cap*=2;const o=new Uint8Array(cap);o.set(out.subarray(0,op));out=o;};
+  const fill=k=>{while(bc<k){if(pos>=n){if(pos>n+8)throw new Error('압축 데이터가 잘렸습니다');pos++;}else bb|=src[pos++]<<bc;bc+=8;}};
+  const bits=k=>{fill(k);const v=bb&((1<<k)-1);bb>>>=k;bc-=k;return v;};
+  const sym=h=>{const k=h.bits;fill(k);const e=h.t[bb&((1<<k)-1)],l=e&15;if(!l)throw new Error('압축 데이터 오류');bb>>>=l;bc-=l;return e>>4;};
+  try{
+    for(;;){
+      const fin=bits(1),type=bits(2);
+      if(type===0){
+        pos-=bc>>3;bb=0;bc=0;
+        let len=src[pos]|src[pos+1]<<8;pos+=4;
+        if(pos+len>n)len=Math.max(0,n-pos);
+        if(op+len>out.length)grow(len);
+        out.set(src.subarray(pos,pos+len),op);op+=len;pos+=len;
+      }else if(type===1||type===2){
+        let lt,dt;
+        if(type===1){
+          if(!FIXL){const l=new Uint8Array(288);l.fill(8,0,144);l.fill(9,144,256);l.fill(7,256,280);l.fill(8,280,288);FIXL=huff(l,288);const d=new Uint8Array(30);d.fill(5);FIXD=huff(d,30);}
+          lt=FIXL;dt=FIXD;
+        }else{
+          const hlit=bits(5)+257,hdist=bits(5)+1,hclen=bits(4)+4;
+          const cl=new Uint8Array(19);for(let i=0;i<hclen;i++)cl[CLORD[i]]=bits(3);
+          const ch=huff(cl,19),tot=hlit+hdist,lens=new Uint8Array(tot);let i=0;
+          while(i<tot){const s=sym(ch);if(s<16)lens[i++]=s;else{let rep,val=0;if(s===16){if(!i)throw new Error('압축 데이터 오류');val=lens[i-1];rep=3+bits(2);}else if(s===17)rep=3+bits(3);else rep=11+bits(7);while(rep--&&i<tot)lens[i++]=val;}}
+          lt=huff(lens.subarray(0,hlit),hlit);dt=huff(lens.subarray(hlit),hdist);
+        }
+        for(;;){
+          let s=sym(lt);
+          if(s<256){if(op>=out.length)grow(1);out[op++]=s;}
+          else if(s===256)break;
+          else{
+            s-=257;if(s>28)throw new Error('압축 데이터 오류');
+            let len=LBASE[s];if(LEXT[s])len+=bits(LEXT[s]);
+            const ds=sym(dt);if(ds>29)throw new Error('압축 데이터 오류');
+            let dist=DBASE[ds];if(DEXT[ds])dist+=bits(DEXT[ds]);
+            let f=op-dist;if(f<0)throw new Error('압축 데이터 오류');
+            if(op+len>out.length)grow(len);
+            for(let k=0;k<len;k++)out[op++]=out[f++];
+          }
+        }
+      }else throw new Error('압축 데이터 오류');
+      if(fin)break;
+    }
+  }catch(e){if(e.bomb||!lenient||!op)throw e;}
+  return out.length>op*2?out.slice(0,op):out.subarray(0,op);
+}
+function inflateZlib(b,lenient){let p=0;if(b.length>2&&(b[0]&15)===8&&((b[0]<<8|b[1])%31)===0){p=2;if(b[1]&32)p+=4;}return inflateRaw(b,p,lenient);}
+
+/* ───────────── ZIP (docx / hwpx / pptx / xlsx) ───────────── */
+function unzip(b){
+  let e=-1;for(let i=b.length-22,lo=Math.max(0,b.length-66000);i>=lo;i--){if(b[i]===0x50&&u32(b,i)===0x06054b50){e=i;break;}}
+  if(e<0)throw new Error('ZIP 구조를 찾을 수 없습니다');
+  const n=u16(b,e+10),files=new Map();let p=u32(b,e+16);
+  for(let i=0;i<n&&p+46<=b.length;i++){
+    if(u32(b,p)!==0x02014b50)break;
+    const flag=u16(b,p+8),method=u16(b,p+10),csize=u32(b,p+20),nl=u16(b,p+28),xl=u16(b,p+30),cl=u16(b,p+32),lo=u32(b,p+42);
+    files.set(decode(b.subarray(p+46,p+46+nl),'utf-8').replace(/\\/g,'/'),{flag,method,csize,lo});p+=46+nl+xl+cl;
+  }
+  const read=name=>{
+    const f=files.get(name);if(!f)return null;
+    if(f.flag&1)throw new Error('암호가 걸린 문서입니다');
+    const st=f.lo+30+u16(b,f.lo+26)+u16(b,f.lo+28),d=b.subarray(st,st+f.csize);
+    if(f.method===0)return d;if(f.method===8)return inflateRaw(d,0,true);
+    throw new Error('지원하지 않는 압축 방식입니다');
+  };
+  return{names:[...files.keys()],has:n=>files.has(n),read,text:n=>{const d=read(n);return d?decode(d,'utf-8'):'';}};
+}
+function unent(s){return s.indexOf('&')<0?s:s.replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g,(m,e)=>e==='amp'?'&':e==='lt'?'<':e==='gt'?'>':e==='quot'?'"':e==='apos'?"'":ucp(e[1]==='x'?parseInt(e.slice(2),16):parseInt(e.slice(1),10)));}
+function ucp(c){return c>0&&c<=0x10FFFF&&(c<0xD800||c>0xDFFF)?String.fromCodePoint(c):'';}
+/* open…close 사이를 차례로 꺼낸다(닫는 표시가 없으면 거기서 끝). 정규식 대신 써서 조작된 입력에도 선형 시간 */
+function eachBetween(s,open,close,fn){let p=0;for(;;){const a=s.indexOf(open,p);if(a<0)return;const b=s.indexOf(close,a+open.length);if(b<0)return;fn(s.slice(a+open.length,b));p=b+close.length;}}
+function cutBetween(s,open,close){let o='',p=0;for(;;){const a=s.indexOf(open,p);if(a<0)break;const b=s.indexOf(close,a+open.length);o+=s.slice(p,a)+' ';if(b<0){p=s.length;break;}p=b+close.length;}return o+s.slice(p);}
+function trimPipes(s){return s.split('\n').map(l=>{let e=l.length;while(e>0&&(l.charCodeAt(e-1)===32||l.charCodeAt(e-1)===124))e--;return e<l.length?l.slice(0,e):l;}).join('\n');}
+const XSKIP=new Set(['pPr','sectPr','Fallback']);
+/* WordprocessingML / HWPML / DrawingML 공통: <t> 안의 글자만 모으고 문단·표 경계를 줄바꿈으로 */
+function xmlText(xml){
+  const out=[];let inT=0,cell=0,skip=0,m;const re=/<(\/?)(?:[\w.-]+:)?([\w.-]+)([^<>]*)>|([^<]+)/g;
+  while((m=re.exec(xml))){
+    if(m[4]!==undefined){if(inT&&!skip)out.push(m[4]);continue;}
+    const close=m[1]==='/',tag=m[2],self=m[3].charCodeAt(m[3].length-1)===47;
+    if(XSKIP.has(tag)){if(!self)skip+=close?-1:1;if(skip<0)skip=0;continue;}
+    if(skip)continue;
+    switch(tag){
+      case't':if(!self){inT+=close?-1:1;if(inT<0)inT=0;}break;
+      case'tab':if(!close)out.push(' ');break;
+      case'br':case'cr':case'lineBreak':if(!close)out.push('\n');break;
+      case'p':if(close)out.push(cell?' ':'\n');break;
+      case'tc':if(!self){if(close){if(cell)cell--;out.push(' | ');}else cell++;}break;
+      case'tr':if(close)out.push('\n');break;
+    }
+  }
+  return trimPipes(unent(out.join('')));
+}
+function parseDocx(z){
+  let t=xmlText(z.text('word/document.xml'));
+  for(const n of['word/footnotes.xml','word/endnotes.xml'])if(z.has(n)){const x=xmlText(z.text(n));if(x.trim())t+='\n'+x;}
+  return{text:t};
+}
+function parseHwpx(z){
+  const secs=z.names.filter(n=>/^Contents\/section\d+\.xml$/i.test(n)).sort(numSort);
+  if(!secs.length)throw new Error('HWPX 본문(section)을 찾을 수 없습니다');
+  return{text:secs.map(n=>xmlText(z.text(n))).join('\n')};
+}
+function parsePptx(z){
+  let sl=[];
+  try{
+    const rel=new Map(),tags=z.text('ppt/_rels/presentation.xml.rels').match(/<Relationship\b[^<>]*>/g)||[];
+    for(const t of tags){const id=(t.match(/\bId="([^"]+)"/)||[])[1],tg=(t.match(/\bTarget="([^"]+)"/)||[])[1];if(id&&tg)rel.set(id,tg.charAt(0)==='/'?tg.slice(1):'ppt/'+tg);}
+    for(const t of z.text('ppt/presentation.xml').match(/<p:sldId\b[^<>]*>/g)||[]){const n=rel.get((t.match(/\br:id="([^"]+)"/)||[])[1]);if(n&&z.has(n))sl.push(n);}
+  }catch(e){sl=[];}
+  if(!sl.length)sl=z.names.filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort(numSort);
+  return{pages:sl.map(n=>{
+    let t=xmlText(z.text(n));
+    const m=z.text(n.replace(/([^\/]+)$/,'_rels/$1.rels')).match(/Target="[^"]*notesSlides\/([^"\/]+)"/);
+    if(m&&z.has('ppt/notesSlides/'+m[1])){const x=xmlText(z.text('ppt/notesSlides/'+m[1])).trim();if(x)t+='\n'+x;}
+    return t;
+  }),pageLabel:'슬라이드 ',_sl:sl};
+}
+/* <tag …>본문</tag> 을 차례로 꺼낸다. <tag …/> 처럼 스스로 닫힌 것은 본문 없이 넘긴다(다음 요소와 섞이지 않게) */
+function eachElem(s,tag,fn){
+  const open='<'+tag,close='</'+tag+'>';let p=0;
+  for(;;){
+    const a=s.indexOf(open,p);if(a<0)return;
+    const c=s.charCodeAt(a+open.length);
+    if(c!==32&&c!==62&&c!==47&&c!==9&&c!==10&&c!==13){p=a+open.length;continue;}
+    const e=s.indexOf('>',a);if(e<0)return;
+    const at=s.slice(a+open.length,e);
+    if(s.charCodeAt(e-1)===47){fn(at,'');p=e+1;continue;}
+    const z=s.indexOf(close,e+1);if(z<0)return;
+    fn(at,s.slice(e+1,z));p=z+close.length;
+  }
+}
+/* ───────────── 스프레드시트 공통: 숫자 표시 형식 ───────────── */
+const XL_DATE=new Set([14,15,16,17,27,28,29,30,31,36,50,51,52,53,54,57,58]),XL_TIME=new Set([18,19,20,21,32,33,34,35,45,46,47,55,56]);
+const XL_BUILTIN={1:'0',2:'0.00',3:'#,##0',4:'#,##0.00',5:'#,##0',6:'#,##0',7:'#,##0.00',8:'#,##0.00',9:'0%',10:'0.00%',37:'#,##0',38:'#,##0',39:'#,##0.00',40:'#,##0.00',41:'#,##0',42:'#,##0',43:'#,##0.00',44:'#,##0.00'};
+const XL_G={k:'g'},XL_MAX=3e7;
+/* 표시 형식(번호·코드)을 날짜/시간/백분율/자릿수로 간추린다 */
+function xlFmt(id,code){
+  if(code==null){if(XL_DATE.has(id))return{k:'d'};if(id===22)return{k:'dt'};if(XL_TIME.has(id))return{k:'t',el:id===46};code=XL_BUILTIN[id];}
+  if(!code||code.length>200||/^general$/i.test(code)||code==='@')return XL_G;
+  const el=/\[(?:h+|m+|s+)\]/i.test(code);
+  const c=code.split(';')[0].replace(/"[^"]*"/g,'').replace(/\\./g,'').replace(/\[[^\]]*\]/g,'');
+  if(el)return{k:'t',el:true};
+  if(/[ymdhs]/i.test(c)&&!/[#0?]/.test(c.replace(/\.0+/g,''))){const dt=/[yd]/i.test(c)||!/[hs]/i.test(c),tm=/[hs]/i.test(c);return{k:dt&&tm?'dt':dt?'d':'t'};}
+  if(/e[+-]/i.test(c)||c.indexOf('/')>=0||!/[#0?]/.test(c))return XL_G;
+  const frac=(c.match(/\.([0#?]+)/)||[0,''])[1];
+  return{k:'n',pct:c.indexOf('%')>=0,grp:/[#0?],[#0?]/.test(c),dmin:frac.replace(/[^0]/g,'').length,dmax:Math.min(frac.length,10)};
+}
+const p2=n=>(n<10?'0':'')+n;
+function xlNum(v,f,d1904){
+  if(typeof v!=='number'||!isFinite(v))return'';
+  if(f.k==='d'||f.k==='dt'||f.k==='t'){
+    const secs=Math.round(v*86400);
+    if(v>=0&&secs<2958466*86400){
+      const day=Math.floor(secs/86400),t=secs-day*86400,hh=Math.floor(t/3600),mm=Math.floor(t%3600/60),ss=t%60;
+      const tm=p2(hh)+':'+p2(mm)+(ss?':'+p2(ss):'');
+      if(f.k==='t')return f.el&&day?(day*24+hh)+':'+p2(mm)+(ss?':'+p2(ss):''):tm;
+      const D=new Date((day+(d1904?1462:day<61?1:0)-25569)*86400000);
+      const ds=D.getUTCFullYear()+'-'+p2(D.getUTCMonth()+1)+'-'+p2(D.getUTCDate());
+      return f.k==='dt'&&t?ds+' '+tm:ds;
+    }
+    f=XL_G;
+  }
+  if(f.k==='n'&&Math.abs(v)<1e15){
+    const x=f.pct?v*100:v;let t=Math.abs(x).toFixed(f.dmax);
+    if(f.dmax>f.dmin){let e=t.length;const lim=t.length-(f.dmax-f.dmin);while(e>lim&&t.charCodeAt(e-1)===48)e--;if(t.charCodeAt(e-1)===46)e--;t=t.slice(0,e);}
+    if(f.grp){const k=t.indexOf('.'),ip=k<0?t:t.slice(0,k);t=ip.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(k<0?'':t.slice(k));}
+    return(x<0&&/[1-9]/.test(t)?'-':'')+t+(f.pct?'%':'');
+  }
+  return String(+v.toPrecision(15));
+}
+/* 기본 시트 이름(Sheet1, 시트1 …)이 아니면 시트 이름도 찾을 수 있게 본문 첫 줄에 둔다 */
+function xlPages(pages,titles,note){
+  if(titles&&titles.length===pages.length)pages=pages.map((t,i)=>{const nm=(titles[i]||'').trim();return nm&&!/^(sheet|시트|워크시트)\s*\d*$/i.test(nm)&&t?nm+'\n'+t:t;});else titles=null;
+  return{pages,pageLabel:'시트 ',pageNames:titles,note:note||''};
+}
+/* 칸 안의 줄바꿈은 한 칸으로 붙이고, ISO 날짜는 보기 좋게 */
+const xl1=v=>v.indexOf('\n')<0&&v.indexOf('\r')<0?v:v.split(/[\r\n]+/).map(x=>x.trim()).filter(Boolean).join(' ');
+const xlIso=v=>v.replace(/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d)(:\d\d)?(?:\.\d+)?Z?$/,(m,d,t,sec)=>t==='00:00'&&(!sec||sec===':00')?d:d+' '+t+(sec&&sec!==':00'?sec:''));
+const xesc=s=>s.indexOf('_x')<0?s:s.replace(/_x([0-9A-Fa-f]{4})_/g,(m,h)=>{const c=parseInt(h,16);return c<32?' ':String.fromCharCode(c);});
+function parseXlsx(z){
+  /* 부품 이름은 관계 파일(.rels)을 따라가고, 대소문자가 다른 경우도 받아 준다 */
+  const ci=new Map();for(const n of z.names)ci.set(n.toLowerCase(),n);
+  const real=n=>z.has(n)?n:ci.get(n.toLowerCase())||'';
+  const xml=n=>{n=real(n);if(!n)return'';let x=z.text(n);const m=x.slice(0,3000).match(/<(\w+):(?:worksheet|sst|styleSheet|workbook|comments)[\s>]/);if(m)x=x.split('<'+m[1]+':').join('<').split('</'+m[1]+':').join('</');return x;};
+  const norm=p=>{const o=[];for(const t of p.split('/')){if(t==='..')o.pop();else if(t&&t!=='.')o.push(t);}return o.join('/');};
+  const relsOf=n=>{
+    const out=[],dir=n.slice(0,n.lastIndexOf('/')+1),rn=real(dir+'_rels/'+n.slice(dir.length)+'.rels');
+    for(const t of(rn?z.text(rn):'').match(/<Relationship\b[^<>]*>/g)||[]){
+      const id=(t.match(/\bId="([^"]+)"/)||[])[1],tg=(t.match(/\bTarget="([^"]+)"/)||[])[1],ty=(t.match(/\bType="[^"]*\/([^"\/]+)"/)||[])[1];
+      if(tg&&out.length<20000&&!/\bTargetMode="External"/.test(t))out.push({id,type:ty,path:norm(tg.charAt(0)==='/'?tg:dir+tg)});
+    }
+    return out;
+  };
+  const wbN=real('xl/workbook.xml'),wrel=relsOf(wbN),part=(ty,def)=>(wrel.find(r=>r.type===ty)||{path:def}).path;
+  const ss=[],tOf=x=>{let t='';eachElem(x,'t',(at,body)=>{t+=body;});return xesc(unent(t));};
+  eachElem(xml(part('sharedStrings','xl/sharedStrings.xml')),'si',(at,x)=>ss.push(tOf(cutBetween(x,'<rPh','</rPh>'))));
+  const fmts=[],st=xml(part('styles','xl/styles.xml'));
+  if(st){
+    const custom=new Map();
+    eachElem(st,'numFmt',at=>{const id=+(at.match(/numFmtId="(\d+)"/)||[])[1],c=(at.match(/formatCode="([^"]*)"/)||[])[1];if(c!=null&&custom.size<5000)custom.set(id,unent(c));});
+    const a=st.indexOf('<cellXfs'),b=a<0?-1:st.indexOf('</cellXfs>',a);
+    if(b>0)eachElem(st.slice(a,b),'xf',at=>{const id=+(at.match(/numFmtId="(\d+)"/)||[0,0])[1];if(fmts.length<70000)fmts.push(xlFmt(id,custom.get(id)));});
+  }
+  const wb=xml(wbN),d1904=/<workbookPr\b[^<>]*date1904="(?:1|true)"/.test(wb);
+  let names=[],titles=[];
+  const rid=new Map();for(const r of wrel)rid.set(r.id,r);
+  eachElem(wb,'sheet',at=>{const r=rid.get((at.match(/\br:id="([^"]+)"/)||[])[1]),n=r&&real(r.path);if(n&&(r.type==='worksheet'||/\/worksheets\//i.test(n))&&names.indexOf(n)<0){names.push(n);titles.push(unent((at.match(/\bname="([^"]*)"/)||[0,''])[1]));}});
+  if(!names.length){names=z.names.filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/i.test(n)).sort(numSort);titles=[];}
+  const pages=[],extra=new Set(names);let room=XL_MAX;
+  for(const n of names){
+    const rows=[];
+    if(room>0)eachElem(xml(n),'row',(ra,row)=>{
+      if(room<=0)return;
+      const cells=[];
+      eachElem(row,'c',(at,body)=>{
+        if(!body||room<=0)return;
+        const t=(at.match(/\bt="(\w+)"/)||[])[1];let v;
+        eachElem(body,'v',(va,x)=>{if(v===undefined)v=x;});
+        if(t==='s')v=ss[+v];
+        else if(t==='inlineStr')v=tOf(body);
+        else if(t==='b')v=v==='1'?'TRUE':v==='0'?'FALSE':'';
+        else if(t==='e')v='';
+        else if(t==='d')v=v===undefined?'':xlIso(unent(v));
+        else if(t==='str')v=v===undefined?'':xesc(unent(v));
+        else if(v!==undefined&&v!==''){const num=+v;v=isFinite(num)?xlNum(num,fmts[+(at.match(/\bs="(\d+)"/)||[0,-1])[1]]||XL_G,d1904):unent(v);}
+        if(v!==undefined&&v!==''&&(v=xl1(v))){cells.push(v);room-=v.length+3;}
+      });
+      if(cells.length)rows.push(cells.join(' | '));
+    });
+    /* 시트에 딸린 글상자(도형 안 글자)와 셀 메모 */
+    if(room>0)for(const r of relsOf(n)){
+      if(room<=0||extra.size>20000)break;
+      if(extra.has(r.path))continue;extra.add(r.path);
+      if(r.type==='drawing'){const t=xmlText(xml(r.path)).trim();if(t){rows.push(t);room-=t.length;}}
+      else if(r.type==='comments')eachElem(xml(r.path),'comment',(at,x)=>{const t=tOf(x).replace(/\s+/g,' ').trim();if(t&&room>0){rows.push('[메모] '+t);room-=t.length+5;}});
+    }
+    pages.push(rows.join('\n'));
+  }
+  return xlPages(pages,titles,room<=0?'내용이 너무 많아 앞부분만 읽었습니다':'');
+}
+/* 엑셀 97-2003(.xls, BIFF8)과 5.0/95(BIFF5). Workbook 스트림의 레코드를 차례로 읽는다 */
+const XL_CP={949:'euc-kr',932:'shift_jis',936:'gbk',950:'big5',1250:'windows-1250',1251:'windows-1251',1252:'windows-1252',1253:'windows-1253',1254:'windows-1254',1255:'windows-1255',1256:'windows-1256',1257:'windows-1257',1258:'windows-1258',874:'windows-874',65001:'utf-8'};
+function parseXls(cfb,raw){
+  const d=raw||cfb.read('Workbook')||cfb.read('Book');if(!d)throw new Error('엑셀 본문을 찾을 수 없습니다');
+  const n=d.length,dv=new DataView(d.buffer,d.byteOffset,d.byteLength);
+  let b8=true,cp='',d1904=false,single=false,work=8*n+1e6,room=XL_MAX;
+  const sst=[],sheets=[],custom=new Map(),xfIds=[];
+  const over=()=>{const e=new Error('구조가 비정상적인 엑셀 파일입니다');e.bomb=true;throw e;};
+  /* 코드 페이지 표시가 없는 구형 파일은 UTF-8인지 먼저 보고 아니면 한글 완성형으로 읽는다 */
+  const dec5=a=>{if(cp)return decode(a,cp);try{return new TextDecoder('utf-8',{fatal:true}).decode(a);}catch(e){return decode(a,'euc-kr');}};
+  /* 글자열: BIFF8은 (글자 수, 옵션, 글자), BIFF5는 (글자 수, 바이트) */
+  const str=(p,e,w)=>{
+    if(p+w>e)return'';
+    const cch=w===1?d[p]:u16(d,p);p+=w;
+    if(!b8)return dec5(d.subarray(p,Math.min(e,p+cch)));
+    if(p>=e)return'';
+    const fl=d[p++];if(fl&8)p+=2;if(fl&4)p+=4;
+    return fl&1?decode(d.subarray(p,Math.min(e,p+2*cch)),'utf-16le'):bin(d,p,Math.min(e,p+cch));
+  };
+  /* 공유 문자열 표: 글자가 다음 CONTINUE 레코드로 넘어가면 그 첫 바이트에 인코딩 표시가 다시 온다 */
+  const readSst=(segs,count)=>{
+    let si=0,pos=segs[0][0];
+    const left=()=>segs[si][1]-pos,next=()=>{if(++si>=segs.length)return false;pos=segs[si][0];return true;};
+    const skip=k=>{while(k>0){if(left()<=0){if(!next())return false;continue;}const t=Math.min(k,left());pos+=t;k-=t;}return true;};
+    for(let i=0;i<count&&sst.length<5e6;i++){
+      if(left()<=0&&!next())return;
+      if(left()<3)return;
+      let cch=u16(d,pos),runs=0,ext=0;const fl=d[pos+2];pos+=3;
+      if(fl&8){if(left()<2)return;runs=u16(d,pos);pos+=2;}
+      if(fl&4){if(left()<4)return;ext=u32(d,pos);pos+=4;}
+      let t='',hi=fl&1;
+      while(cch>0){
+        if(left()<=0){if(!next())return;hi=d[pos]&1;pos++;continue;}
+        const k=Math.min(cch,hi?left()>>1:left());
+        if(k<=0){pos=segs[si][1];continue;}
+        t+=hi?decode(d.subarray(pos,pos+2*k),'utf-16le'):bin(d,pos,pos+k);pos+=hi?2*k:k;cch-=k;
+      }
+      sst.push(t);
+      if(!skip(4*runs+ext))return;
+    }
+  };
+  /* 1) 통합 문서 전역 정보 */
+  let p=0,first=true;
+  while(p+4<=n){
+    const id=u16(d,p),len=u16(d,p+2),b0=p+4,b1=b0+len;if(b1>n)break;p=b1;
+    if(first){
+      if(id!==0x0809&&id!==0x0409&&id!==0x0209)throw new Error('지원하지 않는 엑셀 형식입니다(엑셀 2.x 이하)');
+      b8=id===0x0809&&len>=2&&u16(d,b0)>=0x0600;first=false;
+      /* 통합 문서 머리 없이 시트 하나만 든 파일(엑셀 3·4, 웹 시스템이 직접 써 낸 xls) */
+      if(id!==0x0809||(len>=4&&u16(d,b0+2)!==0x0005)){single=true;sheets.push({off:0,type:0,name:''});break;}
+      continue;
+    }
+    if(id===0x000A)break;
+    switch(id){
+      case 0x002F:throw new Error('암호가 걸린 문서입니다');
+      case 0x0042:if(len>=2&&XL_CP[u16(d,b0)])cp=XL_CP[u16(d,b0)];break;
+      case 0x0022:d1904=len>=2&&u16(d,b0)===1;break;
+      case 0x041E:if(len>=3&&custom.size<5000)custom.set(u16(d,b0),str(b0+2,b1,b8?2:1));break;
+      case 0x00E0:if(len>=4&&xfIds.length<70000)xfIds.push(u16(d,b0+2));break;
+      case 0x0085:if(len>=7&&sheets.length<5000)sheets.push({off:u32(d,b0),type:d[b0+5],name:str(b0+6,b1,1)});break;
+      case 0x00FC:{
+        if(len<8)break;
+        const segs=[[b0+8,b1]];
+        while(p+4<=n&&u16(d,p)===0x003C){const l=u16(d,p+2);if(p+4+l>n)break;segs.push([p+4,p+4+l]);p+=4+l;}
+        readSst(segs,u32(d,b0+4));break;
+      }
+    }
+  }
+  if(first)throw new Error('엑셀 본문이 비어 있습니다');
+  const fmts=xfIds.map(id=>xlFmt(id,custom.has(id)?custom.get(id):null));
+  const num=(v,xf)=>xlNum(v,fmts[xf]||XL_G,d1904);
+  const rk=v=>{let x;if(v&2)x=(v|0)>>2;else{const t=new DataView(new ArrayBuffer(8));t.setUint32(4,v&0xFFFFFFFC,true);x=t.getFloat64(0,true);}return v&1?x/100:x;};
+  /* 2) 시트별 셀 */
+  const pages=[],titles=[],seen=new Set();
+  for(const sh of sheets){
+    if(sh.type!==0||seen.has(sh.off)||sh.off+4>n||(!single&&u16(d,sh.off)!==0x0809))continue;seen.add(sh.off);
+    const rows=[],notes=[];let cur=null,curRow=-1,sorted=true,depth=0,pend=null;
+    const put=(r,c,t)=>{
+      if(!t||room<=0||!(t=xl1(t)))return;room-=t.length+3;
+      if(r!==curRow){if(r<curRow)sorted=false;cur=[];rows.push([r,cur]);curRow=r;}
+      cur.push([c,t]);
+    };
+    p=sh.off;
+    while(p+4<=n){
+      const id=u16(d,p),len=u16(d,p+2),b0=p+4,b1=b0+len;if(b1>n)break;p=b1;
+      if((work-=len+4)<0)over();
+      if(id===0x0809||(single&&p===b1&&b0===4)){depth++;continue;}
+      if(id===0x000A){if(--depth<=0)break;continue;}
+      if(depth!==1)continue;
+      if(single&&len>=2){if(id===0x0042){if(XL_CP[u16(d,b0)])cp=XL_CP[u16(d,b0)];continue;}if(id===0x0022){d1904=u16(d,b0)===1;continue;}if(id===0x002F)throw new Error('암호가 걸린 문서입니다');}
+      /* 글상자·메모: TXO 다음 CONTINUE에 글자가 온다 */
+      if(id===0x01B6&&b8&&len>=12){
+        const cch=u16(d,b0+10);
+        if(cch&&p+4<=n&&u16(d,p)===0x003C){const l=u16(d,p+2),q=p+4;if(l>1&&q+l<=n&&room>0){const t=(d[q]&1?decode(d.subarray(q+1,Math.min(q+l,q+1+2*cch)),'utf-16le'):bin(d,q+1,Math.min(q+l,q+1+cch))).replace(/\s+/g,' ').trim();if(t){notes.push(t);room-=t.length;}}}
+        continue;
+      }
+      if(len<6)continue;
+      const r=u16(d,b0),c=u16(d,b0+2),xf=u16(d,b0+4);
+      switch(id){
+        case 0x00FD:if(len>=10)put(r,c,sst[u32(d,b0+6)]);break;
+        case 0x0204:case 0x00D6:put(r,c,str(b0+6,b1,2));break;
+        case 0x0203:if(len>=14)put(r,c,num(dv.getFloat64(b0+6,true),xf));break;
+        case 0x027E:if(len>=10)put(r,c,num(rk(u32(d,b0+6)),xf));break;
+        case 0x00BD:for(let q=b0+4,col=c;q+6<=b1-2;q+=6,col++)put(r,col,num(rk(u32(d,q+2)),u16(d,q)));break;
+        case 0x0205:if(len>=8&&!d[b0+7])put(r,c,d[b0+6]?'TRUE':'FALSE');break;
+        case 0x0006:case 0x0206:case 0x0406:
+          if(len<14)break;
+          if(u16(d,b0+12)===0xFFFF){if(d[b0+6]===0)pend=[r,c];else if(d[b0+6]===1)put(r,c,d[b0+8]?'TRUE':'FALSE');}
+          else put(r,c,num(dv.getFloat64(b0+6,true),xf));
+          break;
+      }
+      if(id===0x0207&&pend){put(pend[0],pend[1],str(b0,b1,2));pend=null;}
+    }
+    if(!sorted)rows.sort((a,b)=>a[0]-b[0]);
+    const lines=[];let last=-1;
+    for(const row of rows){
+      const cells=row[1];for(let i=1;i<cells.length;i++)if(cells[i][0]<cells[i-1][0]){cells.sort((a,b)=>a[0]-b[0]);break;}
+      const t=cells.map(x=>x[1]).join(' | ');
+      if(row[0]===last)lines[lines.length-1]+=' | '+t;else lines.push(t);
+      last=row[0];
+    }
+    for(const t of notes)lines.push(t);
+    pages.push(lines.join('\n'));titles.push(sh.name);
+  }
+  if(!pages.length)throw new Error('읽을 수 있는 시트가 없습니다');
+  return xlPages(pages,single?null:titles,room<=0?'내용이 너무 많아 앞부분만 읽었습니다':'');
+}
+/* 쉼표·탭·세미콜론으로 나뉜 표(CSV). 따옴표 안의 구분자·줄바꿈을 지키고 칸을 " | "로 잇는다 */
+function parseCsv(t){
+  if(t.charCodeAt(0)===0xFEFF)t=t.slice(1);
+  const head=t.slice(0,20000);let best='',bn=0;
+  for(const c of[',','\t',';','|']){let k=0,q=false;for(let i=0;i<head.length;i++){const ch=head[i];if(ch==='"')q=!q;else if(ch===c&&!q)k++;}if(k>bn){bn=k;best=c;}}
+  if(!best||bn<head.split('\n').length*0.5)return t;
+  const out=[],n=t.length;let i=0,cells=[],cell='';
+  const endRow=()=>{if(cell)cells.push(cell);cell='';if(cells.length)out.push(cells.join(' | '));cells=[];};
+  while(i<n){
+    const ch=t[i];
+    if(ch==='"'){
+      let j=i+1,v='';
+      for(;;){const k=t.indexOf('"',j);if(k<0){v+=t.slice(j);j=n;break;}v+=t.slice(j,k);if(t[k+1]==='"'){v+='"';j=k+2;}else{j=k+1;break;}}
+      cell+=v.replace(/\r?\n/g,' ');i=j;
+    }else if(ch===best){const v=cell.trim();if(v)cells.push(v);cell='';i++;}
+    else if(ch==='\n'||ch==='\r'){cell=cell.trim();endRow();i++;}
+    else{let j=i+1;while(j<n){const c2=t.charCodeAt(j);if(c2===34||c2===10||c2===13||t[j]===best)break;j++;}cell+=t.slice(i,j);i=j;}
+  }
+  cell=cell.trim();endRow();
+  return out.join('\n');
+}
+/* 확장자는 엑셀인데 실제로는 HTML 표·XML 스프레드시트·CSV인 파일(업무 시스템의 "엑셀 내려받기"에 흔함) */
+function parseSheetText(b){
+  const t=parseTxt(b),h=t.slice(0,4000).toLowerCase();
+  if(h.indexOf('urn:schemas-microsoft-com:office:spreadsheet')>=0&&h.indexOf('<workbook')>=0){
+    const pages=[],titles=[];
+    eachElem(t.split('<ss:').join('<').split('</ss:').join('</'),'Worksheet',(at,ws)=>{
+      const rows=[];
+      eachElem(ws,'Row',(ra,row)=>{const cells=[];eachElem(row,'Data',(da,x)=>{const v=xlIso(xl1(unent(x.replace(/<[^<>]+>/g,'')).trim()));if(v)cells.push(v);});if(cells.length)rows.push(cells.join(' | '));});
+      pages.push(rows.join('\n'));titles.push(unent((at.match(/\bss:Name="([^"]*)"/)||[0,''])[1]));
+    });
+    if(pages.length)return xlPages(pages,titles);
+  }
+  if(h.indexOf('<table')>=0||h.indexOf('<html')>=0)return{text:parseHtml(b,true)};
+  return{text:parseCsv(t)};
+}
+
+/* ───────────── OLE 복합 문서 (hwp / doc) ───────────── */
+function cfbOpen(b){
+  if(b.length<512||u32(b,0)!==0xE011CFD0||u32(b,4)!==0xE11AB1A1)throw new Error('OLE 복합 문서가 아닙니다');
+  const ss=1<<u16(b,30),mss=1<<u16(b,32),nFat=u32(b,44),dirStart=u32(b,48),cutoff=u32(b,56),miniFatStart=u32(b,60),nMiniFat=u32(b,64),nDifat=u32(b,72);
+  const END=0xFFFFFFFA,off=s=>(s+1)*ss,fatSecs=[];
+  for(let i=0;i<109&&fatSecs.length<nFat;i++){const s=u32(b,76+i*4);if(s<END)fatSecs.push(s);}
+  let ds=u32(b,68),g=0;
+  while(ds<END&&g++<nDifat+8){const o=off(ds);if(o+ss>b.length)break;for(let i=0;i<ss/4-1;i++){const s=u32(b,o+i*4);if(s<END)fatSecs.push(s);}ds=u32(b,o+ss-4);}
+  const per=ss>>2,fat=new Uint32Array(fatSecs.length*per).fill(0xFFFFFFFF);
+  fatSecs.forEach((s,i)=>{const o=off(s);for(let j=0;j<per&&o+j*4+4<=b.length;j++)fat[i*per+j]=u32(b,o+j*4);});
+  const chain=(start,size)=>{const parts=[];let s=start,tot=0,k=0;while(s<END&&s<fat.length&&k++<=fat.length){const o=off(s);if(o>=b.length)break;parts.push(b.subarray(o,Math.min(o+ss,b.length)));tot+=ss;if(size!=null&&tot>=size)break;s=fat[s];}return concat(parts,size);};
+  const dir=chain(dirStart,null),ents=[];
+  for(let o=0;o+128<=dir.length;o+=128){const nl=u16(dir,o+64);ents.push({name:nl>=2&&nl<=64?decode(dir.subarray(o,o+nl-2),'utf-16le'):'',type:dir[o+66],left:u32(dir,o+68),right:u32(dir,o+72),child:u32(dir,o+76),start:u32(dir,o+116),size:u32(dir,o+120)});}
+  const root=ents[0];if(!root)throw new Error('OLE 디렉터리가 손상되었습니다');
+  const mini=chain(root.start,root.size);
+  let miniFat=new Uint32Array(0);
+  if(nMiniFat&&miniFatStart<END){const d=chain(miniFatStart,null);miniFat=new Uint32Array(d.length>>2);for(let i=0;i<miniFat.length;i++)miniFat[i]=u32(d,i*4);}
+  const readStream=e=>{
+    if(e.size>=cutoff)return chain(e.start,e.size);
+    const parts=[];let s=e.start,tot=0,k=0;
+    while(s<END&&k++<=miniFat.length&&tot<e.size){parts.push(mini.subarray(s*mss,s*mss+mss));tot+=mss;s=s<miniFat.length?miniFat[s]:0xFFFFFFFF;}
+    return concat(parts,e.size);
+  };
+  const paths=new Map(),seen=new Set();
+  const walk=(id,prefix,depth)=>{const st=[id];while(st.length){const i=st.pop();if(i>=ents.length||seen.has(i))continue;seen.add(i);const e=ents[i];paths.set(prefix+e.name,e);st.push(e.left,e.right);if(e.type===1&&depth<16)walk(e.child,prefix+e.name+'/',depth+1);}};
+  walk(root.child,'',0);
+  return{names:[...paths.keys()],read:n=>{const e=paths.get(n);return e&&e.type===2?readStream(e):null;}};
+}
+/* HWP 5.x: BodyText/SectionN 의 PARA_TEXT(태그 67) 레코드에서 글자 추출 */
+function hwpPara(d,s,e){
+  const cs=[];
+  for(let i=s;i+1<e;i+=2){
+    const c=d[i]|d[i+1]<<8;
+    if(c>=32){cs.push(c);continue;}
+    switch(c){
+      case 0:case 13:case 25:case 26:case 27:case 28:case 29:break;
+      case 10:cs.push(10);break;
+      case 24:cs.push(45);break;
+      case 30:case 31:cs.push(32);break;
+      case 9:cs.push(32);i+=14;break;
+      default:i+=14;
+    }
+  }
+  let o='';for(let i=0;i<cs.length;i+=8192)o+=String.fromCharCode.apply(null,cs.slice(i,i+8192));return o;
+}
+function parseHwp(cfb){
+  const fh=cfb.read('FileHeader');
+  if(!fh||bin(fh,0,17)!=='HWP Document File')throw new Error('HWP 5.x 형식이 아닙니다');
+  const flags=u32(fh,36),secs=cfb.names.filter(n=>/^BodyText\/Section\d+$/.test(n)).sort(numSort);
+  if((flags&6)||!secs.length){
+    const why=(flags&2)?'암호가 걸린 문서':(flags&4)?'배포용(열람 제한) 문서':'본문 구역이 없는 문서';
+    const pv=cfb.read('PrvText');
+    if(pv&&pv.length>2)return{text:decode(pv,'utf-16le'),note:why+'라서 미리보기 글자(앞부분 일부)만 읽었습니다'};
+    throw new Error(why+'는 읽을 수 없습니다');
+  }
+  const paras=[];
+  for(const n of secs){
+    let d=cfb.read(n);if(!d)continue;
+    if(flags&1){try{d=inflateRaw(d,0,true);}catch(e){d=inflateZlib(d,true);}}
+    let p=0;
+    while(p+4<=d.length){const h=u32(d,p);p+=4;let size=h>>>20;if(size===0xFFF){size=u32(d,p);p+=4;}if((h&0x3FF)===67){const t=hwpPara(d,p,Math.min(p+size,d.length));if(t)paras.push(t);}p+=size;}
+  }
+  return{text:paras.join('\n')};
+}
+/* Word 97-2003: FIB → Clx(조각 테이블) → 본문 */
+function parseDoc(cfb){
+  const wd=cfb.read('WordDocument');if(!wd||wd.length<0x1AA)throw new Error('Word 문서 본문을 찾을 수 없습니다');
+  const fl=u16(wd,10);if(fl&0x0100)throw new Error('암호가 걸린 문서입니다');
+  const tbl=cfb.read((fl&0x0200)?'1Table':'0Table')||cfb.read('1Table')||cfb.read('0Table');
+  if(!tbl)throw new Error('Word 문서 구조를 읽을 수 없습니다');
+  const limit=u32(wd,0x4C)+u32(wd,0x50),fcClx=u32(wd,0x1A2),end=Math.min(tbl.length,fcClx+u32(wd,0x1A6));
+  let p=fcClx,out='';
+  while(p<end){
+    if(tbl[p]===1){p+=3+u16(tbl,p+1);continue;}
+    if(tbl[p]!==2)break;
+    const lcb=u32(tbl,p+1);p+=5;const n=Math.floor((lcb-4)/12);
+    for(let i=0;i<n;i++){
+      const a=u32(tbl,p+i*4);let z=u32(tbl,p+i*4+4);if(a>=limit)break;if(z>limit)z=limit;
+      let fc=u32(tbl,p+(n+1)*4+i*8+2);const len=z-a;
+      if(fc&0x40000000){fc=(fc&0x3FFFFFFF)>>>1;out+=decode(wd.subarray(fc,fc+len),'windows-1252');}
+      else out+=decode(wd.subarray(fc,fc+len*2),'utf-16le');
+    }
+    break;
+  }
+  if(!out)throw new Error('Word 문서 본문을 읽지 못했습니다');
+  for(let i=0;i<3;i++)out=out.replace(/\x13[^\x13\x14\x15]*\x14/g,'').replace(/\x13[^\x13\x14\x15]*\x15/g,'');
+  out=out.replace(/[\x13\x14\x15\x01\x02\x05\x08\x1F]/g,'').replace(/\x07\x07/g,'\n').replace(/\x07/g,' | ').replace(/[\r\x0B\x0C]/g,'\n').replace(/\x1E/g,'-');
+  return{text:trimPipes(out)};
+}
+
+/* PowerPoint 97-2003: 레코드 트리에서 글자 원자(TextChars/TextBytes)를 슬라이드별로 모은다 */
+function parsePpt(cfb){
+  const d=cfb.read('PowerPoint Document');if(!d)throw new Error('PowerPoint 본문을 찾을 수 없습니다');
+  const cu=cfb.read('Current User');
+  if((cu&&cu.length>=20&&u32(cu,12)===0xF3D1C4DF)||cfb.names.indexOf('EncryptedSummary')>=0)throw new Error('암호가 걸린 문서입니다');
+  const n=d.length,persist=new Map();
+  /* 저장 이력(UserEditAtom)을 최신부터 따라가며 개체 번호 → 위치 표를 만든다 */
+  let off=cu&&cu.length>=20?u32(cu,16):0,g=0;
+  while(off>0&&off+28<=n&&g++<200&&u16(d,off+2)===0x0FF5){
+    const pd=u32(d,off+20);
+    if(pd+8<=n&&u16(d,pd+2)===0x1772){
+      const e=Math.min(n,pd+8+u32(d,pd+4));let p=pd+8;
+      while(p+4<=e){const v=u32(d,p),id=v&0xFFFFF,c=v>>>20;p+=4;for(let i=0;i<c&&p+4<=e;i++,p+=4)if(!persist.has(id+i))persist.set(id+i,u32(d,p));}
+    }
+    off=u32(d,off+16);
+  }
+  let ops=2e6+n,room=4*n+1e5;const over=()=>{const e=new Error('구조가 비정상적인 PowerPoint 파일입니다');e.bomb=true;throw e;};
+  const fix=t=>{if((room-=t.length)<0)over();return t.replace(/[\r\x0B]/g,'\n');};
+  const walk=(s,e,fn,depth)=>{let p=s;while(p+8<=e){if(--ops<0)over();const type=u16(d,p+2),len=u32(d,p+4),b0=p+8,b1=Math.min(e,b0+len);if(fn(type,b0,b1,u16(d,p)>>4)!==false&&(d[p]&15)===15&&depth<40)walk(b0,b1,fn,depth+1);p=b0+len;}};
+  const grab=(s,e,out)=>walk(s,e,(type,b0,b1)=>{if(type===0x0FA0)out.push(fix(decode(d.subarray(b0,b1),'utf-16le')));else if(type===0x0FA8)out.push(fix(bin(d,b0,b1)));},0);
+  const slides=[],notes=[];
+  walk(0,n,(type,b0,b1,inst)=>{
+    if(type!==0x0FF0)return type===0x03E8;          /* Document 컨테이너 안의 SlideListWithText 만 */
+    if(inst===1)return false;                        /* 마스터 슬라이드의 안내 문구는 제외 */
+    const list=inst===2?notes:slides;let cur=null;
+    walk(b0,b1,(t2,c0,c1)=>{
+      if(t2===0x03F3){cur={pid:u32(d,c0),id:c0+16<=c1?u32(d,c0+12):0,texts:[]};list.push(cur);}
+      else if(cur&&t2===0x0FA0)cur.texts.push(fix(decode(d.subarray(c0,c1),'utf-16le')));
+      else if(cur&&t2===0x0FA8)cur.texts.push(fix(bin(d,c0,c1)));
+      return false;
+    },0);
+    return false;
+  },0);
+  const used=new Set();
+  const body=(x,want)=>{const o=persist.get(x.pid);if(o===undefined||o+8>n||u16(d,o+2)!==want||used.has(o))return null;used.add(o);return[o+8,Math.min(n,o+8+u32(d,o+4))];};
+  for(const sl of slides){const r=body(sl,0x03EE);if(r)grab(r[0],r[1],sl.texts);}
+  for(const nt of notes){
+    const r=body(nt,0x03F0);if(!r)continue;
+    let ref=-1;walk(r[0],r[1],(t,c0)=>{if(t===0x03F1)ref=u32(d,c0);return false;},0);
+    grab(r[0],r[1],nt.texts);
+    const sl=slides.find(x=>x.id===ref);if(sl)for(const t of nt.texts)sl.texts.push(t);
+  }
+  if(!slides.length){const all=[];grab(0,n,all);if(!all.length)throw new Error('슬라이드 글자를 찾지 못했습니다');return{text:all.join('\n')};}
+  return{pages:slides.map(sl=>{const seen=new Set();return sl.texts.filter(t=>{t=t.trim();if(!t||t==='*'||seen.has(t))return false;seen.add(t);return true;}).join('\n');}),pageLabel:'슬라이드 '};
+}
+
+/* OneNote(.one): 파일 전체 구조를 해석하는 대신, 글자가 담긴 속성 묶음(PropertySet)을 직접 찾아 읽는다.
+   PC 저장 형식과 OneDrive 내려받기 형식 모두 속성 묶음의 모양은 같다 */
+const ONE_SZ={1:0,2:0,3:1,4:2,5:4,6:8,8:0,9:4,10:0,11:4,12:0,13:4};
+const ONE_TEXT=new Set([0x1C001C22,0x1C003498,0x1C001CF3]);   /* 유니코드 본문, 확장 ASCII 본문, 쪽 제목 */
+function parseOne(b){
+  const n=b.length,out=[],seen=new Set();let budget=2e6+n;   /* 탐색 총량 한도: 파일 크기에 비례 */
+  const valid=prid=>{const ty=(prid>>>26)&31;return(prid&0x03FFC000)===0&&(ty===7||ty===0x10||ty===0x11||ONE_SZ[ty]!==undefined);};
+  const propSet=(p,depth,got)=>{
+    if(p+2>n||depth>8||--budget<0)return-1;
+    const c=u16(b,p);if(c>512)return-1;
+    let q=p+2+4*c;if(q>n)return-1;
+    for(let i=0;i<c;i++){
+      if(--budget<0)return-1;
+      const prid=u32(b,p+2+4*i),ty=(prid>>>26)&31;if(!valid(prid))return-1;
+      if(ty===7){if(q+4>n)return-1;const cb=u32(b,q);if(cb>n-q-4)return-1;if(got&&ONE_TEXT.has(prid))got.push(prid,q+4,cb);q+=4+cb;}
+      else if(ty===0x10){if(q+4>n)return-1;const k=u32(b,q);q+=4;if(k){if(k>4096)return-1;q+=4;for(let j=0;j<k;j++){q=propSet(q,depth+1,got);if(q<0)return-1;}}}
+      else if(ty===0x11){q=propSet(q,depth+1,got);if(q<0)return-1;}
+      else{q+=ONE_SZ[ty];if(q>n)return-1;}
+    }
+    return q;
+  };
+  const add=(prid,off,cb)=>{
+    let t;const d=b.subarray(off,off+cb);
+    if(prid===0x1C003498){let hi=false;for(let i=0;i<d.length;i++)if(d[i]>127){hi=true;break;}t=hi?(()=>{try{return new TextDecoder('euc-kr',{fatal:true}).decode(d);}catch(e){return decode(d,'windows-1252');}})():bin(d);}
+    else t=decode(d.subarray(0,cb&~1),'utf-16le');
+    t=t.replace(/﷟HYPERLINK\s+"[^"]*"/g,'').replace(/[\x0B\r]/g,'\n').replace(/[\u0000￼﷟]/g,'').trim();
+    if(t&&!seen.has(t)){seen.add(t);out.push(t);}
+  };
+  let doneTo=0;
+  for(let pos=2;pos+4<=n&&budget>0;pos++){
+    if(b[pos+3]!==0x1C||b[pos+2]!==0)continue;
+    if(pos<doneTo||!ONE_TEXT.has(u32(b,pos)))continue;
+    for(let k=0;k<200;k++){
+      const st=pos-2-4*k;if(st<0||--budget<0)break;
+      const c=u16(b,st);if(c<=k||c>512)continue;
+      const got=[],end=propSet(st,0,got);
+      if(end<0||!got.length)continue;
+      for(let i=0;i<got.length;i+=3)add(got[i],got[i+1],got[i+2]);
+      doneTo=end;break;
+    }
+  }
+  if(!out.length)throw new Error('OneNote 전자 필기장에서 글자를 찾지 못했습니다');
+  const srt=out.slice().sort(),part=new Set();
+  for(let i=0;i+1<srt.length;i++)if(srt[i+1].length>srt[i].length&&srt[i+1].startsWith(srt[i]))part.add(srt[i]);
+  const keep=out.filter(t=>!part.has(t));
+  return{text:keep.join('\n'),note:'쪽 구분 없이 글자만 읽었습니다(지운 내용이나 수정 전 내용이 섞일 수 있음)'+(budget<0?' · 파일이 복잡해 일부만 읽었습니다':'')};
+}
+
+/* ───────────── 텍스트 ───────────── */
+function parseTxt(b){
+  if(b[0]===0xEF&&b[1]===0xBB&&b[2]===0xBF)return decode(b,'utf-8');
+  if(b[0]===0xFF&&b[1]===0xFE)return decode(b,'utf-16le');
+  if(b[0]===0xFE&&b[1]===0xFF)return decode(b,'utf-16be');
+  const n=Math.min(b.length,4000);let z0=0,z1=0;for(let i=0;i<n;i++)if(!b[i]){if(i&1)z1++;else z0++;}
+  if(z1>n/8&&z0<n/40)return decode(b,'utf-16le');
+  if(z0>n/8&&z1<n/40)return decode(b,'utf-16be');
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(b);}catch(e){return decode(b,'euc-kr');}
+}
+function parseHtml(b,table){
+  let s=parseTxt(b);
+  s=cutBetween(s,'<!--','-->');
+  for(const tag of['script','style','head']){const lo=s.toLowerCase();let o='',p=0;for(;;){const a=lo.indexOf('<'+tag,p);if(a<0)break;const b=lo.indexOf('</'+tag,a);o+=s.slice(p,a)+' ';if(b<0){p=s.length;break;}p=b;}s=o+s.slice(p);}
+  if(table)s=s.replace(/<\/t[dh]\b[^<>]*>/gi,' | ');
+  s=s.replace(/<(?:br|\/p|\/div|\/li|\/tr|\/h\d)\b[^<>]*>/gi,'\n').replace(/<[^<>]+>/g,' ');
+  s=unent(s.replace(/&nbsp;/g,' '));
+  return table?trimPipes(s):s;
+}
+
+/* ───────────── PDF ───────────── */
+const WS=new Uint8Array(256);[0,9,10,12,13,32].forEach(c=>WS[c]=1);
+const DL=new Uint8Array(256);'()<>[]{}/%'.split('').forEach(c=>DL[c.charCodeAt(0)]=1);
+class Ref{constructor(n){this.n=n;}}
+class Str{constructor(s){this.s=s;}}
+class Kw{constructor(k){this.k=k;}}
+class Stream{constructor(dict,s,e){this.dict=dict;this.s=s;this.e=e;}}
+const EOF={};
+const isDict=v=>v!==null&&typeof v==='object'&&Object.getPrototypeOf(v)===Object.prototype;
+function skipWs(L){const b=L.b,n=b.length;let p=L.p;for(;;){while(p<n&&WS[b[p]])p++;if(p<n&&b[p]===37){while(p<n&&b[p]!==10&&b[p]!==13)p++;}else break;}L.p=p;}
+function parseObj(L){
+  skipWs(L);const b=L.b,n=b.length;if(L.p>=n)return EOF;
+  const c=b[L.p];
+  if(c===47){let s=++L.p,p=s;while(p<n&&!WS[b[p]]&&!DL[b[p]])p++;L.p=p;let nm=bin(b,s,p);if(nm.indexOf('#')>=0)nm=nm.replace(/#([0-9a-fA-F]{2})/g,(m,h)=>String.fromCharCode(parseInt(h,16)));return'/'+nm;}
+  if(c===40){
+    let p=L.p+1,depth=1;const o=[];
+    while(p<n){
+      let ch=b[p++];
+      if(ch===92){ch=b[p++];
+        if(ch===110)o.push(10);else if(ch===114)o.push(13);else if(ch===116)o.push(9);else if(ch===98)o.push(8);else if(ch===102)o.push(12);
+        else if(ch===13){if(b[p]===10)p++;}else if(ch===10){}
+        else if(ch>=48&&ch<=55){let v=ch-48;if(b[p]>=48&&b[p]<=55){v=v*8+b[p++]-48;if(b[p]>=48&&b[p]<=55)v=v*8+b[p++]-48;}o.push(v&255);}
+        else o.push(ch);
+      }else if(ch===40){depth++;o.push(ch);}
+      else if(ch===41){if(--depth===0)break;o.push(ch);}
+      else o.push(ch);
+    }
+    L.p=p;let s='';for(let i=0;i<o.length;i+=8192)s+=String.fromCharCode.apply(null,o.slice(i,i+8192));return new Str(s);
+  }
+  if(c===60){
+    if(b[L.p+1]===60){
+      if((L.d=(L.d||0)+1)>200)throw new Error('PDF 구조가 비정상적으로 깊습니다');
+      L.p+=2;const d={};
+      for(;;){
+        skipWs(L);if(L.p>=n)break;
+        if(b[L.p]===62&&b[L.p+1]===62){L.p+=2;break;}
+        const k=parseObj(L);if(k===EOF)break;
+        if(typeof k!=='string'||k[0]!=='/')continue;
+        const v=parseObj(L);if(v===EOF)break;
+        if(v instanceof Kw){if(v.k==='>'&&b[L.p]===62){L.p++;break;}continue;}
+        if(k!=='/__proto__')d[k.slice(1)]=v;
+      }
+      L.d--;return d;
+    }
+    let p=L.p+1,s='',hi=-1;
+    while(p<n&&b[p]!==62){const ch=b[p++];const v=ch>=48&&ch<=57?ch-48:ch>=65&&ch<=70?ch-55:ch>=97&&ch<=102?ch-87:-1;if(v<0)continue;if(hi<0)hi=v;else{s+=String.fromCharCode(hi<<4|v);hi=-1;}}
+    if(hi>=0)s+=String.fromCharCode(hi<<4);
+    L.p=p+1;return new Str(s);
+  }
+  if(c===91){
+    if((L.d=(L.d||0)+1)>200)throw new Error('PDF 구조가 비정상적으로 깊습니다');
+    L.p++;const a=[];
+    for(;;){skipWs(L);if(L.p>=n)break;if(b[L.p]===93){L.p++;break;}const v=parseObj(L);if(v===EOF)break;if(v instanceof Kw){if(v.k==='endobj'||v.k==='stream')break;continue;}a.push(v);}
+    L.d--;return a;
+  }
+  let s=L.p,p=s;while(p<n&&!WS[b[p]]&&!DL[b[p]])p++;
+  if(p===s){L.p=s+1;return new Kw(String.fromCharCode(c));}
+  L.p=p;
+  const c0=b[s];
+  if((c0>=48&&c0<=57)||c0===45||c0===43||c0===46){
+    const tok=bin(b,s,p),num=parseFloat(tok);
+    if(!isNaN(num)){
+      if(!L.noRef&&c0>=48&&c0<=57&&tok.indexOf('.')<0){
+        let q=p;while(q<n&&WS[b[q]])q++;
+        const g=q;while(q<n&&b[q]>=48&&b[q]<=57)q++;
+        if(q>g&&q<n&&WS[b[q]]){while(q<n&&WS[b[q]])q++;if(b[q]===82&&(q+1>=n||WS[b[q+1]]||DL[b[q+1]])){L.p=q+1;return new Ref(num);}}
+      }
+      return num;
+    }
+    return new Kw(tok);
+  }
+  const tok=bin(b,s,p);
+  if(tok==='true')return true;if(tok==='false')return false;if(tok==='null')return null;
+  return new Kw(tok);
+}
+function indexOfSeq(b,seq,from){
+  const n=b.length-seq.length,c0=seq[0];
+  for(let i=b.indexOf(c0,from);i>=0&&i<=n;i=b.indexOf(c0,i+1)){let k=1;while(k<seq.length&&b[i+k]===seq[k])k++;if(k===seq.length)return i;}
+  return-1;
+}
+const S_OBJ=binBytes('obj'),S_ENDSTREAM=binBytes('endstream'),S_STREAM=binBytes('stream'),S_TRAILER=binBytes('trailer');
+const matchAt=(b,p,seq)=>{for(let k=0;k<seq.length;k++)if(b[p+k]!==seq[k])return false;return true;};
+function pngPredict(d,pr){
+  const pred=pr&&typeof pr.Predictor==='number'?pr.Predictor:1;if(pred<10)return d;
+  const colors=pr.Colors||1,bpc=pr.BitsPerComponent||8,cols=pr.Columns||1;
+  const bpp=Math.max(1,(colors*bpc+7)>>3),rl=(cols*colors*bpc+7)>>3,rows=Math.floor(d.length/(rl+1)),o=new Uint8Array(rows*rl);
+  for(let r=0;r<rows;r++){
+    const ft=d[r*(rl+1)],si=r*(rl+1)+1,oi=r*rl;
+    for(let i=0;i<rl;i++){
+      const x=d[si+i],a=i>=bpp?o[oi+i-bpp]:0,up=r?o[oi+i-rl]:0,ul=r&&i>=bpp?o[oi+i-rl-bpp]:0;let v=x;
+      if(ft===1)v=x+a;else if(ft===2)v=x+up;else if(ft===3)v=x+((a+up)>>1);
+      else if(ft===4){const pa=Math.abs(up-ul),pb=Math.abs(a-ul),pc=Math.abs(a+up-2*ul);v=x+(pa<=pb&&pa<=pc?a:pb<=pc?up:ul);}
+      o[oi+i]=v&255;
+    }
+  }
+  return o;
+}
+function lzw(src,early){
+  early=early===0?0:1;
+  const pre=new Int32Array(4097),suf=new Uint8Array(4097),ln=new Uint16Array(4097);
+  let o=new Uint8Array(Math.max(1024,src.length*4)),op=0,bb=0,bc=0,size=9,next=258,old=-1,p=0;
+  const L=c=>c<256?1:ln[c];
+  const first=c=>{while(c>=256)c=pre[c];return c;};
+  const emit=c=>{const l=L(c);if(op+l>MAX_OUT)throw new Error('압축을 풀면 너무 커지는 파일입니다(압축 폭탄 의심)');if(op+l>o.length){const t=new Uint8Array(Math.max(o.length*2,op+l));t.set(o.subarray(0,op));o=t;}for(let i=l-1;i>0;i--){o[op+i]=suf[c];c=pre[c];}o[op]=c;op+=l;};
+  for(;;){
+    while(bc<size){if(p>=src.length)return o.subarray(0,op);bb=(bb<<8)|src[p++];bc+=8;}
+    const code=(bb>>>(bc-size))&((1<<size)-1);bc-=size;bb&=(1<<bc)-1;
+    if(code===256){next=258;size=9;old=-1;continue;}
+    if(code===257)break;
+    if(old<0){if(code>=256)break;emit(code);old=code;continue;}
+    if(code<next){if(next<4096){pre[next]=old;suf[next]=first(code);ln[next]=L(old)+1;next++;}emit(code);}
+    else if(next<4096){pre[next]=old;suf[next]=first(old);ln[next]=L(old)+1;emit(next);next++;}
+    else break;
+    old=code;
+    if(next+early>=(1<<size)&&size<12)size++;
+  }
+  return o.subarray(0,op);
+}
+function a85(d){
+  const o=[];let t=0,k=0;
+  for(let i=0;i<d.length;i++){
+    const c=d[i];if(WS[c])continue;if(c===126)break;
+    if(c===122&&!k){o.push(0,0,0,0);continue;}
+    if(c<33||c>117)continue;
+    t=t*85+(c-33);
+    if(++k===5){o.push((t>>>24)&255,(t>>>16)&255,(t>>>8)&255,t&255);t=0;k=0;}
+  }
+  if(k>1){for(let i=k;i<5;i++)t=t*85+84;for(let i=0;i<k-1;i++)o.push((t>>>(24-8*i))&255);}
+  return Uint8Array.from(o);
+}
+function ahex(d){const o=[];let hi=-1;for(let i=0;i<d.length;i++){const c=d[i];if(c===62)break;const v=c>=48&&c<=57?c-48:c>=65&&c<=70?c-55:c>=97&&c<=102?c-87:-1;if(v<0)continue;if(hi<0)hi=v;else{o.push(hi<<4|v);hi=-1;}}if(hi>=0)o.push(hi<<4);return Uint8Array.from(o);}
+function parseCMap(s){
+  const map=new Map();let m;
+  const hx=h=>{h=h.replace(/\s+/g,'');if(h.length<=2)return h?String.fromCharCode(parseInt(h,16)):'';let o='';for(let i=0;i+3<h.length;i+=4)o+=String.fromCharCode(parseInt(h.substr(i,4),16));return o;};
+  eachBetween(s,'beginbfchar','endbfchar',blk=>{const re=/<([0-9a-fA-F\s]+)>\s*<([0-9a-fA-F\s]*)>/g;let k;while((k=re.exec(blk))&&map.size<400000)map.set(parseInt(k[1].replace(/\s/g,''),16),hx(k[2]));});
+  eachBetween(s,'beginbfrange','endbfrange',blk=>{m=[0,blk];
+    const re=/<([0-9a-fA-F\s]+)>\s*<([0-9a-fA-F\s]+)>\s*(?:<([0-9a-fA-F\s]*)>|\[([^\]]*)\])/g;let k;
+    while((k=re.exec(m[1]))){
+      const lo=parseInt(k[1].replace(/\s/g,''),16),hi=parseInt(k[2].replace(/\s/g,''),16);if(!(hi>=lo)||hi-lo>70000||map.size>400000)continue;
+      if(k[3]!==undefined){const d=hx(k[3]);if(!d)continue;const pre=d.slice(0,-1),last=d.charCodeAt(d.length-1);for(let c=lo;c<=hi;c++)map.set(c,pre+String.fromCharCode(last+c-lo));}
+      else{const arr=k[4].match(/<[^<>]*>/g)||[];for(let c=lo;c<=hi&&c-lo<arr.length;c++)map.set(c,hx(arr[c-lo].slice(1,-1)));}
+    }
+  });
+  return map;
+}
+const GLY={space:' ',nbspace:' ',exclam:'!',quotedbl:'"',numbersign:'#',dollar:'$',percent:'%',ampersand:'&',quotesingle:"'",parenleft:'(',parenright:')',asterisk:'*',plus:'+',comma:',',hyphen:'-',minus:'-',period:'.',slash:'/',zero:'0',one:'1',two:'2',three:'3',four:'4',five:'5',six:'6',seven:'7',eight:'8',nine:'9',colon:':',semicolon:';',less:'<',equal:'=',greater:'>',question:'?',at:'@',bracketleft:'[',backslash:'\\',bracketright:']',asciicircum:'^',underscore:'_',grave:'`',braceleft:'{',bar:'|',braceright:'}',asciitilde:'~',bullet:'•',endash:'–',emdash:'—',quoteleft:'‘',quoteright:'’',quotedblleft:'“',quotedblright:'”',quotesinglbase:'‚',quotedblbase:'„',ellipsis:'…',fi:'fi',fl:'fl',ff:'ff',ffi:'ffi',ffl:'ffl',degree:'°',copyright:'©',registered:'®',trademark:'™',section:'§',paragraph:'¶',periodcentered:'·',middot:'·',multiply:'×',divide:'÷',plusminus:'±',germandbls:'ß',ae:'æ',AE:'Æ',oe:'œ',OE:'Œ',oslash:'ø',Oslash:'Ø',guillemotleft:'«',guillemotright:'»',guilsinglleft:'‹',guilsinglright:'›',dagger:'†',daggerdbl:'‡',perthousand:'‰',Euro:'€',sterling:'£',yen:'¥',cent:'¢',exclamdown:'¡',questiondown:'¿',mu:'µ',dotlessi:'ı',lslash:'ł',Lslash:'Ł',onehalf:'½',onequarter:'¼',threequarters:'¾',onesuperior:'¹',twosuperior:'²',threesuperior:'³',logicalnot:'¬',brokenbar:'¦',ordfeminine:'ª',ordmasculine:'º',currency:'¤',florin:'ƒ',fraction:'⁄'};
+const ACC={acute:'́',grave:'̀',circumflex:'̂',dieresis:'̈',tilde:'̃',cedilla:'̧',ring:'̊',caron:'̌'};
+function glyphName(n){
+  if(n.length===1)return n;
+  if(Object.prototype.hasOwnProperty.call(GLY,n))return GLY[n];
+  let m=n.match(/^uni([0-9A-Fa-f]{4})/)||n.match(/^u([0-9A-Fa-f]{4,6})$/);
+  if(m){try{return String.fromCodePoint(parseInt(m[1],16));}catch(e){return null;}}
+  m=n.match(/^([A-Za-z])([a-z]+)$/);
+  if(m&&Object.prototype.hasOwnProperty.call(ACC,m[2]))return(m[1]+ACC[m[2]]).normalize('NFC');
+  return null;
+}
+let T_WIN=null,T_MAC=null;
+function baseTable(mac){
+  if(mac?T_MAC:T_WIN)return mac?T_MAC:T_WIN;
+  const b=new Uint8Array(256);for(let i=0;i<256;i++)b[i]=i;
+  let t;try{t=Array.from(decode(b,mac?'macintosh':'windows-1252'));}catch(e){t=Array.from(bin(b));}
+  for(let i=0;i<256;i++){const c=t[i]?t[i].charCodeAt(0):0;if(i<32||c<32||(c>=0x7F&&c<0xA0))t[i]='';}
+  if(mac)T_MAC=t;else T_WIN=t;return t;
+}
+const HELV=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+const IDENT=[1,0,0,1,0,0];
+const mul=(a,b)=>[a[0]*b[0]+a[1]*b[2],a[0]*b[1]+a[1]*b[3],a[2]*b[0]+a[3]*b[2],a[2]*b[1]+a[3]*b[3],a[4]*b[0]+a[5]*b[2]+b[4],a[4]*b[1]+a[5]*b[3]+b[5]];
+const BULLET=/^(?:[•·◦○●□■▪▫◆◇▶▷►※★☆✓✔\-–—*]|\(?\d{1,3}[.)]|\(?[가-하][.)]|[①-⑳㉠-㉻]|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\.|제\s?\d+\s?[조장절항관])/;
+/* 글자 조각(run)들을 줄 → 문단으로 묶는다. 좌표는 글줄 방향 기준(회전된 쪽도 처리) */
+function layoutRuns(runs){
+  const lines=[];let cur=null,nc=0,ns=0;
+  for(const r of runs){nc+=r.text.length;for(let i=0;i<r.text.length;i++)if(r.text.charCodeAt(i)===32)ns++;}
+  const GAP=ns>nc*0.03?0.3:0.15;
+  for(const r of runs){
+    if(!r.text)continue;
+    const p=r.x*r.ux+r.y*r.uy,q=r.y*r.ux-r.x*r.uy,sz=Math.max(r.size,1);
+    if(cur&&cur.ux*r.ux+cur.uy*r.uy>0.95&&Math.abs(q-cur.q)<=0.5*Math.max(cur.size,sz)){
+      const gap=p-cur.end;
+      if(gap>-1.2*Math.max(cur.size,sz)){
+        if(r.text===cur.lastText&&Math.abs(p-cur.lastP)<0.12*sz)continue;
+        if(gap>GAP*sz&&!/\s$/.test(cur.text)&&!/^\s/.test(r.text))cur.text+=' ';
+        cur.text+=r.text;if(p+r.len>cur.end)cur.end=p+r.len;cur.lastText=r.text;cur.lastP=p;if(sz>cur.size)cur.size=sz;
+        continue;
+      }
+    }
+    cur={ux:r.ux,uy:r.uy,q,start:p,end:p+r.len,size:sz,text:r.text,lastText:r.text,lastP:p};lines.push(cur);
+  }
+  const L=[];for(const l of lines){const raw=l.text;l.text=raw.replace(/\s+/g,' ').trim();if(l.text){l.sp=/\s$/.test(raw);if(L.length&&/^\s/.test(raw))L[L.length-1].sp=true;L.push(l);}}
+  if(!L.length)return[];
+  const same=(a,b)=>a.ux*b.ux+a.uy*b.uy>0.95;
+  const gaps=[];for(let i=1;i<L.length;i++){const d=L[i-1].q-L[i].q;if(same(L[i-1],L[i])&&d>0&&d<4*Math.max(L[i-1].size,L[i].size))gaps.push(d);}
+  gaps.sort((a,b)=>a-b);const G=gaps.length?gaps[gaps.length>>1]:0;
+  const ends=L.map(l=>l.end).sort((a,b)=>b-a),margin=ends[Math.min(ends.length-1,Math.max(L.length>=8?1:0,Math.floor(L.length*0.05)))];
+  const cnt=new Map();for(const l of L){const k=Math.round(l.end/l.size);cnt.set(k,(cnt.get(k)||0)+1);}
+  const thr=Math.max(3,Math.ceil(L.length*0.12));
+  const full=(l,nx)=>{
+    const cw=(l.end-l.start)/Math.max(1,l.text.length),fw=(nx.text.match(/^\S+/)||[''])[0].length;
+    if(l.end+cw*(fw+1)>margin-0.5*l.size)return true;
+    const k=Math.round(l.end/l.size),c=(cnt.get(k)||0)+(cnt.get(k-1)||0)+(cnt.get(k+1)||0);
+    return L.length>=8&&c>=thr&&l.end-l.start>10*l.size;
+  };
+  const out=[];let para=[L[0]];
+  for(let i=1;i<L.length;i++){
+    const a=L[i-1],b=L[i],d=a.q-b.q;
+    const join=G>0&&same(a,b)&&d>0&&d<=1.45*G+0.5&&Math.abs(a.size-b.size)<=0.2*a.size&&!BULLET.test(b.text)&&full(a,b);
+    if(join)para.push(b);else{out.push(para);para=[b];}
+  }
+  out.push(para);return out;
+}
+/* 줄바꿈으로 끊긴 줄을 문단으로 잇는다. 한글은 낱말 중간에서도 줄이 바뀌므로,
+   문서 안의 다른 곳에서 붙여 쓰인 흔적이 있으면 빈칸 없이 잇는다 */
+const SOLO=new Set('수것등및이그저약각더또때중내간후전총본제위년월일명개원건회차번호시분초곳쪽점면줄데바뿐채듯안앞뒤밖속길글말'.split(''));
+function joinParas(pages){
+  const P=new Set(),V1=new Set(),re=/[\uAC00-\uD7A3]+/g;
+  for(const pg of pages)for(const para of pg)for(const l of para){
+    let m;re.lastIndex=0;
+    while((m=re.exec(l.text))){
+      const w=m[0],edge=m.index===0||m.index+w.length===l.text.length;
+      if(w.length===1){if(!edge)V1.add(w);continue;}
+      for(let k=2;k<=w.length&&k<=8;k++)P.add(w.slice(0,k));
+    }
+  }
+  const solo=c=>SOLO.has(c)||V1.has(c);
+  const HV=/^(?:하다|한다|하여|하였|하는|하고|하며|하면|하지|하기|하게|합니다|했다|했으|했습|하겠|하도록|하므로|하거나|되다|된다|되어|되었|되는|되고|되며|되면|되지|되기|됩니다|됐다|되도록|되므로|되거나)/;
+  return pages.map(pg=>pg.map(para=>{
+    let s=para[0].text;
+    for(let i=1;i<para.length;i++){
+      const b=para[i].text;let glue=' ';
+      if(/[A-Za-z]-$/.test(s)&&/^[a-z]/.test(b)){s=s.slice(0,-1);glue='';}
+      else if(!para[i-1].sp){
+        const ma=s.match(/[\uAC00-\uD7A3]+$/),mb=b.match(/^[\uAC00-\uD7A3]+/);
+        if(ma&&mb){const A=ma[0],B=mb[0];if(P.has(A+B[0])||(A.length===1&&!solo(A))||(B.length===1&&!solo(B))||(A.length>1&&HV.test(B)&&!/[을를이가은는에도로의와과서]$/.test(A)))glue='';}
+      }
+      s+=glue+b;
+    }
+    return s;
+  }).join('\n'));
+}
+class Pdf{
+  constructor(b){this.b=b;this.objs=new Map();this.fonts=new Map();this.root=null;this.enc=false;this.bad=0;this.scan();}
+  res(v){let g=0;while(v instanceof Ref&&g++<32)v=this.objs.get(v.n);return v;}
+  scan(){
+    const b=this.b,n=b.length;let p=0;
+    for(;;){
+      const i=indexOfSeq(b,S_OBJ,p);if(i<0)break;p=i+3;
+      let q=i-1;if(q<0||!WS[b[q]])continue;
+      if(i+3<n&&!WS[b[i+3]]&&!DL[b[i+3]]&&!(b[i+3]>=48&&b[i+3]<=57))continue;
+      while(q>=0&&WS[b[q]])q--;let e=q;while(q>=0&&b[q]>=48&&b[q]<=57)q--;if(q===e||q<0||!WS[b[q]])continue;
+      while(q>=0&&WS[b[q]])q--;e=q;while(q>=0&&b[q]>=48&&b[q]<=57)q--;if(q===e)continue;
+      const num=parseInt(bin(b,q+1,e+1),10),L={b,p:i+3};
+      let v=parseObj(L);
+      if(isDict(v)){
+        skipWs(L);
+        if(matchAt(b,L.p,S_STREAM)){
+          let s=L.p+6;if(b[s]===13&&b[s+1]===10)s+=2;else if(b[s]===10||b[s]===13)s++;
+          const len=typeof v.Length==='number'?v.Length:-1;let en=-1,nx=n;
+          if(len>=0&&s+len<=n){let t=s+len;while(t<n&&WS[b[t]])t++;if(matchAt(b,t,S_ENDSTREAM)){en=s+len;nx=t+9;}}
+          if(en<0){const k=indexOfSeq(b,S_ENDSTREAM,s);if(k<0){en=n;}else{en=k;nx=k+9;if(b[en-1]===10)en--;if(b[en-1]===13)en--;}}
+          v=new Stream(v,s,en);L.p=nx;
+        }
+      }
+      this.objs.set(num,v);
+      if(v instanceof Stream){
+        const ty=v.dict.Type;
+        if(ty==='/XRef'){if(v.dict.Root)this.root=v.dict.Root;if(v.dict.Encrypt)this.enc=true;}
+        else if(ty==='/ObjStm'&&!this.enc){try{this.objStm(v);}catch(e){}}
+      }
+      p=Math.max(p,L.p);
+    }
+    for(p=0;;){const i=indexOfSeq(b,S_TRAILER,p);if(i<0)break;p=i+7;const d=parseObj({b,p});if(isDict(d)){if(d.Root)this.root=d.Root;if(d.Encrypt)this.enc=true;}}
+  }
+  objStm(st){
+    const d=this.data(st),N=this.res(st.dict.N)|0,first=this.res(st.dict.First)|0,L={b:d,p:0},hdr=[];
+    for(let i=0;i<N*2;i++){const v=parseObj(L);if(typeof v!=='number')return;hdr.push(v);}
+    for(let i=0;i<N;i++){L.p=first+hdr[i*2+1];const v=parseObj(L);if(v!==EOF)this.objs.set(hdr[i*2],v);}
+  }
+  data(st){
+    let d=this.b.subarray(st.s,st.e),f=this.res(st.dict.Filter),pr=this.res(st.dict.DecodeParms||st.dict.DP);
+    f=f==null?[]:Array.isArray(f)?f:[f];pr=Array.isArray(pr)?pr:[pr];
+    for(let i=0;i<f.length;i++){
+      const nm=this.res(f[i]),pp=this.res(pr[i]);
+      if(nm==='/FlateDecode'||nm==='/Fl')d=pngPredict(inflateZlib(d,true),pp);
+      else if(nm==='/LZWDecode'||nm==='/LZW')d=pngPredict(lzw(d,isDict(pp)?pp.EarlyChange:1),pp);
+      else if(nm==='/ASCII85Decode'||nm==='/A85')d=a85(d);
+      else if(nm==='/ASCIIHexDecode'||nm==='/AHx')d=ahex(d);
+      else throw new Error('지원하지 않는 스트림 필터 '+nm);
+    }
+    return d;
+  }
+  pages(){
+    const out=[],seen=new Set();
+    const walk=(node,inh,depth)=>{
+      node=this.res(node);if(!isDict(node)||seen.has(node)||depth>64)return;seen.add(node);
+      const r=this.res(node.Resources)||inh,kids=this.res(node.Kids);
+      if(Array.isArray(kids)&&node.Type!=='/Page'){for(const k of kids)walk(k,r,depth+1);}
+      else out.push({page:node,res:r});
+    };
+    let root=this.res(this.root);
+    if(!isDict(root)||!root.Pages){for(const v of this.objs.values())if(isDict(v)&&v.Type==='/Catalog'&&v.Pages){root=v;break;}}
+    if(isDict(root)&&root.Pages)walk(root.Pages,null,0);
+    if(!out.length)for(const v of this.objs.values())if(isDict(v)&&v.Type==='/Page')out.push({page:v,res:this.res(v.Resources)});
+    return out;
+  }
+  font(ref){
+    const key=ref instanceof Ref?ref.n:null;
+    if(key!==null&&this.fonts.has(key))return this.fonts.get(key);
+    const f=this.res(ref),F={two:false,map:null,dec:null,vr:false,w:null,dw:1000,first:0,widths:null,fm:1,tbl:null,bad:false,mono:0};
+    if(isDict(f)){
+      const tu=this.res(f.ToUnicode);
+      if(tu instanceof Stream){try{const m=parseCMap(bin(this.data(tu)));if(m.size)F.map=m;}catch(e){}}
+      const base=String(this.res(f.BaseFont)||'');
+      if(f.Subtype==='/Type0'){
+        F.two=true;const enc=this.res(f.Encoding),en=typeof enc==='string'?enc.slice(1):'';
+        const df=this.res(f.DescendantFonts),desc=this.res(Array.isArray(df)?df[0]:df);
+        if(isDict(desc)){
+          const dw=this.res(desc.DW);if(typeof dw==='number')F.dw=dw;
+          const W=this.res(desc.W);
+          if(Array.isArray(W)){
+            const m=new Map();let i=0;
+            while(i<W.length){
+              const c=this.res(W[i]),nx=this.res(W[i+1]);
+              if(Array.isArray(nx)){for(let k=0;k<nx.length;k++){const w=this.res(nx[k]);if(typeof w==='number')m.set(c+k,w);}i+=2;}
+              else{const w=this.res(W[i+2]);if(typeof c==='number'&&typeof nx==='number'&&typeof w==='number'&&nx-c<70000&&m.size<400000)for(let k=c;k<=nx;k++)m.set(k,w);i+=3;}
+            }
+            if(m.size)F.w=m;
+          }
+        }
+        if(!F.map){
+          if(/UCS2|UTF16/.test(en))F.dec='utf-16be';
+          else if(/^KSC/.test(en)){F.dec='euc-kr';F.vr=true;}
+          else if(/^(GBK|GB)/.test(en)){F.dec='gbk';F.vr=true;}
+          else if(/^(B5|ETen|HK)/.test(en)){F.dec='big5';F.vr=true;}
+          else if(/^(90|83|Ext|Add)/.test(en)){F.dec='shift_jis';F.vr=true;}
+          else if(/^EUC-/.test(en)){F.dec='euc-jp';F.vr=true;}
+          else F.bad=true;
+        }
+      }else{
+        const fc=this.res(f.FirstChar);if(typeof fc==='number')F.first=fc;
+        const w=this.res(f.Widths);if(Array.isArray(w))F.widths=w.map(x=>{x=this.res(x);return typeof x==='number'?x:0;});
+        if(f.Subtype==='/Type3'){const m=this.res(f.FontMatrix);if(Array.isArray(m)&&typeof m[0]==='number'&&m[0])F.fm=Math.abs(m[0])*1000;}
+        if(/Courier/i.test(base))F.mono=600;
+        const enc=this.res(f.Encoding);let mac=enc==='/MacRomanEncoding',diffs=null;
+        if(isDict(enc)){if(this.res(enc.BaseEncoding)==='/MacRomanEncoding')mac=true;diffs=this.res(enc.Differences);}
+        let t=baseTable(mac);
+        if(Array.isArray(diffs)){t=t.slice();let code=0;for(let x of diffs){x=this.res(x);if(typeof x==='number')code=x;else if(typeof x==='string'){const u=glyphName(x.slice(1));if(u!==null&&code<256)t[code]=u;code++;}}}
+        F.tbl=t;
+      }
+    }else F.tbl=baseTable(false);
+    if(key!==null)this.fonts.set(key,F);
+    return F;
+  }
+  show(F,s){
+    let text='',w=0,nch=0,nsp=0;
+    if(F.vr){text=decode(binBytes(s),F.dec);nch=text.length;for(let i=0;i<nch;i++)w+=text.charCodeAt(i)<256?500:1000;}
+    else if(F.two){
+      for(let i=0;i+1<s.length;i+=2){
+        const code=s.charCodeAt(i)<<8|s.charCodeAt(i+1);let u;
+        if(F.map)u=F.map.get(code);else if(F.dec)u=String.fromCharCode(code);
+        if(u===undefined){u='';this.bad++;}
+        text+=u;const cw=F.w?F.w.get(code):undefined;w+=cw===undefined?F.dw:cw;nch++;
+      }
+    }else{
+      const tbl=F.tbl||baseTable(false);
+      for(let i=0;i<s.length;i++){
+        const code=s.charCodeAt(i);let u=F.map?F.map.get(code):undefined;if(u===undefined)u=tbl[code]||'';
+        text+=u;let cw=F.widths?F.widths[code-F.first]:undefined;
+        if(typeof cw==='number'&&cw>0)cw*=F.fm;else cw=F.mono||(code>=32&&code<127?HELV[code-32]:556);
+        w+=cw;nch++;if(code===32)nsp++;
+      }
+    }
+    return{text,w,nch,nsp};
+  }
+  interp(data,res,ctm,runs,depth){
+    const L={b:data,p:0,noRef:true},st=[],gs=[],n=data.length;
+    const fonts=this.res(res&&res.Font)||{},xo=this.res(res&&res.XObject)||{};
+    let tm=IDENT,tlm=IDENT,F=null,fs=0,tc=0,tw=0,th=1,tl=0;
+    const N=i=>{const v=st[st.length-i];return typeof v==='number'?v:0;};
+    const show=str=>{
+      if(!(str instanceof Str))return;
+      if(!F)F=this.font(null);
+      const r=this.show(F,str.s),m=mul(tm,ctm),sx=Math.hypot(m[0],m[1])||1,sy=Math.hypot(m[2],m[3])||1;
+      const adv=(r.w/1000*fs+r.nch*tc+r.nsp*tw)*th;
+      if(r.text)runs.push({x:m[4],y:m[5],ux:m[0]/sx,uy:m[1]/sx,size:Math.abs(fs)*sy,text:r.text,len:adv*sx});
+      tm=mul([1,0,0,1,adv,0],tm);
+    };
+    const nl=()=>{tlm=mul([1,0,0,1,0,-tl],tlm);tm=tlm;};
+    for(;;){
+      if(++this.ops>2e6)break;
+      const v=parseObj(L);if(v===EOF)break;
+      if(!(v instanceof Kw)){if(st.length<64)st.push(v);continue;}
+      switch(v.k){
+        case'BT':tm=tlm=IDENT;break;
+        case'q':gs.push([ctm,F,fs,tc,tw,th,tl]);break;
+        case'Q':if(gs.length)[ctm,F,fs,tc,tw,th,tl]=gs.pop();break;
+        case'cm':if(st.length>=6)ctm=mul([N(6),N(5),N(4),N(3),N(2),N(1)],ctm);break;
+        case'Tf':{fs=N(1);const nm=st[st.length-2];F=typeof nm==='string'?this.font(fonts[nm.slice(1)]):null;break;}
+        case'Tc':tc=N(1);break;
+        case'Tw':tw=N(1);break;
+        case'Tz':th=N(1)/100;break;
+        case'TL':tl=N(1);break;
+        case'Td':tlm=mul([1,0,0,1,N(2),N(1)],tlm);tm=tlm;break;
+        case'TD':tl=-N(1);tlm=mul([1,0,0,1,N(2),N(1)],tlm);tm=tlm;break;
+        case'Tm':tm=tlm=[N(6),N(5),N(4),N(3),N(2),N(1)];break;
+        case'T*':nl();break;
+        case'Tj':show(st[st.length-1]);break;
+        case"'":nl();show(st[st.length-1]);break;
+        case'"':tw=N(3);tc=N(2);nl();show(st[st.length-1]);break;
+        case'TJ':{const a=st[st.length-1];if(Array.isArray(a))for(const x of a){if(x instanceof Str)show(x);else if(typeof x==='number')tm=mul([1,0,0,1,-x/1000*fs*th,0],tm);}break;}
+        case'Do':{
+          const nm=st[st.length-1],x=typeof nm==='string'?this.res(xo[nm.slice(1)]):null;
+          if(x instanceof Stream&&x.dict.Subtype==='/Form'&&depth<8&&this.ops<2e6){
+            const mt=this.res(x.dict.Matrix);let d;try{d=this.data(x);}catch(e){if(e.bomb)throw e;break;}
+            this.interp(d,this.res(x.dict.Resources)||res,Array.isArray(mt)&&mt.length===6?mul(mt,ctm):ctm,runs,depth+1);
+          }
+          break;
+        }
+        case'ID':{let p=L.p;for(;p<n-2;p++){if(b_isEI(data,p,n))break;}L.p=Math.min(n,p+3);break;}
+      }
+      st.length=0;
+    }
+  }
+  /* 쪽에 놓인 그림(XObject). JPEG는 그대로, 무압축·Flate 화소는 크기 정보와 함께 넘긴다 */
+  images(max){
+    const out=[],seen=new Set();
+    const scan=(res,pi,depth)=>{
+      const xo=this.res(res&&res.XObject);if(!isDict(xo))return;
+      for(const k of Object.keys(xo)){
+        if(out.length>=max)return;
+        const x=this.res(xo[k]);if(!(x instanceof Stream)||seen.has(x))continue;seen.add(x);
+        const st=x.dict.Subtype;
+        if(st==='/Form'){if(depth<3)scan(this.res(x.dict.Resources),pi,depth+1);}
+        else if(st==='/Image'){const g=this.image(x);if(g)out.push({get:g,page:pi});}
+      }
+    };
+    this.pages().forEach((pg,i)=>scan(pg.res,i,0));
+    return out;
+  }
+  image(x){
+    const d=x.dict,w=this.res(d.Width),h=this.res(d.Height);
+    if(!(w>=40&&h>=16)||w*h>6e7||this.res(d.ImageMask)===true)return null;
+    let f=this.res(d.Filter);f=f==null?[]:Array.isArray(f)?f:[f];
+    const last=this.res(f[f.length-1]);
+    if(last==='/DCTDecode'||last==='/DCT')return()=>this.data(new Stream(Object.assign({},d,{Filter:f.slice(0,-1)}),x.s,x.e));
+    if(last==='/JPXDecode'||last==='/CCITTFaxDecode'||last==='/JBIG2Decode'||last==='/CCF')return null;
+    const csName=c=>{
+      c=this.res(c);if(typeof c==='string')return c;if(!Array.isArray(c))return null;
+      const k=this.res(c[0]);
+      if(k==='/ICCBased'){const st=this.res(c[1]),N=st instanceof Stream?this.res(st.dict.N):0;return N===1?'/DeviceGray':N===3?'/DeviceRGB':N===4?'/DeviceCMYK':null;}
+      return k==='/CalRGB'?'/DeviceRGB':k==='/CalGray'?'/DeviceGray':k;
+    };
+    const nOf=c=>c==='/DeviceRGB'||c==='/RGB'?3:c==='/DeviceGray'||c==='/G'?1:c==='/DeviceCMYK'||c==='/CMYK'?4:0;
+    const bpc=this.res(d.BitsPerComponent)||8,cs=this.res(d.ColorSpace),kind=csName(cs);let nc=nOf(kind),pal=null,pn=0;
+    if(kind==='/Indexed'||kind==='/I'){pn=nOf(csName(cs[1]));if(pn!==1&&pn!==3)return null;pal=this.res(cs[3]);nc=1;if(bpc!==8&&bpc!==4&&bpc!==2&&bpc!==1)return null;}
+    else if(!nc||(bpc!==8&&!(bpc===1&&nc===1)))return null;
+    return()=>{
+      let lut=null;if(pn){lut=pal instanceof Str?binBytes(pal.s):pal instanceof Stream?this.data(pal):null;if(!lut)return null;}
+      return{raw:true,w,h,nc,bpc,data:this.data(x),pal:lut,pn};
+    };
+  }
+  extract(){
+    if(this.enc)throw new Error('암호화(보안 설정)된 PDF는 읽을 수 없습니다');
+    const pages=this.pages();if(!pages.length)throw new Error('PDF 쪽 구조를 찾지 못했습니다');
+    const texts=[];
+    let total=0,cut=false;
+    for(const pg of pages){
+      if(total>4e7){cut=true;break;}
+      const runs=[];this.ops=0;
+      try{
+        const c=this.res(pg.page.Contents),parts=[];
+        const add=x=>{x=this.res(x);if(x instanceof Stream){try{parts.push(this.data(x),Uint8Array.of(10));}catch(e){if(e.bomb)throw e;}}};
+        if(Array.isArray(c))c.forEach(add);else add(c);
+        if(parts.length)this.interp(parts.length===2?parts[0]:concat(parts),pg.res,IDENT,runs,0);
+      }catch(e){if(e.bomb)throw e;}
+      total+=this.ops;texts.push(layoutRuns(runs));
+    }
+    return{pages:joinParas(texts),pageLabel:'p.',note:cut?'구조가 지나치게 복잡해 앞부분 '+texts.length+'쪽만 읽었습니다':this.bad>20?'일부 글꼴에 유니코드 정보가 없어 읽지 못한 글자가 있습니다':''};
+  }
+}
+function b_isEI(d,p,n){return WS[d[p]]&&d[p+1]===69&&d[p+2]===73&&(p+3>=n||WS[d[p+3]]);}
+
+/* ───────────── 파일 → 텍스트 ───────────── */
+function clean(t){
+  t=t.replace(/\r\n?/g,'\n').replace(/[  -  　\t\v]+/g,' ').replace(/[\u0000-\u0008\u000B-\u001F​-‏﻿�￾￿]/g,'');
+  t=t.replace(/ {2,}/g,' ').replace(/ ?\n ?/g,'\n').replace(/\n{2,}/g,'\n').trim();
+  return t.normalize?t.normalize('NFC'):t;
+}
+const TEXT_EXT=new Set(['txt','md','csv','log','text','tsv']);
+const XL_EXT=new Set(['xls','xlsx','xlsm','xlsb','xlt','xltx','xltm']);
+const SUPPORTED=new Set(['hwp','hwpx','pdf','doc','docx','ppt','pps','pptx','ppsx','one','htm','html',...XL_EXT,...TEXT_EXT]);
+/* ───────────── 그림 모으기 (OCR 포함판에서만 쓰임) ───────────── */
+const IMG_EXT=new Set(['png','jpg','jpeg','bmp','gif','webp']),IMG_RE=/\.(png|jpe?g|bmp|gif|webp)$/i,IMG_MAX=300;
+function imgMagic(d){return d.length>12&&((d[0]===0x89&&d[1]===0x50&&d[2]===0x4E&&d[3]===0x47)||(d[0]===0xFF&&d[1]===0xD8&&d[2]===0xFF)||(d[0]===0x42&&d[1]===0x4D)||(d[0]===0x47&&d[1]===0x49&&d[2]===0x46)||(d[0]===0x52&&d[1]===0x49&&d[8]===0x57&&d[9]===0x45));}
+/* 바이트 덩어리에 그대로 들어 있는 PNG·JPEG를 찾아낸다(.doc .ppt .one). 훑는 총량을 제한해 조작된 입력에도 선형 시간 */
+function carveImages(b,out){
+  const n=b.length;let p=0,work=4*n+1e6;
+  while(p+16<n&&out.length<IMG_MAX&&work>0){
+    if(b[p]===0x89&&b[p+1]===0x50&&b[p+2]===0x4E&&b[p+3]===0x47&&b[p+4]===0x0D&&b[p+5]===0x0A&&b[p+6]===0x1A&&b[p+7]===0x0A){
+      let q=p+8,ok=false;
+      while(q+12<=n&&work-->0){const len=(b[q]<<24|b[q+1]<<16|b[q+2]<<8|b[q+3])>>>0,ty=u32(b,q+4);if(len>n-q-12)break;q+=12+len;if(ty===0x444E4549){ok=true;break;}}
+      if(ok&&q-p>200){const s=p,e=q;out.push({get:()=>b.subarray(s,e)});p=q;continue;}
+    }else if(b[p]===0xFF&&b[p+1]===0xD8&&b[p+2]===0xFF){
+      let q=p+2,ok=false,scan=false;
+      while(q+2<=n&&work-->0){
+        if(b[q]!==0xFF){if(!scan)break;q++;continue;}
+        const m=b[q+1];
+        if(m===0xD9){if(scan){q+=2;ok=true;}break;}
+        if(m===0xFF){q++;continue;}
+        if(m===0||m===1||(m>=0xD0&&m<=0xD8)){q+=2;continue;}
+        if(q+4>n)break;
+        const len=b[q+2]<<8|b[q+3];if(len<2)break;
+        if(m===0xDA)scan=true;
+        q+=2+len;
+      }
+      if(ok&&q-p>400){const s=p,e=q;out.push({get:()=>b.subarray(s,e)});p=q;continue;}
+    }
+    p++;work--;
+  }
+}
+/* 구형 엑셀의 그림은 Workbook 스트림의 그리기 묶음(MSODRAWINGGROUP)과 이어지는 CONTINUE 레코드에 나뉘어 있다. 이어 붙여서 돌려준다 */
+function xlsBlips(d){
+  const parts=[];let p=0,on=false,tot=0;
+  while(p+4<=d.length){const id=u16(d,p),len=u16(d,p+2);if(p+4+len>d.length)break;if(id===0x00EB||(on&&id===0x003C)){on=true;if(len){parts.push(d.subarray(p+4,p+4+len));tot+=len;}}else on=false;p+=4+len;}
+  return tot?concat(parts,tot):null;
+}
+function collectImages(kind,src,r){
+  const out=[];
+  try{
+    if(kind==='pdf')return src.images(IMG_MAX);
+    if(kind==='zip'){
+      const z=src;
+      if(r._sl)r._sl.forEach((n,i)=>{
+        const seen=new Set();
+        for(const m of z.text(n.replace(/([^\/]+)$/,'_rels/$1.rels')).match(/Target="[^"]*media\/[^"\/]+"/g)||[]){
+          const f='ppt/media/'+m.slice(m.lastIndexOf('/')+1,-1);
+          if(IMG_RE.test(f)&&z.has(f)&&!seen.has(f)&&out.length<IMG_MAX){seen.add(f);out.push({get:()=>z.read(f),page:i});}
+        }
+      });
+      else for(const n of z.names.filter(n=>/^(word\/media|xl\/media|BinData)\//i.test(n)&&IMG_RE.test(n)).sort(numSort).slice(0,IMG_MAX))out.push({get:()=>z.read(n)});
+    }else if(kind==='hwp'){
+      for(const n of src.names.filter(n=>/^BinData\/[^\/]+$/.test(n)&&IMG_RE.test(n)).sort(numSort).slice(0,IMG_MAX))
+        out.push({get:()=>{let d=src.read(n);if(d&&!imgMagic(d)){try{d=inflateRaw(d,0,true);}catch(e){if(e.bomb)throw e;}}return d;}});
+    }else if(kind==='cfb'){
+      for(const n of['Data','Pictures']){const d=src.read(n);if(d)carveImages(d,out);}
+      const wb=src.read('Workbook'),bl=wb&&xlsBlips(wb);if(bl)carveImages(bl,out);
+    }
+    else if(kind==='bytes')carveImages(src,out);
+  }catch(e){if(e.bomb)throw e;}
+  return out;
+}
+const extOf=name=>((name.match(/\.([^.\\/]+)$/)||[0,''])[1]).toLowerCase();
+/* 1단계: 형식별로 글자를 꺼낸다. img가 참이면 문서에 든 그림 목록(r.images)도 함께 만든다 */
+function parseRaw(name,b,img){
+  const ext=extOf(name);let r;
+  if(!b.length)throw new Error('빈 파일입니다');
+  const head=bin(b,0,Math.min(1024,b.length));
+  if(img&&IMG_EXT.has(ext)){if(!imgMagic(b))throw new Error('그림 파일 형식이 아닙니다');return{text:'',images:[{get:()=>b}],isImage:true};}
+  if(head.indexOf('%PDF-')>=0){const pdf=new Pdf(b);r=pdf.extract();if(img)r.images=collectImages('pdf',pdf,r);}
+  else if(b[0]===0x50&&b[1]===0x4B&&b[2]<8){
+    const z=unzip(b);
+    if(z.has('word/document.xml'))r=parseDocx(z);
+    else if(z.names.some(n=>/^Contents\/section\d+\.xml$/i.test(n)))r=parseHwpx(z);
+    else if(z.names.some(n=>/^ppt\/slides\//.test(n)))r=parsePptx(z);
+    else if(z.has('xl/workbook.xml'))r=parseXlsx(z);
+    else if(z.has('xl/workbook.bin'))throw new Error('엑셀 바이너리(.xlsb) 형식은 지원하지 않습니다. .xlsx로 저장해 주세요');
+    else throw new Error('알 수 없는 문서 묶음(ZIP)입니다');
+    if(img)r.images=collectImages('zip',z,r);
+  }else if(b.length>8&&u32(b,0)===0xE011CFD0){
+    const c=cfbOpen(b);
+    let hwp=false;
+    if(c.names.indexOf('FileHeader')>=0){hwp=true;try{r=parseHwp(c);}catch(e){if(!img||e.bomb)throw e;r={text:'',_err:e};}}
+    else if(c.names.indexOf('WordDocument')>=0)r=parseDoc(c);
+    else if(c.names.indexOf('PowerPoint Document')>=0)r=parsePpt(c);
+    else if(c.names.indexOf('Workbook')>=0||c.names.indexOf('Book')>=0)r=parseXls(c);
+    else if(c.names.indexOf('EncryptedPackage')>=0)throw new Error('암호가 걸린 문서입니다');
+    else throw new Error('지원하지 않는 구형 오피스 문서입니다');
+    if(img)r.images=collectImages(hwp?'hwp':'cfb',c,r);
+    if(r._err&&!(r.images&&r.images.length))throw r._err;
+  }
+  else if(b.length>64&&u32(b,0)===0x7B5C52E4&&u32(b,4)===0x4DA7D88C){
+    try{r=parseOne(b);}catch(e){if(!img||e.bomb)throw e;r={text:'',_err:e};}
+    if(img)r.images=collectImages('bytes',b,r);
+    if(r._err&&!(r.images&&r.images.length))throw r._err;
+  }
+  else if(head.indexOf('HWP Document File V')===0)throw new Error('한글 3.x 이하 구형 문서는 지원하지 않습니다');
+  else if(XL_EXT.has(ext))r=b.length>8&&b[0]===9&&(b[1]===8||b[1]===4||b[1]===2||b[1]===0)&&u16(b,2)<=16?parseXls(null,b):parseSheetText(b);
+  else if(ext==='htm'||ext==='html')r={text:parseHtml(b)};
+  else if(ext==='csv'||ext==='tsv')r={text:parseCsv(parseTxt(b))};
+  else if(TEXT_EXT.has(ext))r={text:parseTxt(b)};
+  else throw new Error('지원하지 않는 형식입니다');
+  return r;
+}
+/* 2단계: 글자를 다듬고 쪽 시작 위치를 계산한다 */
+function finishDoc(r,ext){
+  if(r.pages){
+    const starts=[];let t='';
+    for(const pg of r.pages){const c=clean(pg);if(c){if(t)t+='\n';starts.push(t.length);t+=c;}else starts.push(t.length);}
+    r.text=t;r.pages=starts;
+    if(!t.trim()&&ext==='pdf')throw new Error('글자 정보가 없는 PDF입니다(스캔 이미지로 보입니다)');
+  }else r.text=clean(r.text||'');
+  if(!r.text)throw r._err||new Error(r.isImage?'그림에서 글자를 찾지 못했습니다':'읽을 수 있는 글자가 없습니다');
+  r.images=null;
+  return r;
+}
+function parseFile(name,b){return finishDoc(parseRaw(name,b,false),extOf(name));}
+
+/* ───────────── 토큰 · 문장 ───────────── */
+const RE_TOK=/[가-힣]+|[A-Za-z]+|\d+(?:[.,]\d+)*|[一-鿿㐀-䶿぀-ヿ]+/g;
+/* 한글·한자는 2글자 조각(bigram), 영문은 소문자 단어, 숫자는 그대로 */
+function tokenize(text,emit){
+  let m;RE_TOK.lastIndex=0;
+  while((m=RE_TOK.exec(text))){
+    const w=m[0],c=w.charCodeAt(0);
+    if(c>=0x3040){for(let i=0;i<w.length-1;i++)emit(w.substr(i,2));}
+    else if(c<58)emit(w.replace(/,/g,''));
+    else emit(w.toLowerCase());
+  }
+}
+function parseQuery(s){
+  const phrases=[],not=[],terms=[];
+  s=String(s||'').normalize('NFC').toLowerCase().replace(/[“”]/g,'"');
+  s=s.replace(/"([^"]+)"/g,(m,p)=>{p=p.trim();if(p)phrases.push(p);return' ';});
+  for(const w of s.split(/\s+/)){if(!w)continue;if(w[0]==='-'&&w.length>1)not.push(w.slice(1));else terms.push(w);}
+  return{phrases,not,terms};
+}
+function splitSents(t){
+  const out=[],n=t.length;let ls=0;
+  while(ls<n){
+    let le=t.indexOf('\n',ls);if(le<0)le=n;
+    let s=ls;
+    for(let i=ls;i<le;i++){
+      const c=t.charCodeAt(i);
+      if(c!==46&&c!==33&&c!==63&&c!==0x3002)continue;
+      let j=i+1;while(j<le&&'.!?"\'”’)]」』'.indexOf(t[j])>=0)j++;
+      if(j<le&&t.charCodeAt(j)!==32){i=j-1;continue;}
+      if(j-s<12){i=j-1;continue;}
+      out.push(s,j);s=j;while(s<le&&t.charCodeAt(s)===32)s++;i=s-1;
+    }
+    if(le>s)out.push(s,le);
+    ls=le+1;
+  }
+  return out;
+}
+function goodSent(t){
+  const L=t.length;if(L<18||L>450)return false;
+  if(/\.{4,}|…{2,}|·{4,}|_{4,}|-{5,}/.test(t))return false;
+  let a=0,sp=0;for(let i=0;i<L;i++){const c=t.charCodeAt(i);if(c===32)sp++;else if((c>=0xAC00&&c<=0xD7A3)||((c|32)>=97&&(c|32)<=122))a++;}
+  if(L<30&&!/[.!?。다요음함임됨]$/.test(t))return false;
+  return sp>=2&&a>=(L-sp)*0.55;
+}
+const cos=(a,b)=>{if(a.size>b.size){const t=a;a=b;b=t;}let s=0;for(const[k,v]of a){const w=b.get(k);if(w!==undefined)s+=v*w;}return s;};
+function centroid(V){const c=new Map();for(const v of V)for(const[k,w]of v)c.set(k,(c.get(k)||0)+w);let n=0;for(const w of c.values())n+=w*w;n=Math.sqrt(n)||1;for(const[k,w]of c)c.set(k,w/n);return c;}
+
+/* 조사·어미 (긴 것부터). 말뭉치에서 같은 어간이 여러 꼴로 쓰였는지 확인한 뒤에만 떼어낸다 */
+const JOSA=('에서부터 으로부터 이라는 이라고 에서는 에서도 에서의 으로는 으로도 으로서 으로써 에게는 에게서 까지는 부터는 보다는 했습니다 하였습니다 되었습니다 합니다 됩니다 입니다 하였으며 하였다 되었다 했으며 '+
+  '이며 이고 이나 이란 이다 에서 에게 한테 으로 로서 로써 까지 부터 보다 처럼 만큼 마다 조차 밖에 이라 라는 라고 와의 과의 에는 에도 와는 과는 들은 들이 들을 들의 들에 했다 한다 하는 하여 하고 하며 하면 하기 하게 하지 했던 된다 되는 되어 되며 되고 됐다 '+
+  '은 는 이 가 을 를 의 에 로 와 과 도 만 들 함 됨 임').split(' ');
+const STOP=new Set(('그리고 그러나 하지만 또한 따라서 그래서 때문 경우 위해 위한 대한 대해 통해 통한 관한 관련 이후 이전 현재 우리 이러한 그러한 같은 같이 있는 있다 있습니다 있으며 있음 있도록 없는 없다 없음 없이 한다 하는 합니다 된다 되는 됩니다 '+
+  '것으로 것이다 것은 것을 것이 것도 것입니다 이상 이하 이번 지난 다음 모든 각각 여러 가장 매우 더욱 다른 어떤 무엇 아니라 아닌 이것 그것 저것 여기 거기 해당 기타 사항 내용 다만 또는 혹은 그리고 바랍니다 입니다 습니다 대하여 관하여 의하여 위하여 통하여 따라 따른 의한 의해 함께 모두 다시 이미 아직 바로 특히 주요 필요 가능 진행 예정 가운데 동안 사이 정도 천만 백만 십만 수천 수백 이달 지난달 올해 내년 작년 금년 전년 이내 이외 그대로 별도 전혀 일부 대부분 있어 없어 걸쳐 걸친 위해서 대해서 통해서 '+
+  'the and for with that this from are was were have has not but all can will its their they you our which been more than also any without into over under about when what who how there here such each other some only very may would should could had his her him she did does done being out off per via one two').split(' '));
+const VERBISH=/(?:하다|한다|된다|이다|있다|없다|같다|였다|했다|됐다|습니다|입니다|니다|으며|이며|하며|하고|하여|해서|하면|되어|되며|되고|에서|으로|에게|부터|까지|보다|처럼|는데|지만|라고|다는|라는|었던|았던|하던|하게|하기|하지|되지|않는|않은|않고|않다|않음|이나|거나|도록|면서|으나|아야|어야|려고|고자|여서|어서|아서|므로|는지|은지|을지|게|다)$/;
+const JOSA1='은는이가을를의에로와과도만';
+
+/* ───────────── 말뭉치: 색인 · 검색 · 요약 ───────────── */
+class Corpus{
+  constructor(){this.docs=[];this.fails=[];this.chunks=[];this.post=new Map();this.clen=[];this.total=0;this.eoj=new Map();this._stem=new Map();this._noun=new Set();this.chars=0;}
+  addFail(meta,msg){this.fails.push({name:meta.name,path:meta.path||meta.name,ext:extOf(meta.name),size:meta.size||0,error:msg});}
+  addDoc(meta,r){
+    const d={id:this.docs.length,name:meta.name,path:meta.path||meta.name,ext:extOf(meta.name),size:meta.size||0,text:r.text,pages:r.pages||null,pageLabel:r.pageLabel||'p.',pageNames:r.pageNames||null,note:r.note||'',c0:this.chunks.length,c1:0,_s:null,_sum:{},_kw:null};
+    this.docs.push(d);this.chars+=d.text.length;
+    const t=d.text,n=t.length;let ls=0,cs=-1,ce=0,cp=0;
+    const flush=()=>{if(cs>=0){this._chunk(d,cs,ce);cs=-1;}};
+    while(ls<n){
+      let le=t.indexOf('\n',ls);if(le<0)le=n;
+      if(le>ls){
+        const pg=d.pages?this.pageOf(d,ls):0;
+        if(cs>=0&&(pg!==cp||ce-cs>=250||le-cs>600||(ce-cs>=100&&le-ls<40&&!/[.!?다]$/.test(t.slice(le-1,le)))))flush();
+        if(le-ls>800){
+          flush();const ss=splitSents(t.slice(ls,le));let a=ls;
+          for(let i=0;i<ss.length;i+=2){const e=ls+ss[i+1];if(e-a>=400){this._chunk(d,a,e);a=e;}}
+          if(le>a)this._chunk(d,a,le);
+        }else{if(cs<0){cs=ls;cp=pg;}ce=le;}
+      }
+      ls=le+1;
+    }
+    flush();d.c1=this.chunks.length;
+    const re=/[가-힣]{2,}/g;let m;while((m=re.exec(t)))this.eoj.set(m[0],(this.eoj.get(m[0])||0)+1);
+    this._stem.clear();this._noun.clear();
+    return d;
+  }
+  _chunk(d,s,e){
+    while(e>s){
+      const z=e-s>1200?s+1000:e,id=this.chunks.length,tf=new Map();let n=0;
+      tokenize(d.text.slice(s,z),k=>{tf.set(k,(tf.get(k)||0)+1);n++;});
+      for(const[k,f]of tf){let p=this.post.get(k);if(!p)this.post.set(k,p=[]);p.push(id,f);}
+      this.chunks.push({d:d.id,s,e:z});this.clen.push(n);this.total+=n;s=z;
+    }
+  }
+  pageOf(d,off){if(!d.pages)return 0;let lo=0,hi=d.pages.length-1;while(lo<hi){const mid=(lo+hi+1)>>1;if(d.pages[mid]<=off)lo=mid;else hi=mid-1;}return lo+1;}
+  pageName(d,n){const t=d.pageNames&&d.pageNames[n-1];return d.pageLabel+(t?'「'+t+'」':n);}
+  loc(d,off){return d.pages?this.pageName(d,this.pageOf(d,off)):'';}
+  idf(k){const N=this.chunks.length||1,p=this.post.get(k),df=p?p.length/2:0;return Math.log(1+(N-df+0.5)/(df+0.5));}
+  vec(text){
+    const tf=new Map();tokenize(text,k=>tf.set(k,(tf.get(k)||0)+1));let n=0;
+    for(const[k,f]of tf){const w=(1+Math.log(f))*this.idf(k);tf.set(k,w);n+=w*w;}
+    n=Math.sqrt(n)||1;for(const[k,w]of tf)tf.set(k,w/n);return tf;
+  }
+  chunkText(c){const ch=this.chunks[c];return this.docs[ch.d].text.slice(ch.s,ch.e);}
+  /* BM25(2글자 조각) + 질의 포함률 + 원문 일치 가산 */
+  search(query,limit){
+    limit=limit||60;const q=parseQuery(query),N=this.chunks.length,res={q,hits:[],total:0};
+    if(!N||!(q.terms.length||q.phrases.length))return res;
+    const qtf=new Map(),lits=[];
+    for(const t of[...q.terms,...q.phrases]){let k=0;tokenize(t,x=>{qtf.set(x,(qtf.get(x)||0)+1);k++;});if(!k)lits.push(t);}
+    const must=[...q.phrases,...lits];let cand=[];const score=new Float32Array(N),cov=new Float32Array(N);let W=0;
+    if(qtf.size){
+      const avg=this.total/N||1;
+      for(const k of qtf.keys()){
+        const p=this.post.get(k);if(!p)continue;
+        const idf=this.idf(k);W+=idf;
+        for(let i=0;i<p.length;i+=2){const c=p[i],f=p[i+1];score[c]+=idf*f*2.2/(f+1.2*(0.25+0.75*this.clen[c]/avg));cov[c]+=idf;}
+      }
+      const minCov=qtf.size>1?0.34:0;
+      for(let c=0;c<N;c++)if(score[c]>0&&cov[c]/W>=minCov)cand.push(c);
+      cand.sort((a,b)=>score[b]-score[a]);
+    }else{for(let c=0;c<N;c++){cand.push(c);score[c]=1;cov[c]=1;}W=1;}
+    const top=[],cap=Math.max(limit*3,200),scanAll=!qtf.size;let total=0;
+    for(const c of cand){
+      if(top.length>=cap&&!scanAll){total+=1;continue;}
+      const txt=this.chunkText(c).toLowerCase();
+      if(must.some(p=>txt.indexOf(p)<0)||q.not.some(p=>txt.indexOf(p)>=0))continue;
+      total++;if(top.length>=cap)continue;
+      let lit=0;for(const t of q.terms)if(txt.indexOf(t)>=0)lit++;
+      let s=score[c]*(0.6+0.4*cov[c]/W)*(1+0.3*lit/Math.max(1,q.terms.length));
+      if(scanAll){s=0;for(const p of must){let i=-1;while((i=txt.indexOf(p,i+1))>=0)s++;}}
+      top.push({c,score:s});
+    }
+    top.sort((a,b)=>b.score-a.score);
+    const best=top.length?top[0].score:0;
+    res.hits=top.filter(h=>h.score>=best*0.1).slice(0,limit);res.total=total;
+    return res;
+  }
+  sents(d){return d._s||(d._s=splitSents(d.text));}
+  /* 문서 한 건 발췌 요약: 문서 중심 벡터와 가까운 문장을 고르되 서로 겹치지 않게 */
+  docSummary(d,n){
+    if(d._sum[n])return d._sum[n];
+    const S=this.sents(d),pool=[];
+    for(let i=0;i<S.length;i+=2){const t=d.text.slice(S[i],S[i+1]);if(goodSent(t))pool.push({s:S[i],e:S[i+1],text:t});}
+    if(!pool.length){
+      const out=[];for(let i=0;i<S.length&&out.length<n;i+=2){const t=d.text.slice(S[i],S[i+1]).trim();if(t.length>=8)out.push({s:S[i],e:S[i+1],text:t.length>300?t.slice(0,300)+'…':t});}
+      return d._sum[n]=out;
+    }
+    let P=pool;if(P.length>2500){const step=P.length/2500;P=[];for(let i=0;i<2500;i++)P.push(pool[Math.floor(i*step)]);}
+    const V=P.map(x=>this.vec(x.text)),cen=centroid(V);
+    const sc=V.map((v,i)=>cos(v,cen)*(i<P.length*0.1?1.15:1)*(P[i].text.length<30?0.85:1));
+    const order=sc.map((x,i)=>i).sort((a,b)=>sc[b]-sc[a]).slice(0,150),mx=sc[order[0]]||1,sel=[];
+    const dead=new Set();
+    while(sel.length<n){
+      let bi=-1,bv=-1e9;
+      for(const i of order){
+        if(dead.has(i))continue;let ms=0;for(const j of sel){const c=cos(V[i],V[j]);if(c>ms)ms=c;}
+        if(ms>0.7){dead.add(i);continue;}
+        const v=0.7*sc[i]/mx-0.3*ms;if(v>bv){bv=v;bi=i;}
+      }
+      if(bi<0)break;sel.push(bi);dead.add(bi);
+    }
+    return d._sum[n]=sel.map(i=>P[i]).sort((a,b)=>a.s-b.s);
+  }
+  /* 질의 중심 취합: 관련 단락의 문장을 모아 관련도·중심성으로 고르고, 문서 간 중복은 하나로 합친다 */
+  digest(query,level){
+    const K=[5,10,18][level],perDoc=[2,3,5][level],maxDocs=[5,8,14][level];
+    const R=this.search(query,120),hits=R.hits;if(!hits.length)return null;
+    const maxS=hits[0].score||1,qv=this.vec([...R.q.terms,...R.q.phrases].join(' '));
+    const byDoc=new Map();for(const h of hits){const d=this.chunks[h.c].d;let a=byDoc.get(d);if(!a)byDoc.set(d,a=[]);a.push(h);}
+    const cands=[],seen=new Set();
+    for(const h of hits.slice(0,90)){
+      const ch=this.chunks[h.c],d=this.docs[ch.d],S=this.sents(d);
+      let lo=0,hi=S.length/2;while(lo<hi){const mid=(lo+hi)>>1;if(S[mid*2+1]<=ch.s)lo=mid+1;else hi=mid;}
+      for(let i=lo*2;i<S.length&&S[i]<ch.e;i+=2){
+        const key=ch.d+':'+S[i];if(seen.has(key))continue;seen.add(key);
+        const t=d.text.slice(S[i],S[i+1]);if(!goodSent(t))continue;
+        cands.push({d:ch.d,s:S[i],e:S[i+1],text:t,cs:h.score/maxS,also:[]});
+      }
+    }
+    const docs=[];
+    for(const[d,a]of byDoc){let s=0;for(let i=0;i<Math.min(3,a.length);i++)s+=a[i].score/(i+1);docs.push({d,score:s,nHits:a.length,sents:[]});}
+    docs.sort((a,b)=>b.score-a.score);
+    const out={query,q:R.q,total:R.total,nDocs:docs.length,key:[],docs:[],same:[],keywords:[]};
+    if(cands.length){
+      const V=cands.map(c=>this.vec(c.text)),cen=centroid(V);let mr=0,mc=0;
+      cands.forEach((c,i)=>{c.v=V[i];c.rel=cos(V[i],qv);c.cen=cos(V[i],cen);if(c.rel>mr)mr=c.rel;if(c.cen>mc)mc=c.cen;});
+      for(const c of cands)c.score=(0.55*c.rel/(mr||1)+0.2*c.cs+0.25*c.cen/(mc||1))*(c.rel>0.05?1:0.5);
+      cands.sort((a,b)=>b.score-a.score);
+      const kept=[];
+      for(const c of cands){
+        let ms=0,mj=null;for(const k of kept){const x=cos(c.v,k.v);if(x>ms){ms=x;mj=k;}}
+        if(ms>0.72){if(mj.d!==c.d&&mj.also.indexOf(c.d)<0)mj.also.push(c.d);c.dupOf=mj;continue;}
+        kept.push(c);
+      }
+      out.key=kept.slice(0,K).filter(c=>c.score>=kept[0].score*0.35);
+      const topScore=docs[0].score;
+      for(const dd of docs){
+        if(out.docs.length>=maxDocs||dd.score<topScore*0.12)break;
+        const mine=cands.filter(c=>c.d===dd.d),pick=[];
+        if(mine.length&&mine.every(c=>c.dupOf&&c.dupOf.d!==dd.d)){out.same.push(dd.d);continue;}
+        for(const c of mine){if(pick.length>=perDoc)break;if(pick.some(p=>cos(p.v,c.v)>0.72))continue;pick.push(c);}
+        dd.sents=pick.sort((a,b)=>a.s-b.s);
+        if(dd.sents.length)out.docs.push(dd);
+      }
+    }
+    out.keywords=this.keywords(hits.slice(0,40).map(h=>this.chunkText(h.c)),12);
+    return out;
+  }
+  /* 조사를 뗀 어간. 후보 가운데 말뭉치에서 가장 여러 꼴(어간+조사)로 쓰인 것을 고른다 */
+  stem(w){
+    let s=this._stem.get(w);if(s!==undefined)return s;
+    const sup=c=>{let k=this.eoj.has(c)?1:0;for(const j of JOSA)if(this.eoj.has(c+j))k++;return k;};
+    let best=w,bs=sup(w);
+    for(const j of JOSA){
+      if(w.length-j.length<2||!w.endsWith(j))continue;
+      const c=w.slice(0,-j.length),k=sup(c);
+      if(k>bs||(k===bs&&c.length<best.length&&best===w)){best=c;bs=k;}
+    }
+    if(best!==w||bs>=2)this._noun.add(best);
+    this._stem.set(w,best);return best;
+  }
+  keywords(texts,n){
+    const cnt=new Map(),re=/[가-힣]{2,}|[A-Za-z][A-Za-z0-9]{2,}/g;let budget=3e6;
+    for(const t of texts){
+      if(budget<=0)break;const tt=t.length>budget?t.slice(0,budget):t;budget-=tt.length;
+      let m;re.lastIndex=0;
+      while((m=re.exec(tt))){
+        let w=m[0];
+        if(w.charCodeAt(0)<0x3000){w=w.toLowerCase();if(STOP.has(w))continue;}
+        else{if(STOP.has(w))continue;w=this.stem(w);if(w.length<2||STOP.has(w)||VERBISH.test(w)||(w.length===2&&SOLO.has(w[0])&&JOSA1.indexOf(w[1])>=0))continue;}
+        cnt.set(w,(cnt.get(w)||0)+1);
+      }
+    }
+    const N=this.chunks.length||1,arr=[];
+    for(const[w,f]of cnt){
+      if(f<2&&cnt.size>40)continue;
+      if(w.charCodeAt(0)>=0x3000&&f<3&&!this._noun.has(w))continue;
+      let df=N;
+      if(w.charCodeAt(0)<0x3000){const p=this.post.get(w);df=p?p.length/2:1;}
+      else for(let i=0;i<w.length-1;i++){const p=this.post.get(w.substr(i,2));const x=p?p.length/2:1;if(x<df)df=x;}
+      arr.push([w,f*Math.log(1+N/df)*(w.length>=3?1.2:1)]);
+    }
+    arr.sort((a,b)=>b[1]-a[1]);
+    return arr.slice(0,n).map(a=>a[0]);
+  }
+  docKeywords(d,n){return d._kw||(d._kw=this.keywords([d.text],n));}
+}
+return{parseFile,parseRaw,finishDoc,joinParas,Corpus,tokenize,parseQuery,inflateRaw,inflateZlib,SUPPORTED,IMG_EXT,extOf};
+})();
+/*==ENGINE-END==*/
+</script>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtSize=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':n>=1024?Math.round(n/1024)+'KB':n+'B';
+const fmtNum=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+let corpus=new DD.Corpus();
+const S={tab:'digest',query:'',level:1,res:null,dig:null,doc:null,tgt:null,win:null,busy:false,nres:40,nover:20};
+
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1800);}
+
+
+/* ───────────── 그림 속 글자 읽기 (OCR 포함판에서만 켜짐) ─────────────
+   OCR 엔진(Tesseract)과 언어 데이터는 이 파일 안에 데이터 블록으로 들어 있을 때만 쓴다.
+   없으면(기본판) 아래 코드는 아무 일도 하지 않는다. 엔진은 별도 작업자(Worker)에서 돌고 통신은 하지 않는다. */
+/*==OCRW-BEGIN==*/
+function ocrWorkerMain(){
+  let M=null,api=null;
+  const isH=c=>c>='가'&&c<='힣';
+  const b64=s=>{const t=atob(s),o=new Uint8Array(t.length);for(let i=0;i<t.length;i++)o[i]=t.charCodeAt(i);return o;};
+  const gunzip=async u=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  const median=a=>{if(!a.length)return 0;a=a.slice().sort((x,y)=>x-y);return a[a.length>>1];};
+  /* 판독 결과(줄 > 낱말)를 글로 엮는다.
+     - 한글 글자 사이에 잘못 들어간 띄어쓰기는 낱말 사이 간격이 좁으면 붙인다
+     - 낱말다운 글자가 거의 없는 줄·그림(사진·도형을 글자로 잘못 읽은 것)은 버린다
+     - 오른쪽 끝까지 찬 줄은 다음 줄과 같은 문단으로 묶는다(표처럼 칸 사이가 넓은 줄, 문장이 끝난 줄은 제외) */
+  function layout(lines){
+    const out=[],hs=[];let score=0,nch=0,csum=0,all=0,good=0;
+    for(const L of lines){
+      const h=median(L.words.map(w=>w.y1-w.y0))||1;let t='',mk='',c=0,n=0,tab=false;
+      /* 한 글자짜리 한글 낱말이 셋 이상 잇달아 나오면 글자 사이가 벌어져 잘못 나뉜 것으로 본다 */
+      const W=L.words,run=new Array(W.length).fill(0);
+      for(let i=0;i<W.length;){let j=i;while(j<W.length&&W[j].t.length===1&&isH(W[j].t))j++;for(let k=i;k<j;k++)run[k]=j-i;i=j>i?j:i+1;}
+      for(let i=0;i<L.words.length;i++){
+        const w=L.words[i];if(!w.t)continue;
+        if(t){
+          const p=L.words[i-1],a=t.charAt(t.length-1),b=w.t.charAt(0),gap=w.x0-p.x1;
+          const tight=(isH(a)||isH(b))&&gap<(run[i]>=3&&run[i-1]>=3?0.62:0.4)*h&&/[가-힣\d)\]%.,:;]/.test(a)&&/[가-힣\d(\[.,:;)\]]/.test(b);
+          if(!tight){t+=' ';mk+=' ';}
+          if(gap>2.5*h)tab=true;
+        }
+        t+=w.t;mk+=(w.c>=70?'1':'0').repeat(w.t.length);
+        c+=w.c*w.t.length;n+=w.t.length;if(isH(w.t.charAt(0)))hs.push(w.y1-w.y0);
+      }
+      const conf=n?c/n:0;let ok=0,m;const re=/\d+[가-힣]+|[가-힣]{2,}|[A-Za-z]{3,}|\d{2,}/g;
+      while((m=re.exec(t))){let k=0;for(let i=0;i<m[0].length;i++)if(mk.charAt(m.index+i)==='1')k++;if(k*2>m[0].length)ok+=m[0].length;}
+      const vis=t.replace(/\s/g,'').length;all+=vis;good+=ok;
+      if(ok<2||conf<45||ok<vis*0.25)continue;
+      out.push({t,x1:L.x1,h,para:L.para,conf,tab});score+=conf*ok;nch+=ok;csum+=conf*n;
+    }
+    const maxX=new Map();for(const l of out)maxX.set(l.para,Math.max(maxX.get(l.para)||0,l.x1));
+    const paras=[];let cur=null,prev=null;
+    for(const l of out){
+      if(cur&&prev.para===l.para&&!prev.tab&&!l.tab&&!/[.!?]$/.test(prev.t)&&prev.x1>=maxX.get(l.para)-1.5*prev.h)cur.push(l.t);else{cur=[l.t];paras.push(cur);}
+      prev=l;
+    }
+    const tot=out.reduce((a,l)=>a+l.t.length,0);
+    if(nch<4||good<all*0.5)return{paras:[],score:0,nch:0,conf:0,medH:0};
+    return{paras,score,nch,conf:tot?csum/tot:0,medH:median(hs.length?hs:out.map(l=>l.h))};
+  }
+  async function init(m){
+    M=await TesseractCore({wasmBinary:await gunzip(b64(m.wasm)),print:()=>{},printErr:()=>{}});
+    const langs=Object.keys(m.langs);
+    for(const k of langs)M.FS.writeFile('/'+k+'.traineddata',await gunzip(b64(m.langs[k])));
+    api=new M.TessBaseAPI();
+    if(api.Init('/',langs.join('+'),1))throw new Error('언어 데이터를 읽지 못했습니다');
+  }
+  function recog(m){
+    const head='P5\n'+m.w+' '+m.h+'\n255\n',g=new Uint8Array(m.gray),n=head.length+g.length,ptr=M._malloc(n);
+    for(let i=0;i<head.length;i++)M.HEAPU8[ptr+i]=head.charCodeAt(i);
+    M.HEAPU8.set(g,ptr+head.length);
+    const pix=M._pixReadMem(ptr,n);M._free(ptr);if(!pix)throw new Error('그림을 읽지 못했습니다');
+    const lines=[];
+    try{
+      api.SetVariable('tessedit_pageseg_mode',String(m.psm));
+      api.SetImage(pix);api.Recognize(null);
+      const ri=api.GetIterator();let line=null,para=0;
+      if(ri){
+        ri.Begin();
+        do{
+          if(ri.IsAtBeginningOf(M.RIL_PARA))para++;
+          if(ri.IsAtBeginningOf(M.RIL_TEXTLINE)){const b=ri.getBoundingBox(M.RIL_TEXTLINE);line={words:[],x1:b.x1,para};lines.push(line);}
+          const t=ri.GetUTF8Text(M.RIL_WORD);if(t==null||!line)continue;
+          const b=ri.getBoundingBox(M.RIL_WORD);line.words.push({t:t.trim(),c:ri.Confidence(M.RIL_WORD),x0:b.x0,x1:b.x1,y0:b.y0,y1:b.y1});
+        }while(ri.Next(M.RIL_WORD));
+        M.destroy(ri);
+      }
+    }finally{
+      api.Clear();const pp=M._malloc(4);M.setValue(pp,pix,'*');M._pixDestroy(pp);M._free(pp);
+    }
+    return layout(lines);
+  }
+  self.onmessage=async e=>{
+    const m=e.data;
+    if(m.t==='init'){try{await init(m);self.postMessage({t:'ready'});}catch(err){self.postMessage({t:'fail',msg:String(err&&err.message||err)});}}
+    else if(m.t==='ocr'){let r;try{r=recog(m);}catch(err){r={err:String(err&&err.message||err)};}r.t='res';r.id=m.id;self.postMessage(r);}
+  };
+  self.__layout=layout;
+}
+/*==OCRW-END==*/
+const OCR={avail:!!document.getElementById('ocr-core'),w:null,ready:null,seq:0,wait:new Map(),cache:new Map(),skip:false,cv:null,dead:''};
+function ocrOn(){return OCR.avail&&!OCR.dead&&!OCR.skip&&$('ocrOn').checked;}
+function ocrKill(){if(OCR.w){try{OCR.w.terminate();}catch(e){}}OCR.w=null;OCR.ready=null;for(const cb of OCR.wait.values())cb({err:'stop'});OCR.wait.clear();}
+function ocrStart(){
+  if(OCR.ready)return OCR.ready;
+  OCR.ready=new Promise((res,rej)=>{
+    const txt=id=>document.getElementById(id).textContent,bytes=s=>{const t=atob(s),o=new Uint8Array(t.length);for(let i=0;i<t.length;i++)o[i]=t.charCodeAt(i);return o;};
+    const w=OCR.w=new Worker(URL.createObjectURL(new Blob([bytes(txt('ocr-core')),'\n(',ocrWorkerMain.toString(),')();'],{type:'text/javascript'})));
+    w.onmessage=e=>{const m=e.data;if(m.t==='ready')res();else if(m.t==='fail')rej(new Error(m.msg));else{const cb=OCR.wait.get(m.id);if(cb){OCR.wait.delete(m.id);cb(m);}}};
+    w.onerror=()=>{rej(new Error('OCR 엔진을 시작하지 못했습니다'));ocrKill();};
+    w.postMessage({t:'init',wasm:txt('ocr-wasm'),langs:{kor:txt('ocr-kor'),eng:txt('ocr-eng')}});
+  });
+  return OCR.ready;
+}
+/* PDF 안의 무압축 화소(회색·RGB·CMYK·색인)를 화면용 그림으로 */
+function rawImage(d){
+  const w=d.w,h=d.h,nc=d.nc,bpc=d.bpc,data=d.data,row=Math.ceil(w*nc*bpc/8);
+  if(w*h>5e7||data.length<row*h)return null;
+  const px=new Uint8ClampedArray(w*h*4);let o=0;
+  for(let y=0;y<h;y++){
+    const r0=y*row;
+    for(let x=0;x<w;x++,o+=4){
+      let r,g,b;
+      if(d.pal){let i;if(bpc===8)i=data[r0+x];else{const bit=x*bpc;i=(data[r0+(bit>>3)]>>(8-bpc-(bit&7)))&((1<<bpc)-1);}
+        const k=i*d.pn;if(d.pn===3){r=d.pal[k];g=d.pal[k+1];b=d.pal[k+2];}else r=g=b=d.pal[k];}
+      else if(bpc===1)r=g=b=(data[r0+(x>>3)]>>(7-(x&7)))&1?255:0;
+      else if(nc===1)r=g=b=data[r0+x];
+      else if(nc===3){const k=r0+x*3;r=data[k];g=data[k+1];b=data[k+2];}
+      else{const k=r0+x*4,K=255-data[k+3];r=(255-data[k])*K/255;g=(255-data[k+1])*K/255;b=(255-data[k+2])*K/255;}
+      px[o]=r;px[o+1]=g;px[o+2]=b;px[o+3]=255;
+    }
+  }
+  return new ImageData(px,w,h);
+}
+/* 그림을 sc배로 다듬어(회색조, 어두운 바탕은 뒤집기, 흰 여백) 엔진에 한 번 보낸다 */
+function ocrPass(bmp,sc,psm){
+  const w=Math.max(1,Math.round(bmp.width*sc)),h=Math.max(1,Math.round(bmp.height*sc)),P=10;
+  const c=OCR.cv||(OCR.cv=document.createElement('canvas'));c.width=w;c.height=h;
+  const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(bmp,0,0,w,h);
+  const d=g.getImageData(0,0,w,h).data,W=w+2*P,H=h+2*P,gray=new Uint8Array(W*H).fill(255);let sum=0;
+  for(let y=0,i=0;y<h;y++){let o=(y+P)*W+P;for(let x=0;x<w;x++,i+=4){const v=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;gray[o++]=v;sum+=v;}}
+  if(sum/(w*h)<110)for(let y=0;y<h;y++){let o=(y+P)*W+P;for(let x=0;x<w;x++,o++)gray[o]=255-gray[o];}
+  return new Promise(res=>{
+    const id=++OCR.seq,to=setTimeout(()=>{OCR.wait.delete(id);ocrKill();res({err:'time'});},120000);
+    OCR.wait.set(id,m=>{clearTimeout(to);res(m);});
+    OCR.w.postMessage({t:'ocr',id,w:W,h:H,gray:gray.buffer,psm},[gray.buffer]);
+  });
+}
+function ocrKey(d){
+  const b=d.raw?d.data:d,n=b.length,step=Math.max(1,Math.floor(n/4096));let h=0x811c9dc5;
+  for(let i=0;i<n;i+=step)h=Math.imul(h^b[i],16777619);
+  return(d.raw?d.w+'x'+d.h+':':'')+n+':'+(h>>>0);
+}
+/* 그림을 풀기 전에 머리 정보만 읽어 크기를 안다. 화소 수가 지나치게 큰 그림(메모리를 고갈시키도록 만든 것 포함)을 미리 거른다 */
+function imgDims(d){
+  const n=d.length,be16=o=>d[o]<<8|d[o+1],le16=o=>d[o]|d[o+1]<<8,be32=o=>(d[o]<<24|d[o+1]<<16|d[o+2]<<8|d[o+3])>>>0,le32=o=>(d[o]|d[o+1]<<8|d[o+2]<<16|d[o+3]<<24)>>>0;
+  if(n<30)return null;
+  if(d[0]===0x89&&d[1]===0x50)return[be32(16),be32(20)];
+  if(d[0]===0x47&&d[1]===0x49)return[le16(6),le16(8)];
+  if(d[0]===0x42&&d[1]===0x4D){const h=le32(22)|0;return[le32(18),Math.abs(h)];}
+  if(d[0]===0x52&&d[1]===0x49){
+    const f=String.fromCharCode(d[12],d[13],d[14],d[15]);
+    if(f==='VP8X')return[1+(d[24]|d[25]<<8|d[26]<<16),1+(d[27]|d[28]<<8|d[29]<<16)];
+    if(f==='VP8 ')return[le16(26)&0x3FFF,le16(28)&0x3FFF];
+    if(f==='VP8L'){const v=le32(21);return[1+(v&0x3FFF),1+((v>>>14)&0x3FFF)];}
+    return null;
+  }
+  if(d[0]===0xFF&&d[1]===0xD8){
+    let q=2,g=0;
+    while(q+9<n&&g++<4000){
+      if(d[q]!==0xFF){q++;continue;}
+      const m=d[q+1];if(m===0xFF){q++;continue;}
+      if(m===0||m===1||(m>=0xD0&&m<=0xD9)){q+=2;continue;}
+      if(m>=0xC0&&m<=0xCF&&m!==0xC4&&m!==0xC8&&m!==0xCC)return[be16(q+7),be16(q+5)];
+      q+=2+be16(q+2);
+    }
+  }
+  return null;
+}
+/* 그림 한 장 → 글. 글자가 없거나 읽을 수 없는 그림이면 빈 문자열 */
+async function ocrRead(img,seen){
+  let data;try{data=img.get();}catch(e){return'';}
+  if(!data||(!data.raw&&data.length<200))return'';
+  const key=ocrKey(data);
+  if(seen.has(key))return'';seen.add(key);
+  if(OCR.cache.has(key))return OCR.cache.get(key);
+  let bmp;
+  try{
+    if(data.raw){const id=rawImage(data);if(!id)return'';bmp=await createImageBitmap(id);}
+    else{const dm=imgDims(data);if(!dm||!(dm[0]>=40&&dm[1]>=16)||dm[0]*dm[1]>5e7)return'';bmp=await createImageBitmap(new Blob([data]));}
+  }catch(e){return'';}
+  let text='';
+  try{
+    const w=bmp.width,h=bmp.height,m=Math.max(w,h);
+    if(w>=40&&h>=16&&w*h>=4000&&w*h<=5e7){
+      await ocrStart();
+      const sc=m<=2000?1.5:2000/m;
+      /* 레이아웃은 '한 단' 방식(4)으로 읽는다. 완전 자동(3)은 양쪽 맞춤 문서에서 줄을 통째로 놓치는 일이 있어 보조로만 쓴다 */
+      let r=await ocrPass(bmp,sc,4);
+      if(!r.err&&r.nch&&r.medH>46){const r2=await ocrPass(bmp,sc*30/r.medH,4);if(!r2.err&&r2.score>=r.score*0.9)r=r2;}
+      else if(!r.err&&r.nch&&m>2000&&r.medH<17){const r2=await ocrPass(bmp,Math.min(1,3600/m),4);if(!r2.err&&r2.score>r.score)r=r2;}
+      else if(!r.err&&w*h*sc*sc<1.5e6&&(!r.nch||r.conf<60)){const r3=await ocrPass(bmp,sc,3);if(!r3.err&&r3.score>r.score)r=r3;}
+      if(!r.err&&r.nch)text=DD.joinParas([r.paras.map(p=>p.map(t=>({text:t,sp:false})))])[0]||'';
+    }
+  }finally{bmp.close();}
+  OCR.cache.set(key,text);
+  return text;
+}
+/* 이미 본문에 있는 글을 그림에서 또 읽은 경우(글자층이 있는 스캔 PDF 등)를 가려낸다 */
+function ocrDup(t,base){
+  const a=t.replace(/\s+/g,''),b=base.replace(/\s+/g,'');if(a.length<8||b.length<a.length*0.5)return false;
+  const set=new Set();for(let i=0;i+1<b.length;i++)set.add(b.charCodeAt(i)*65536+b.charCodeAt(i+1));
+  let hit=0;for(let i=0;i+1<a.length;i++)if(set.has(a.charCodeAt(i)*65536+a.charCodeAt(i+1)))hit++;
+  return hit>=(a.length-1)*0.7;
+}
+async function ocrDoc(r,say){
+  const imgs=r.images,seen=new Set();let got=0;
+  for(let i=0;i<imgs.length&&ocrOn();i++){
+    say('그림 글자 읽는 중 '+(i+1)+'/'+imgs.length);
+    let t='';
+    try{t=await ocrRead(imgs[i],seen);}catch(e){OCR.dead=(e&&e.message)||String(e);ocrKill();toast('그림 글자 읽기를 쓸 수 없습니다: '+OCR.dead);break;}
+    if(!t)continue;
+    if(r.pages){
+      const k=r.pages.length?Math.min(imgs[i].page==null?r.pages.length-1:imgs[i].page,r.pages.length-1):-1;
+      if(k<0){r.pages.push('▣ '+t);got++;}
+      else if(!ocrDup(t,r.pages[k])){r.pages[k]+='\n▣ '+t;got++;}
+    }else if(!ocrDup(t,r.text||'')){r.text=(r.text||'')+'\n▣ '+t;got++;}
+  }
+  if(got&&!r.isImage)r.note=(r.note?r.note+' · ':'')+'▣ 표시는 그림 '+got+'개에서 읽은 글자(오독이 있을 수 있음)';
+  if(r.isImage&&got)r.note='그림에서 읽은 글자입니다(오독이 있을 수 있음)';
+}
+
+/* ───────────── 파일 불러오기 ───────────── */
+const SKIP_NAME=/^(~\$|\.~lock|\._)|\.(tmp|bak)$/i;
+async function addFiles(items){
+  if(S.busy)return;
+  const have=new Set([...corpus.docs,...corpus.fails].map(d=>d.path+'|'+d.size));
+  OCR.skip=false;const useOcr=ocrOn();
+  items=items.filter(it=>{const x=DD.extOf(it.file.name);return(DD.SUPPORTED.has(x)||(useOcr&&DD.IMG_EXT.has(x)))&&!SKIP_NAME.test(it.file.name)&&!have.has(it.path+'|'+it.file.size);});
+  if(!items.length){toast('새로 읽을 문서가 없습니다');return;}
+  items.sort((a,b)=>a.path.localeCompare(b.path,'ko'));
+  S.busy=true;$('prog').style.display='block';$('btnSkipOcr').classList.toggle('hide',!useOcr);
+  const bar=$('prog').firstElementChild;let last=performance.now();
+  for(let i=0;i<items.length;i++){
+    const it=items[i],meta={name:it.file.name,path:it.path,size:it.file.size};
+    const msg='읽는 중 '+(i+1)+' / '+items.length+' — '+it.path;
+    $('pmsg').textContent=msg;$('stat').textContent=msg;bar.style.width=(i/items.length*100)+'%';
+    if(performance.now()-last>40){await new Promise(r=>setTimeout(r));last=performance.now();}
+    try{
+      if(it.file.size>400*1048576)throw new Error('파일이 너무 큽니다(400MB 초과)');
+      const buf=new Uint8Array(await it.file.arrayBuffer());let r;
+      if(ocrOn()){
+        r=DD.parseRaw(it.file.name,buf,true);
+        if(r.images&&r.images.length)await ocrDoc(r,t=>{$('pmsg').textContent=$('stat').textContent=msg+' · '+t;});
+        r=DD.finishDoc(r,DD.extOf(it.file.name));
+      }else r=DD.parseFile(it.file.name,buf);
+      corpus.addDoc(meta,r);
+    }catch(e){corpus.addFail(meta,(e&&e.message)||String(e));}
+  }
+  S.busy=false;$('prog').style.display='none';$('pmsg').textContent='';$('btnSkipOcr').classList.add('hide');
+  S.res=S.dig=null;showApp();
+  if(S.query)run();else render();
+}
+function fromInput(inp){const items=Array.from(inp.files).map(f=>({file:f,path:(f.webkitRelativePath||f.name).replace(/\\/g,'/')}));inp.value='';addFiles(items);}
+async function fromDrop(dt){
+  const roots=Array.from(dt.items).map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean),items=[];
+  if(!roots.length){addFiles(Array.from(dt.files).map(f=>({file:f,path:f.name})));return;}
+  const walk=async en=>{
+    if(en.isFile){const f=await new Promise((res,rej)=>en.file(res,rej));items.push({file:f,path:en.fullPath.replace(/^\//,'')});}
+    else if(en.isDirectory){const rd=en.createReader();for(;;){const batch=await new Promise((res,rej)=>rd.readEntries(res,rej));if(!batch.length)break;for(const c of batch)await walk(c);}}
+  };
+  for(const r of roots){try{await walk(r);}catch(e){}}
+  addFiles(items);
+}
+function showApp(){
+  const any=corpus.docs.length+corpus.fails.length>0;
+  $('welcome').classList.toggle('hide',any);$('app').classList.toggle('hide',!any);
+  $('btnClear').classList.toggle('hide',!any);$('btnFiles').classList.toggle('hide',!any);
+  $('stat').textContent=any?'문서 '+fmtNum(corpus.docs.length)+'개 · '+fmtNum(corpus.chars)+'자 · 단락 '+fmtNum(corpus.chunks.length)+'개'+(corpus.fails.length?' · 읽지 못함 '+corpus.fails.length+'개':''):'로컬 문서 검색·취합 요약';
+}
+
+/* ───────────── 검색 실행 ───────────── */
+function run(){
+  S.query=$('q').value.trim();S.level=+$('lvl').value;S.nres=40;
+  if(S.query){S.res=corpus.search(S.query,200);S.dig=corpus.digest(S.query,S.level);}
+  else{S.res=null;S.dig=null;}
+  if(S.tab==='doc')S.tab='digest';
+  render();$('view').scrollTop=0;
+}
+function mkHl(){
+  const q=S.res&&S.res.q;if(!q)return esc;
+  const set=new Set([...q.phrases,...q.terms]);
+  for(const t of[...q.phrases,...q.terms])DD.tokenize(t,k=>set.add(k));
+  const list=[...set].filter(Boolean).sort((a,b)=>b.length-a.length);
+  if(!list.length)return esc;
+  const re=new RegExp(list.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'gi');
+  return text=>{
+    let out='',last=0,m;re.lastIndex=0;
+    while((m=re.exec(text))){if(!m[0]){re.lastIndex++;continue;}out+=esc(text.slice(last,m.index))+'<mark>'+esc(m[0])+'</mark>';last=m.index+m[0].length;}
+    return out+esc(text.slice(last));
+  };
+}
+
+/* ───────────── 화면 ───────────── */
+function render(){
+  renderSide();
+  document.querySelectorAll('#tabs button').forEach(b=>{
+    b.classList.toggle('on',b.dataset.t===S.tab);
+    if(b.dataset.t==='search')b.textContent='검색 결과'+(S.res?' '+fmtNum(S.res.hits.length)+(S.res.total>S.res.hits.length?'+':''):'');
+    if(b.dataset.t==='doc')b.textContent=S.doc?'문서 보기 — '+S.doc.name:'문서 보기';
+  });
+  const v=$('view');
+  if(S.tab==='search')v.innerHTML=viewSearch();
+  else if(S.tab==='doc')v.innerHTML=viewDoc();
+  else v.innerHTML=S.query?viewDigest():viewOverview();
+  if(S.tab==='doc'&&S.tgt){const el=v.querySelector('.tgt');if(el)el.scrollIntoView({block:'center'});}
+}
+function renderSide(){
+  const f=$('sq').value.trim().toLowerCase(),hits=new Map();
+  if(S.res)for(const h of S.res.hits){const d=corpus.chunks[h.c].d;hits.set(d,(hits.get(d)||0)+1);}
+  let docs=corpus.docs.filter(d=>!f||d.path.toLowerCase().indexOf(f)>=0);
+  if(S.res)docs=docs.slice().sort((a,b)=>(hits.get(b.id)||0)-(hits.get(a.id)||0)||a.id-b.id);
+  let h='';
+  for(const d of docs.slice(0,2000)){
+    const n=hits.get(d.id);
+    h+='<div class="li'+(S.doc===d?' on':'')+'" data-doc="'+d.id+'" title="'+esc(d.path)+'"><div class="t1"><span class="bd '+esc(d.ext)+'">'+esc(d.ext)+'</span><span class="nm">'+esc(d.name)+'</span>'+(n?'<span class="pill">'+n+'</span>':'')+'</div>'+
+      '<div class="t2">'+fmtSize(d.size)+' · '+fmtNum(d.text.length)+'자'+(d.pages?' · '+d.pages.length+(d.pageLabel==='p.'?'쪽':d.pageLabel.trim()):'')+'</div>'+(d.note?'<div class="t2 w">'+esc(d.note)+'</div>':'')+'</div>';
+  }
+  for(const d of corpus.fails){
+    if(f&&d.path.toLowerCase().indexOf(f)<0)continue;
+    h+='<div class="li fail" title="'+esc(d.path)+'"><div class="t1"><span class="bd '+esc(d.ext)+'">'+esc(d.ext)+'</span><span class="nm">'+esc(d.name)+'</span></div><div class="t2 e">읽지 못함: '+esc(d.error)+'</div></div>';
+  }
+  $('slist').innerHTML=h||'<div class="hint">문서가 없습니다</div>';
+  $('shead').textContent='문서 '+fmtNum(corpus.docs.length)+'개'+(corpus.fails.length?' · 읽지 못함 '+corpus.fails.length+'개':'')+(S.res?' · 숫자는 검색된 단락 수':'');
+}
+const sentHtml=(c,hl)=>'<span class="s" data-doc="'+c.d+'" data-s="'+c.s+'" data-e="'+c.e+'">'+hl(c.text.trim())+'</span>';
+const cite=(d,off)=>{const l=corpus.loc(d,off);return d.name+(l?' '+l:'');};
+function viewSearch(){
+  if(!S.res)return'<div class="hint">검색어를 입력하고 Enter를 누르면 관련 단락을 관련도 순으로 보여줍니다.<br>따옴표로 묶으면 그 구절이 그대로 들어 있는 단락만, 앞에 -를 붙이면 그 말이 없는 단락만 찾습니다.</div>';
+  if(!S.res.hits.length)return'<div class="hint">“'+esc(S.query)+'”에 해당하는 단락을 찾지 못했습니다.</div>';
+  const hl=mkHl(),best=S.res.hits[0].score||1;let h='<div class="wrap">';
+  for(const x of S.res.hits.slice(0,S.nres)){
+    const ch=corpus.chunks[x.c],d=corpus.docs[ch.d],loc=corpus.loc(d,ch.s);
+    h+='<div class="hit" data-doc="'+d.id+'" data-s="'+ch.s+'" data-e="'+ch.e+'"><div class="hh"><span class="bd '+esc(d.ext)+'">'+esc(d.ext)+'</span><span class="nm">'+esc(d.name)+'</span>'+(loc?'<span class="loc">'+esc(loc)+'</span>':'')+'<span class="sp"></span><span class="bar" title="관련도"><i style="width:'+Math.round(x.score/best*100)+'%"></i></span></div><div class="tx">'+hl(corpus.chunkText(x.c))+'</div></div>';
+  }
+  if(S.res.hits.length>S.nres)h+='<div class="more"><button data-act="moreres">결과 더 보기 ('+(S.res.hits.length-S.nres)+'개 남음)</button></div>';
+  return h+'</div>';
+}
+function digestText(){
+  const g=S.dig;if(!g)return'';
+  let t='# “'+g.query+'” 취합 요약\n\n- 대상 문서 '+corpus.docs.length+'개 중 관련 문서 '+g.nDocs+'개, 관련 단락 '+g.total+'개\n';
+  if(g.keywords.length)t+='- 관련 핵심어: '+g.keywords.join(', ')+'\n';
+  t+='\n## 핵심 문장\n\n';
+  g.key.forEach((c,i)=>{const d=corpus.docs[c.d];t+=(i+1)+'. '+c.text.trim()+' ['+cite(d,c.s)+']'+(c.also.length?' (같은 내용: '+c.also.map(x=>corpus.docs[x].name).join(', ')+')':'')+'\n';});
+  t+='\n## 문서별 정리\n';
+  for(const dd of g.docs){const d=corpus.docs[dd.d];t+='\n### '+d.name+'\n\n';for(const c of dd.sents){const l=corpus.loc(d,c.s);t+='- '+c.text.trim()+(l?' ['+l+']':'')+'\n';}}
+  if(g.same.length)t+='\n### 위 문서와 내용이 겹치는 문서\n\n'+g.same.map(x=>'- '+corpus.docs[x].name).join('\n')+'\n';
+  return t+'\n※ 원문 문장을 그대로 추려낸 발췌 요약입니다.\n';
+}
+function viewDigest(){
+  const g=S.dig;
+  if(!g)return'<div class="hint">“'+esc(S.query)+'”와 관련된 내용을 찾지 못했습니다.</div>';
+  const hl=mkHl();
+  let h='<div class="wrap"><div class="acts"><button data-act="copy">요약 복사</button><button data-act="save">.md 파일로 저장</button><span class="sp"></span><span class="note">문장을 누르면 원문 위치로 이동합니다</span></div><div class="rep">';
+  h+='<h2>“'+esc(g.query)+'” 취합 요약</h2><div class="meta">대상 문서 '+fmtNum(corpus.docs.length)+'개 중 관련 문서 '+g.nDocs+'개 · 관련 단락 '+fmtNum(g.total)+'개 · 원문 문장을 그대로 추려낸 발췌 요약</div>';
+  if(g.keywords.length)h+='<div>'+g.keywords.map(k=>'<span class="kw" data-kw="'+esc(k)+'">'+esc(k)+'</span>').join('')+'</div>';
+  if(!g.key.length)return h+'<p class="hint">요약할 만한 완결된 문장을 찾지 못했습니다. 검색 결과 탭에서 단락을 직접 확인하세요.</p></div></div>';
+  h+='<h3>핵심 문장</h3><ol>';
+  for(const c of g.key){const d=corpus.docs[c.d];h+='<li>'+sentHtml(c,hl)+'<span class="cite">['+esc(cite(d,c.s))+']</span>'+(c.also.length?'<span class="also" title="'+esc(c.also.map(x=>corpus.docs[x].name).join('\n'))+'">같은 내용이 다른 문서 '+c.also.length+'개에도 있음</span>':'')+'</li>';}
+  h+='</ol><h3>문서별 정리</h3>';
+  for(const dd of g.docs){
+    const d=corpus.docs[dd.d];
+    h+='<h4><span class="bd '+esc(d.ext)+'">'+esc(d.ext)+'</span><span class="nm" data-doc="'+d.id+'">'+esc(d.name)+'</span><span class="cite">관련 단락 '+dd.nHits+'개</span></h4><ul>';
+    for(const c of dd.sents){const l=corpus.loc(d,c.s);h+='<li>'+sentHtml(c,hl)+(l?'<span class="cite">['+esc(l)+']</span>':'')+'</li>';}
+    h+='</ul>';
+  }
+  if(g.same.length)h+='<h4>위 문서와 내용이 겹치는 문서 '+g.same.length+'개</h4><div>'+g.same.map(x=>{const d=corpus.docs[x];return'<span class="kw" data-doc="'+d.id+'">'+esc(d.name)+'</span>';}).join('')+'</div>';
+  return h+'</div></div>';
+}
+function viewOverview(){
+  if(!corpus.docs.length)return'<div class="hint">읽을 수 있는 문서가 없습니다. 왼쪽 목록에서 읽지 못한 이유를 확인하세요.</div>';
+  const n=[2,3,5][S.level],kw=corpus.keywords(corpus.docs.map(d=>d.text),24);
+  let h='<div class="wrap"><div class="rep"><h2>전체 문서 개요</h2><div class="meta">문서 '+fmtNum(corpus.docs.length)+'개 · '+fmtNum(corpus.chars)+'자 · 검색어를 입력하면 그 주제로 여러 문서를 취합해 정리합니다</div>';
+  if(kw.length)h+='<div>'+kw.map(k=>'<span class="kw" data-kw="'+esc(k)+'">'+esc(k)+'</span>').join('')+'</div>';
+  h+='<h3>문서별 요약</h3>';
+  for(const d of corpus.docs.slice(0,S.nover)){
+    h+='<h4><span class="bd '+esc(d.ext)+'">'+esc(d.ext)+'</span><span class="nm" data-doc="'+d.id+'">'+esc(d.name)+'</span></h4><ul>';
+    for(const c of corpus.docSummary(d,n)){const l=corpus.loc(d,c.s);h+='<li>'+sentHtml({d:d.id,s:c.s,e:c.e,text:c.text},esc)+(l?'<span class="cite">['+esc(l)+']</span>':'')+'</li>';}
+    h+='</ul>';
+  }
+  if(corpus.docs.length>S.nover)h+='<div class="more"><button data-act="moreover">문서 더 보기 ('+(corpus.docs.length-S.nover)+'개 남음)</button></div>';
+  return h+'</div></div>';
+}
+function viewDoc(){
+  const d=S.doc;if(!d)return'<div class="hint">왼쪽 목록에서 문서를 고르거나, 검색 결과·요약의 문장을 누르면 원문이 여기에 열립니다.</div>';
+  const hl=mkHl(),n=[3,5,8][S.level];
+  let h='<div class="wrap"><div class="dhead"><span class="bd '+esc(d.ext)+'">'+esc(d.ext)+'</span><span class="nm">'+esc(d.name)+'</span></div><div class="dmeta">'+esc(d.path)+' · '+fmtSize(d.size)+' · '+fmtNum(d.text.length)+'자</div>';
+  if(d.note)h+='<div class="dnote">'+esc(d.note)+'</div>';
+  const kw=corpus.docKeywords(d,14);
+  if(kw.length)h+='<div>'+kw.map(k=>'<span class="kw" data-kw="'+esc(k)+'">'+esc(k)+'</span>').join('')+'</div>';
+  const sum=corpus.docSummary(d,n);
+  if(sum.length){h+='<div class="rep" style="margin-top:10px"><h3 style="margin-top:0">이 문서 요약</h3><ul>';for(const c of sum){const l=corpus.loc(d,c.s);h+='<li>'+sentHtml({d:d.id,s:c.s,e:c.e,text:c.text},esc)+(l?'<span class="cite">['+esc(l)+']</span>':'')+'</li>';}h+='</ul></div>';}
+  /* 본문: 문단 단위. 아주 긴 문서는 대상 위치 주변만 그린다 */
+  const t=d.text,paras=[];let ls=0;
+  while(ls<t.length){let le=t.indexOf('\n',ls);if(le<0)le=t.length;paras.push(ls,le);ls=le+1;}
+  const np=paras.length/2,W=1500;let from=0,to=np;
+  if(np>W*2){
+    let ti=0;if(S.tgt){let lo=0,hi=np-1;while(lo<hi){const mid=(lo+hi+1)>>1;if(paras[mid*2]<=S.tgt.s)lo=mid;else hi=mid-1;}ti=lo;}
+    if(!S.win||ti<S.win[0]||ti>=S.win[1])S.win=[Math.max(0,ti-W),Math.min(np,ti+W)];
+    from=S.win[0];to=S.win[1];
+  }else S.win=null;
+  h+='<div class="body">';
+  if(from>0)h+='<div class="more"><button data-act="winup">앞부분 더 보기</button></div>';
+  let pg=d.pages?corpus.pageOf(d,paras[from*2]||0):0;
+  if(d.pages)h+='<div class="pg">'+esc(corpus.pageName(d,pg))+'</div>';
+  for(let i=from;i<to;i++){
+    const a=paras[i*2],b=paras[i*2+1];
+    if(d.pages){const p2=corpus.pageOf(d,a);if(p2!==pg){pg=p2;h+='<div class="pg">'+esc(corpus.pageName(d,pg))+'</div>';}}
+    const T=S.tgt;
+    if(T&&T.s<b&&T.e>a){const x=Math.max(a,T.s),y=Math.min(b,T.e);h+='<p>'+hl(t.slice(a,x))+'<span class="tgt">'+hl(t.slice(x,y))+'</span>'+hl(t.slice(y,b))+'</p>';}
+    else h+='<p>'+hl(t.slice(a,b))+'</p>';
+  }
+  if(to<np)h+='<div class="more"><button data-act="windown">뒷부분 더 보기</button></div>';
+  return h+'</div></div>';
+}
+function openDoc(id,s,e){
+  S.doc=corpus.docs[id];S.tgt=s!=null?{s:+s,e:+e}:null;S.win=null;S.tab='doc';render();
+  if(!S.tgt)$('view').scrollTop=0;
+}
+
+/* ───────────── 이벤트 ───────────── */
+if(OCR.avail){
+  $('ocrOpt').classList.remove('hide');$('files').accept+=',.png,.jpg,.jpeg,.bmp,.gif,.webp';
+  document.querySelector('header h1').insertAdjacentHTML('beforeend',' <small style="font-weight:400;color:var(--mute)">OCR 포함판</small>');
+  $('btnSkipOcr').onclick=()=>{OCR.skip=true;$('btnSkipOcr').classList.add('hide');};
+}
+$('btnOpen').onclick=$('btnOpen2').onclick=()=>$('dir').click();
+$('btnFiles').onclick=$('btnFiles2').onclick=()=>$('files').click();
+$('dir').onchange=e=>fromInput(e.target);
+$('files').onchange=e=>fromInput(e.target);
+$('btnClear').onclick=()=>{corpus=new DD.Corpus();Object.assign(S,{res:null,dig:null,doc:null,tgt:null,win:null,query:'',tab:'digest'});$('q').value='';showApp();};
+$('btnGo').onclick=run;
+$('q').onkeydown=e=>{if(e.key==='Enter')run();};
+$('lvl').onchange=()=>{S.level=+$('lvl').value;if(S.query)S.dig=corpus.digest(S.query,S.level);render();};
+$('sq').oninput=renderSide;
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.t;render();};
+$('slist').onclick=e=>{const li=e.target.closest('.li[data-doc]');if(li)openDoc(+li.dataset.doc);};
+$('view').onclick=e=>{
+  const act=e.target.closest('[data-act]');
+  if(act){
+    const a=act.dataset.act;
+    if(a==='moreres'){S.nres+=40;render();}
+    else if(a==='moreover'){S.nover+=20;render();}
+    else if(a==='winup'){S.win[0]=Math.max(0,S.win[0]-1500);S.tgt=null;render();}
+    else if(a==='windown'){S.win[1]+=1500;S.tgt=null;render();}
+    else if(a==='copy')copyText(digestText());
+    else if(a==='save')saveText(digestText(),'취합요약_'+S.query.replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,40)+'.md');
+    return;
+  }
+  const kw=e.target.closest('[data-kw]');if(kw){$('q').value=kw.dataset.kw;run();return;}
+  const s=e.target.closest('[data-doc]');if(s){if(window.getSelection&&String(window.getSelection()))return;openDoc(+s.dataset.doc,s.dataset.s,s.dataset.e);}
+};
+function copyText(t){
+  const fb=()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}ta.remove();toast(ok?'복사했습니다':'복사하지 못했습니다');};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast('복사했습니다'),fb);else fb();
+}
+function saveText(t,name){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+t],{type:'text/markdown;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+const drop=$('drop');
+document.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)drop.classList.remove('over');});
+document.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');if(e.dataTransfer)fromDrop(e.dataTransfer);});
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&!$('app').classList.contains('hide')){e.preventDefault();$('q').focus();}});
+
+/* ───────────── 샘플 문서 ───────────── */
+const SAMPLES=[
+['2026년 스마트행정 사업계획.txt',`2026년 스마트행정 고도화 사업계획
+1. 추진 배경
+민원 처리 시간이 길고 부서마다 문서 양식이 달라 업무 효율이 떨어진다는 지적이 계속되어 왔다. 이에 따라 2026년에는 문서 표준화와 민원 자동 분류를 중심으로 스마트행정 고도화 사업을 추진한다.
+2. 주요 과제
+첫째, 전 부서 공통 문서 양식을 12종으로 통합하고 기존 문서는 상반기 안에 전환한다. 둘째, 민원 접수 단계에서 내용을 자동으로 분류해 담당 부서에 바로 배정하는 체계를 구축한다. 셋째, 내부망에서만 동작하는 문서 검색 도구를 도입해 외부 통신 없이 자료를 찾을 수 있게 한다.
+3. 소요 예산
+총사업비는 18억 4천만 원이며, 이 가운데 시스템 구축비가 11억 원, 문서 전환 용역비가 4억 원, 교육·운영비가 3억 4천만 원이다. 예산은 분기별로 나누어 집행하고 집행률은 매 분기 말에 점검한다.
+4. 추진 일정
+1분기에 표준 양식을 확정하고, 2분기에 시스템 구축 사업자를 선정한다. 3분기에는 시범 부서 세 곳에 적용하고, 4분기에 전 부서로 확대한다.
+5. 기대 효과
+민원 평균 처리 기간을 현재 6.2일에서 4일 이내로 줄이는 것을 목표로 한다. 문서 작성 시간은 30% 이상 줄어들 것으로 기대한다.`],
+['3분기 예산 집행 현황 보고.txt',`3분기 예산 집행 현황 보고
+□ 총괄
+9월 말 기준 스마트행정 고도화 사업의 예산 집행률은 61.3%로, 목표인 70%에 8.7%포인트 미달하였다. 총사업비는 18억 4천만 원이며 이 가운데 11억 2,800만 원을 집행하였다.
+□ 항목별 집행 현황
+시스템 구축비는 11억 원 가운데 7억 7천만 원을 집행하여 집행률 70.0%를 기록하였다. 문서 전환 용역비는 4억 원 가운데 1억 8천만 원을 집행하여 집행률이 45.0%에 그쳤다. 교육·운영비는 3억 4천만 원 가운데 1억 7,800만 원을 집행하였다.
+□ 부진 사유
+문서 전환 용역은 사업자 선정이 한 차례 유찰되어 계약이 두 달 늦어졌다. 이 때문에 용역비 집행이 계획보다 크게 지연되었다.
+□ 향후 계획
+4분기에는 문서 전환 용역의 중간 검수를 11월 둘째 주까지 마치고 잔여 예산을 집행할 계획이다. 연말 집행률 목표는 95% 이상이며, 집행이 어려운 교육비 일부는 내년으로 이월하는 방안을 검토한다.`],
+['10월 정례회의 회의록.txt',`10월 정례회의 회의록
+일시: 10월 14일 오전 10시, 장소: 3층 회의실, 참석: 기획팀·정보화팀·재무팀 담당자 9명
+안건 1. 스마트행정 사업 진행 상황
+정보화팀은 시범 부서 세 곳에 민원 자동 분류 체계를 적용한 결과 분류 정확도가 87%로 나타났다고 보고하였다. 잘못 분류된 민원은 대부분 여러 부서에 걸친 복합 민원이었다. 기획팀은 정확도가 90%를 넘으면 전 부서로 확대하자고 제안하였다.
+안건 2. 예산 집행
+재무팀은 9월 말 기준 예산 집행률이 61.3%로 목표인 70%에 미달하였다고 설명하였다. 문서 전환 용역은 사업자 선정이 한 차례 유찰되어 계약이 두 달 늦어졌다. 재무팀은 11월까지 중간 검수를 마쳐야 연말 집행률 95% 달성이 가능하다고 강조하였다.
+안건 3. 보안 점검 후속 조치
+정보화팀은 지난달 보안 점검에서 지적된 관리자 계정 공유 문제를 이달 말까지 해소하겠다고 밝혔다. 내부망 문서 검색 도구는 외부 통신이 전혀 없는 구조여서 별도의 망 연계 심의가 필요하지 않다는 점을 확인하였다.
+결정 사항
+민원 자동 분류의 전 부서 확대 여부는 11월 회의에서 정확도를 다시 확인한 뒤 결정한다. 문서 전환 용역의 중간 검수 일정은 11월 둘째 주로 확정한다.`],
+['정보보안 점검 결과 보고.txt',`정보보안 점검 결과 보고
+1. 점검 개요
+9월 16일부터 20일까지 닷새 동안 내부 업무 시스템 14개를 대상으로 정기 보안 점검을 실시하였다. 점검 항목은 계정 관리, 접근 통제, 로그 보관, 자료 반출 통제의 네 분야이다.
+2. 주요 지적 사항
+관리자 계정을 여러 명이 함께 쓰는 사례가 시스템 세 곳에서 확인되었다. 접속 기록 보관 기간이 기준인 1년에 못 미치는 시스템이 두 곳 있었다. 자료 반출 승인 없이 보조 기억 매체를 사용한 사례는 발견되지 않았다.
+3. 조치 계획
+관리자 계정 공유 문제는 10월 말까지 개인별 계정으로 모두 전환하여 해소한다. 접속 기록은 별도 저장 장치를 증설하여 1년 이상 보관하도록 11월까지 조치한다.
+4. 신규 도입 도구 검토
+내부망 문서 검색 도구는 외부 통신이 전혀 없는 구조여서 별도의 망 연계 심의가 필요하지 않다. 다만 검색 대상 폴더의 접근 권한은 기존 문서 보안 등급을 그대로 따르도록 하였다.
+5. 종합 의견
+전반적인 보안 수준은 양호하나 계정 관리 분야는 개선이 필요하다. 다음 정기 점검은 내년 3월에 실시한다.`]
+];
+$('btnSample').onclick=()=>addFiles(SAMPLES.map(([name,text])=>({file:new File([text],name),path:'샘플/'+name})));
+</script>
+</body>
+</html>
