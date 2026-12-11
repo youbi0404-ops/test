@@ -338,7 +338,7 @@ function extractCalls(T,a,b,js){
   for(let k=a;k<b-1;k++){
     const t=T[k];
     if(t.t!=='i'||!tO(T,k+1,'(')||CALLKW.has(t.v)||(js&&JSKW.has(t.v)))continue;
-    const pv=T[k-1];let rk='self',rv='';
+    const pv=T[k-1];let rk='self',rv='',via='';
     if(pv&&pv.t==='i'){ if(!['return','else','do','throw','case','assert'].includes(pv.v))continue; }
     else if(pv&&pv.t==='o'&&pv.v==='.'){
       const r=k-2,rt=T[r];
@@ -357,6 +357,7 @@ function extractCalls(T,a,b,js){
           let s=o-1;while(tO(T,s-1,'.')&&tI(T,s-2))s-=2;
           if(tI(T,s-1,'new')){rk='new';rv=nt.v;}
           else if(!tO(T,o-2,'.')||(tI(T,o-3,'this')&&!tO(T,o-4,'.'))){rk='getter';rv=nt.v;}
+          else if(tI(T,o-3)&&/^[A-Z]/.test(T[o-3].v)&&!tO(T,o-4,'.')){rk='static';rv=T[o-3].v;via=nt.v;}
           else rk='unknown';
         }else if(tO(T,o+1,'(')){ // ((Type) x).call()
           const ce=mt(T,o+1);let nm='';for(let q=o+2;q<ce;q++){if(T[q].t==='i')nm=T[q].v;else if(!tO(T,q,'.')){break;}}
@@ -369,7 +370,7 @@ function extractCalls(T,a,b,js){
       if(q===e||(x.t==='o'&&x.v===','&&d===0)){if(q>as){ac++;if(ap.length<3){const sp=strParts(T,as,q);ap.push(sp);if(!sp&&!sfx&&q-as>2&&T[q-1].t==='s'&&tO(T,q-2,'+')&&/^\.[\w$]+$/.test(T[q-1].v))sfx=T[q-1].v;}}as=q+1;continue;}
       if(x.t==='o'){if(OPEN[x.v])d++;else if(CLOSE[x.v])d--;}
     }
-    const c0={n:t.v,rk,rv,ac,ap,l:t.l};if(sfx)c0.sfx=sfx;
+    const c0={n:t.v,rk,rv,ac,ap,l:t.l};if(sfx)c0.sfx=sfx;if(via)c0.via=via;
     if(js){const sl=[];for(let q=k+2;q<e&&sl.length<12;q++)if(T[q].t==='s'&&T[q].v)sl.push(T[q].v);if(sl.length)c0.sl=sl;}
     out.push(c0);
   }
@@ -818,6 +819,7 @@ function resolveCall(r,m){
       if(!type&&/^get[A-Z]/.test(r.rv)){const fi=fieldInfo(cls,decap(r.rv.slice(3)));type=fi&&fi.cls;}
       break;}
     case 'new':type=resolveType(r.rv,cls);break;
+    case 'static':{const st=resolveType(r.rv,cls);if(st){const g=findMethod(st,r.via,0);type=(g&&g.ret&&resolveType(g.ret,g.cls))||(/^(getInstance|instance|newInstance|getSingleton)$/.test(r.via)?st:null);}break;}
     default:known=false;
   }
   const res={targets:[],sqls:[],line:r.l,name:r.n,type};
