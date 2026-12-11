@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YxACSK2mQDStTpwP9SnV2pP44EYXEGO1ybBcE4uzICI=' 'sha256-rBFIoYcfDDgye7eRTm/9kjT0EsP9D9I/yiM9TY/iSpQ='; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-d4E+wMxFw8n4KG/+wTPnitga8Q4bZKleb9JHNCfQt7M=' 'sha256-rBFIoYcfDDgye7eRTm/9kjT0EsP9D9I/yiM9TY/iSpQ='; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Doc Digest — 로컬 문서 검색·취합 요약</title>
 <style>
@@ -10,7 +10,7 @@
   --mark:#ffe58a; --tgt:#d9f2e4;
   --bg:#f4f5f7; --panel:#ffffff; --panel2:#f9fafb; --line:#dfe3e8; --text:#1c2430; --mute:#6b7685;
   --accent:#2457d6; --accent-bg:#e8eefc; --hover:#eef1f5; --sel:#dde7fd; --warn:#b3610b; --err:#c2304a;
-  --c-hwp:#0e7c86; --c-pdf:#c2304a; --c-doc:#2457d6; --c-txt:#6b7685; --c-ppt:#b3610b; --c-xls:#0d8a5f;
+  --c-hwp:#0e7c86; --c-pdf:#c2304a; --c-doc:#2457d6; --c-txt:#6b7685; --c-ppt:#b3610b; --c-xls:#0d8a5f; --c-one:#7a3fb0;
   --mono:Consolas,"D2Coding","Courier New",monospace;
   --sans:"Malgun Gothic","맑은 고딕","Segoe UI",system-ui,sans-serif;
 }
@@ -19,7 +19,7 @@
     --mark:#6b5600; --tgt:#1f4233;
     --bg:#14171c; --panel:#1b1f26; --panel2:#20252d; --line:#2f3640; --text:#e3e7ec; --mute:#8d97a5;
     --accent:#7aa2ff; --accent-bg:#22304f; --hover:#262c36; --sel:#2a3a5e; --warn:#f0a34e; --err:#f27f95;
-    --c-hwp:#5fd3dc; --c-pdf:#f27f95; --c-doc:#7aa2ff; --c-txt:#8d97a5; --c-ppt:#f0a34e; --c-xls:#4fcf9d;
+    --c-hwp:#5fd3dc; --c-pdf:#f27f95; --c-doc:#7aa2ff; --c-txt:#8d97a5; --c-ppt:#f0a34e; --c-xls:#4fcf9d; --c-one:#c7a0f5;
   }
 }
 *{box-sizing:border-box}
@@ -67,7 +67,7 @@ header .sp{flex:1}
 .li .t2.e{color:var(--err);white-space:normal}
 .bd{display:inline-block;min-width:34px;text-align:center;font:600 10px/16px var(--sans);padding:0 4px;border-radius:4px;color:#fff;flex:none;text-transform:uppercase}
 .bd.hwp,.bd.hwpx{background:var(--c-hwp)} .bd.pdf{background:var(--c-pdf)} .bd.doc,.bd.docx{background:var(--c-doc)}
-.bd.pptx{background:var(--c-ppt)} .bd.xlsx{background:var(--c-xls)} .bd{background:var(--c-txt)}
+.bd.ppt,.bd.pps,.bd.pptx,.bd.ppsx{background:var(--c-ppt)} .bd.one{background:var(--c-one)} .bd.xlsx{background:var(--c-xls)} .bd{background:var(--c-txt)}
 @media (prefers-color-scheme: dark){.bd{color:#14171c}}
 .pill{font-size:11px;padding:0 6px;border-radius:9px;background:var(--accent-bg);color:var(--accent);flex:none}
 #qbar{display:flex;gap:8px;align-items:center;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
@@ -128,7 +128,7 @@ header .sp{flex:1}
   <button id="btnFiles" class="hide">파일 추가</button>
   <button id="btnOpen" class="pri">문서 폴더 선택</button>
   <input type="file" id="dir" webkitdirectory multiple class="hide">
-  <input type="file" id="files" multiple class="hide" accept=".hwp,.hwpx,.pdf,.doc,.docx,.txt,.md,.csv,.log,.pptx,.xlsx,.htm,.html">
+  <input type="file" id="files" multiple class="hide" accept=".hwp,.hwpx,.pdf,.doc,.docx,.txt,.md,.csv,.log,.ppt,.pps,.pptx,.ppsx,.one,.xlsx,.htm,.html">
 </header>
 
 <div id="welcome">
@@ -143,7 +143,7 @@ header .sp{flex:1}
     <div id="prog"><div></div></div>
     <p id="pmsg"></p>
     <ul>
-      <li>한글(.hwp, .hwpx), PDF, 워드(.doc, .docx), 텍스트(.txt, .md, .csv, .log), 파워포인트(.pptx), 엑셀(.xlsx)을 읽습니다.</li>
+      <li>한글(.hwp, .hwpx), PDF, 워드(.doc, .docx), 텍스트(.txt, .md, .csv, .log), 파워포인트(.ppt, .pptx), 원노트(.one), 엑셀(.xlsx)을 읽습니다.</li>
       <li>모든 처리는 이 브라우저 안에서만 수행됩니다. 네트워크 통신이 전혀 없으며 문서가 PC 밖으로 나가지 않습니다.</li>
       <li>브라우저가 "파일 N개를 업로드하시겠습니까?"라고 묻는 것은 로컬 파일 읽기 허용 확인이며 실제 전송은 없습니다.</li>
       <li>검색어를 넣으면 관련 단락을 찾고, 여러 문서의 핵심 문장을 모아 출처와 함께 정리합니다.</li>
@@ -315,8 +315,19 @@ function parseHwpx(z){
   return{text:secs.map(n=>xmlText(z.text(n))).join('\n')};
 }
 function parsePptx(z){
-  const sl=z.names.filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort(numSort);
-  return{pages:sl.map(n=>xmlText(z.text(n))),pageLabel:'슬라이드 '};
+  let sl=[];
+  try{
+    const rel=new Map(),tags=z.text('ppt/_rels/presentation.xml.rels').match(/<Relationship\b[^<>]*>/g)||[];
+    for(const t of tags){const id=(t.match(/\bId="([^"]+)"/)||[])[1],tg=(t.match(/\bTarget="([^"]+)"/)||[])[1];if(id&&tg)rel.set(id,tg.charAt(0)==='/'?tg.slice(1):'ppt/'+tg);}
+    for(const t of z.text('ppt/presentation.xml').match(/<p:sldId\b[^<>]*>/g)||[]){const n=rel.get((t.match(/\br:id="([^"]+)"/)||[])[1]);if(n&&z.has(n))sl.push(n);}
+  }catch(e){sl=[];}
+  if(!sl.length)sl=z.names.filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort(numSort);
+  return{pages:sl.map(n=>{
+    let t=xmlText(z.text(n));
+    const m=z.text(n.replace(/([^\/]+)$/,'_rels/$1.rels')).match(/Target="[^"]*notesSlides\/([^"\/]+)"/);
+    if(m&&z.has('ppt/notesSlides/'+m[1])){const x=xmlText(z.text('ppt/notesSlides/'+m[1])).trim();if(x)t+='\n'+x;}
+    return t;
+  }),pageLabel:'슬라이드 '};
 }
 function parseXlsx(z){
   const ss=[],tOf=x=>{let t='';eachBetween(x,'<t','</t>',y=>{const k=y.indexOf('>');if(k>=0&&(k===0||y.charCodeAt(0)===32))t+=y.slice(k+1);});return unent(t);};
@@ -428,6 +439,100 @@ function parseDoc(cfb){
   for(let i=0;i<3;i++)out=out.replace(/\x13[^\x13\x14\x15]*\x14/g,'').replace(/\x13[^\x13\x14\x15]*\x15/g,'');
   out=out.replace(/[\x13\x14\x15\x01\x02\x05\x08\x1F]/g,'').replace(/\x07\x07/g,'\n').replace(/\x07/g,' | ').replace(/[\r\x0B\x0C]/g,'\n').replace(/\x1E/g,'-');
   return{text:trimPipes(out)};
+}
+
+/* PowerPoint 97-2003: 레코드 트리에서 글자 원자(TextChars/TextBytes)를 슬라이드별로 모은다 */
+function parsePpt(cfb){
+  const d=cfb.read('PowerPoint Document');if(!d)throw new Error('PowerPoint 본문을 찾을 수 없습니다');
+  const cu=cfb.read('Current User');
+  if((cu&&cu.length>=20&&u32(cu,12)===0xF3D1C4DF)||cfb.names.indexOf('EncryptedSummary')>=0)throw new Error('암호가 걸린 문서입니다');
+  const n=d.length,persist=new Map();
+  /* 저장 이력(UserEditAtom)을 최신부터 따라가며 개체 번호 → 위치 표를 만든다 */
+  let off=cu&&cu.length>=20?u32(cu,16):0,g=0;
+  while(off>0&&off+28<=n&&g++<200&&u16(d,off+2)===0x0FF5){
+    const pd=u32(d,off+20);
+    if(pd+8<=n&&u16(d,pd+2)===0x1772){
+      const e=Math.min(n,pd+8+u32(d,pd+4));let p=pd+8;
+      while(p+4<=e){const v=u32(d,p),id=v&0xFFFFF,c=v>>>20;p+=4;for(let i=0;i<c&&p+4<=e;i++,p+=4)if(!persist.has(id+i))persist.set(id+i,u32(d,p));}
+    }
+    off=u32(d,off+16);
+  }
+  let ops=2e6+n,room=4*n+1e5;const over=()=>{const e=new Error('구조가 비정상적인 PowerPoint 파일입니다');e.bomb=true;throw e;};
+  const fix=t=>{if((room-=t.length)<0)over();return t.replace(/[\r\x0B]/g,'\n');};
+  const walk=(s,e,fn,depth)=>{let p=s;while(p+8<=e){if(--ops<0)over();const type=u16(d,p+2),len=u32(d,p+4),b0=p+8,b1=Math.min(e,b0+len);if(fn(type,b0,b1,u16(d,p)>>4)!==false&&(d[p]&15)===15&&depth<40)walk(b0,b1,fn,depth+1);p=b0+len;}};
+  const grab=(s,e,out)=>walk(s,e,(type,b0,b1)=>{if(type===0x0FA0)out.push(fix(decode(d.subarray(b0,b1),'utf-16le')));else if(type===0x0FA8)out.push(fix(bin(d,b0,b1)));},0);
+  const slides=[],notes=[];
+  walk(0,n,(type,b0,b1,inst)=>{
+    if(type!==0x0FF0)return type===0x03E8;          /* Document 컨테이너 안의 SlideListWithText 만 */
+    if(inst===1)return false;                        /* 마스터 슬라이드의 안내 문구는 제외 */
+    const list=inst===2?notes:slides;let cur=null;
+    walk(b0,b1,(t2,c0,c1)=>{
+      if(t2===0x03F3){cur={pid:u32(d,c0),id:c0+16<=c1?u32(d,c0+12):0,texts:[]};list.push(cur);}
+      else if(cur&&t2===0x0FA0)cur.texts.push(fix(decode(d.subarray(c0,c1),'utf-16le')));
+      else if(cur&&t2===0x0FA8)cur.texts.push(fix(bin(d,c0,c1)));
+      return false;
+    },0);
+    return false;
+  },0);
+  const used=new Set();
+  const body=(x,want)=>{const o=persist.get(x.pid);if(o===undefined||o+8>n||u16(d,o+2)!==want||used.has(o))return null;used.add(o);return[o+8,Math.min(n,o+8+u32(d,o+4))];};
+  for(const sl of slides){const r=body(sl,0x03EE);if(r)grab(r[0],r[1],sl.texts);}
+  for(const nt of notes){
+    const r=body(nt,0x03F0);if(!r)continue;
+    let ref=-1;walk(r[0],r[1],(t,c0)=>{if(t===0x03F1)ref=u32(d,c0);return false;},0);
+    grab(r[0],r[1],nt.texts);
+    const sl=slides.find(x=>x.id===ref);if(sl)for(const t of nt.texts)sl.texts.push(t);
+  }
+  if(!slides.length){const all=[];grab(0,n,all);if(!all.length)throw new Error('슬라이드 글자를 찾지 못했습니다');return{text:all.join('\n')};}
+  return{pages:slides.map(sl=>{const seen=new Set();return sl.texts.filter(t=>{t=t.trim();if(!t||t==='*'||seen.has(t))return false;seen.add(t);return true;}).join('\n');}),pageLabel:'슬라이드 '};
+}
+
+/* OneNote(.one): 파일 전체 구조를 해석하는 대신, 글자가 담긴 속성 묶음(PropertySet)을 직접 찾아 읽는다.
+   PC 저장 형식과 OneDrive 내려받기 형식 모두 속성 묶음의 모양은 같다 */
+const ONE_SZ={1:0,2:0,3:1,4:2,5:4,6:8,8:0,9:4,10:0,11:4,12:0,13:4};
+const ONE_TEXT=new Set([0x1C001C22,0x1C003498,0x1C001CF3]);   /* 유니코드 본문, 확장 ASCII 본문, 쪽 제목 */
+function parseOne(b){
+  const n=b.length,out=[],seen=new Set();let budget=2e6+n;   /* 탐색 총량 한도: 파일 크기에 비례 */
+  const valid=prid=>{const ty=(prid>>>26)&31;return(prid&0x03FFC000)===0&&(ty===7||ty===0x10||ty===0x11||ONE_SZ[ty]!==undefined);};
+  const propSet=(p,depth,got)=>{
+    if(p+2>n||depth>8||--budget<0)return-1;
+    const c=u16(b,p);if(c>512)return-1;
+    let q=p+2+4*c;if(q>n)return-1;
+    for(let i=0;i<c;i++){
+      if(--budget<0)return-1;
+      const prid=u32(b,p+2+4*i),ty=(prid>>>26)&31;if(!valid(prid))return-1;
+      if(ty===7){if(q+4>n)return-1;const cb=u32(b,q);if(cb>n-q-4)return-1;if(got&&ONE_TEXT.has(prid))got.push(prid,q+4,cb);q+=4+cb;}
+      else if(ty===0x10){if(q+4>n)return-1;const k=u32(b,q);q+=4;if(k){if(k>4096)return-1;q+=4;for(let j=0;j<k;j++){q=propSet(q,depth+1,got);if(q<0)return-1;}}}
+      else if(ty===0x11){q=propSet(q,depth+1,got);if(q<0)return-1;}
+      else{q+=ONE_SZ[ty];if(q>n)return-1;}
+    }
+    return q;
+  };
+  const add=(prid,off,cb)=>{
+    let t;const d=b.subarray(off,off+cb);
+    if(prid===0x1C003498){let hi=false;for(let i=0;i<d.length;i++)if(d[i]>127){hi=true;break;}t=hi?(()=>{try{return new TextDecoder('euc-kr',{fatal:true}).decode(d);}catch(e){return decode(d,'windows-1252');}})():bin(d);}
+    else t=decode(d.subarray(0,cb&~1),'utf-16le');
+    t=t.replace(/﷟HYPERLINK\s+"[^"]*"/g,'').replace(/[\x0B\r]/g,'\n').replace(/[\u0000￼﷟]/g,'').trim();
+    if(t&&!seen.has(t)){seen.add(t);out.push(t);}
+  };
+  let doneTo=0;
+  for(let pos=2;pos+4<=n&&budget>0;pos++){
+    if(b[pos+3]!==0x1C||b[pos+2]!==0)continue;
+    if(pos<doneTo||!ONE_TEXT.has(u32(b,pos)))continue;
+    for(let k=0;k<200;k++){
+      const st=pos-2-4*k;if(st<0||--budget<0)break;
+      const c=u16(b,st);if(c<=k||c>512)continue;
+      const got=[],end=propSet(st,0,got);
+      if(end<0||!got.length)continue;
+      for(let i=0;i<got.length;i+=3)add(got[i],got[i+1],got[i+2]);
+      doneTo=end;break;
+    }
+  }
+  if(!out.length)throw new Error('OneNote 전자 필기장에서 글자를 찾지 못했습니다');
+  const srt=out.slice().sort(),part=new Set();
+  for(let i=0;i+1<srt.length;i++)if(srt[i+1].length>srt[i].length&&srt[i+1].startsWith(srt[i]))part.add(srt[i]);
+  const keep=out.filter(t=>!part.has(t));
+  return{text:keep.join('\n'),note:'쪽 구분 없이 글자만 읽었습니다(지운 내용이나 수정 전 내용이 섞일 수 있음)'+(budget<0?' · 파일이 복잡해 일부만 읽었습니다':'')};
 }
 
 /* ───────────── 텍스트 ───────────── */
@@ -897,7 +1002,7 @@ function clean(t){
   return t.normalize?t.normalize('NFC'):t;
 }
 const TEXT_EXT=new Set(['txt','md','csv','log','text','tsv']);
-const SUPPORTED=new Set(['hwp','hwpx','pdf','doc','docx','pptx','xlsx','htm','html',...TEXT_EXT]);
+const SUPPORTED=new Set(['hwp','hwpx','pdf','doc','docx','ppt','pps','pptx','ppsx','xlsx','one','htm','html',...TEXT_EXT]);
 const extOf=name=>((name.match(/\.([^.\\/]+)$/)||[0,''])[1]).toLowerCase();
 function parseFile(name,b){
   const ext=extOf(name);let r;
@@ -915,8 +1020,10 @@ function parseFile(name,b){
     const c=cfbOpen(b);
     if(c.names.indexOf('FileHeader')>=0)r=parseHwp(c);
     else if(c.names.indexOf('WordDocument')>=0)r=parseDoc(c);
-    else throw new Error('지원하지 않는 구형 오피스 문서입니다(.ppt, .xls 등)');
+    else if(c.names.indexOf('PowerPoint Document')>=0)r=parsePpt(c);
+    else throw new Error('지원하지 않는 구형 오피스 문서입니다(.xls 등)');
   }
+  else if(b.length>64&&u32(b,0)===0x7B5C52E4&&u32(b,4)===0x4DA7D88C)r=parseOne(b);
   else if(head.indexOf('HWP Document File V')===0)throw new Error('한글 3.x 이하 구형 문서는 지원하지 않습니다');
   else if(ext==='htm'||ext==='html')r={text:parseHtml(b)};
   else if(TEXT_EXT.has(ext))r={text:parseTxt(b)};
