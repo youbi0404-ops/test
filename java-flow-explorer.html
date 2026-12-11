@@ -560,13 +560,13 @@ function parseXml(path,text,db){
   const els=n=>Array.from(doc.getElementsByTagNameNS('*',n));
   const kids=(el,n)=>Array.from(el.children).filter(c=>c.localName===n);
   const addSql=(sid,ns,txt,tag,el,at)=>{if(!sid)return;const info=sqlInfo(txt);let sum='';if(el){let pv=el.previousSibling;while(pv&&pv.nodeType===3&&!pv.nodeValue.trim())pv=pv.previousSibling;if(pv&&pv.nodeType===8)sum=(pv.nodeValue.trim().split('\n')[0]||'').trim();}
-    db.sqls.push({key:path+'#'+sid,sid,ns:ns||'',fb:fileBase(path),gen:!!at,file:path,line:lineOf(text,(at||'id')+'="'+sid+'"'),text:txt.replace(/^\s*\n/,'').replace(/\s+$/,''),type:info.type==='?'&&tag?({select:'R',insert:'C',update:'U',delete:'D',procedure:'P'}[tag]||'?'):info.type,tables:info.tables,kind:'xml',sum,callers:[]});};
+    db.sqls.push({key:path+'#'+sid,sid,ns:ns||'',fb:fileBase(path).replace(/_SQL$/i,''),gen:!!at,file:path,line:lineOf(text,(at||'id')+'="'+sid+'"'),text:txt.replace(/^\s*\n/,'').replace(/\s+$/,''),type:info.type==='?'&&tag?({select:'R',insert:'C',update:'U',delete:'D',procedure:'P'}[tag]||'?'):info.type,tables:info.tables,kind:'xml',sum,callers:[]});};
   /* 배치 작업 정의: <job> 아래 <step> 이 가리키는 클래스/빈 (Spring Batch 및 유사 형식) */
   let nJob=0;
   const scanJobs=()=>{
     for(const j of els('job')){
       const jid=j.getAttribute('id')||j.getAttribute('name')||fileBase(path);
-      const job={id:jid,file:path,line:lineOf(text,'"'+jid+'"'),steps:[]};
+      const dsc=kids(j,'description')[0],job={id:jid,desc:dsc?dsc.textContent.trim().split('\n')[0]:'',file:path,line:lineOf(text,'"'+jid+'"'),steps:[]};
       let steps=Array.from(j.getElementsByTagNameNS('*','step'));if(!steps.length)steps=[j];
       for(const st of steps){
         const refs=[];
@@ -704,6 +704,7 @@ function matchServer(s0,cls){
   if(!s0||s0.length<3||s0.length>200||/\s/.test(s0.trim()))return null;
   const own=cls.mByName.get(s0.trim());if(own)return [own[0]];
   const u=s0.trim().replace(/^[A-Za-z_]\w*::/,'').replace(/[?#].*$/,'');
+  {const tx=DB.txIndex.get(u)||DB.txIndex.get(u.slice(u.lastIndexOf('/')+1));if(tx)return tx;}
   if(!/[\/.]/.test(u))return null;
   const k1=('/'+u.replace(/^https?:\/\/[^\/]+/,'')).replace(/\/+/g,'/');
   const l=DB.urlIndex.get(k1);if(l)return l;
@@ -719,7 +720,8 @@ function matchServer(s0,cls){
  *  3. 모델 구축 (타입 해석, 호출 그래프)
  * ===================================================================== */
 let DB=null;
-function newDB(){return {nEtc:0,nTop:0,jobs:[],beansP:new Map(),fqnAll:new Map(),roots:[],projs:[],dupFqn:0,byFb:new Map(),nFiles:0,nJava:0,nXml:0,sqlMiss:[],nUi:0,uiMiss:0,jsGlobal:new Map(),urlIndex:new Map(),urlSeg:new Map(),files:[],classes:[],methods:[],sqls:[],tables:new Map(),entries:[],bySimple:new Map(),byFqn:new Map(),beans:new Map(),beanProps:new Map(),urlMaps:[],srcs:new Map(),fails:[],unresolved:0,name:''};}
+const MAP_FILE=/(^|\/)(jfe|tx|trx|tran)[-_]?map[^\/]*\.(csv|txt|tsv)$/i;
+function newDB(){return {txMaps:[],txIndex:new Map(),nTx:0,nEtc:0,nTop:0,jobs:[],beansP:new Map(),fqnAll:new Map(),roots:[],projs:[],dupFqn:0,byFb:new Map(),nFiles:0,nJava:0,nXml:0,sqlMiss:[],nUi:0,uiMiss:0,jsGlobal:new Map(),urlIndex:new Map(),urlSeg:new Map(),files:[],classes:[],methods:[],sqls:[],tables:new Map(),entries:[],bySimple:new Map(),byFqn:new Map(),beans:new Map(),beanProps:new Map(),urlMaps:[],srcs:new Map(),fails:[],unresolved:0,name:''};}
 const decap=s=>s?s[0].toLowerCase()+s.slice(1):s;
 const lastSeg=s=>s.slice(s.lastIndexOf('.')+1);
 function annoOf(list,name){return list.find(a=>a.name===name);}
@@ -937,6 +939,14 @@ function buildModel(){
     for(const m of ms)addE('XML',ms.length>1?u.url+' #'+m.name:u.url,'',m);}
   for(const c of db.classes){if(c.layer!=='controller')continue;
     for(const m of c.methods)if(!m.entries.length&&!m.inn.length&&m.mods.includes('public')&&!m.acc&&!m.abstract&&m.out.length)addE('CTRL','(매핑 미확인) '+c.simple+'.'+m.name,'',m);}
+  // 거래ID 매핑 파일 → 진입점 (화면이 거래ID 로 서버를 부르는 구조)
+  for(const t of db.txMaps){const ux={proj:projOf(t.file)};let c=null,mn='';
+    for(let i=0;i<t.fs.length&&!c;i++){const f=t.fs[i],mm=/^([\w$.]+?)(?:[#:]|\.(?=[a-z_][\w$]*$))([A-Za-z_][\w$]*)$/.exec(f);
+      for(const [cn,me] of [[f,''],mm?[mm[1],mm[2]]:['','']]){if(!cn)continue;const x=pickCls(cn,ux)||(db.bySimple.get(lastSeg(cn))||[]).find(y=>!y.ui);if(x){c=x;mn=me||(t.fs[i+1]&&x.mByName.has(t.fs[i+1])?t.fs[i+1]:'');break;}}}
+    if(!c)continue;
+    let ms=mn?(c.mByName.get(mn)||[]).slice(0,1):[];
+    if(!ms.length)ms=c.methods.filter(m=>m.mods.includes('public')&&!m.acc&&!m.abstract&&!m.inn.length&&m.out.length);
+    for(const m of ms){addE('TX',t.id+(ms.length>1?' #'+m.name:''),'',m);db.nTx++;if(!db.txIndex.has(t.id))db.txIndex.set(t.id,[]);db.txIndex.get(t.id).push(m);}}
   // 배치 작업 정의(XML) → 진입점
   {const ROLE={reader:['read'],processor:['process'],writer:['write']},JN=['execute','executeInternal','run','doExecute','process','read','write','invoke','start','call','main'],done=new Set();
   for(const j of db.jobs){j.ms=[];for(const st of j.steps)for(const r of st.refs){
@@ -946,7 +956,7 @@ function buildModel(){
       if(ROLE[r.role])ms=ROLE[r.role].map(ok).filter(Boolean);else for(const n of JN){const m=ok(n);if(m){ms=[m];break;}}}
     if(!ms.length)ms=c.methods.filter(m=>m.mods.includes('public')&&!m.acc&&!m.abstract&&!m.inn.length&&m.out.length);
     ms=[...new Set(ms)];
-    for(const m of ms){const url=j.id+(st.id&&st.id!==j.id?' › '+st.id:'')+(ms.length>1?' #'+m.name:''),k=url+'|'+m.id;if(done.has(k))continue;done.add(k);addE('BATCH',url,'',m);j.ms.push(m);}
+    for(const m of ms){const url=j.id+(j.desc?' '+j.desc:'')+(st.id&&st.id!==j.id?' › '+st.id:'')+(ms.length>1?' #'+m.name:''),k=url+'|'+m.id;if(done.has(k))continue;done.add(k);addE('BATCH',url,'',m);j.ms.push(m);}
   }}}
   // 화면(XPLATFORM) → 서버 연결
   for(const e of db.entries){if(e.kind!=='URL'&&e.kind!=='XML')continue;const u=e.url.replace(/ #.*$/,'');
@@ -980,6 +990,7 @@ const OUT_DIR=/(^|\/)(target|build|dist|out|lib)\//,BIN_DIR=/(^|\/)bin\//;
 const outside=(r,re)=>{const m=re.exec(r);return !!m&&!/(^|\/)src\//.test(r.slice(0,m.index+1));};
 const skipDir=r=>SKIP_DIR.test('/'+r)||outside(r,OUT_DIR);
 function useFile(p){
+  if(MAP_FILE.test(p))return true;
   if(!SRC_EXT.test(p)||/(^|\/)src\/test\//.test(p))return false;
   const r=p.slice(p.indexOf('/')+1);            // 선택한 최상위 폴더 이름은 검사하지 않는다
   if(skipDir(r))return false;
@@ -1009,7 +1020,8 @@ async function analyze(items,name){
     try{
       let text=await f.read();
       if(text.length>4e6){DB.fails.push(f.path+' (4MB 초과, 건너뜀)');continue;}
-      if(/\.java$/i.test(f.path)){DB.files.push(parseJava(f.path,text));DB.srcs.set(f.path,text);DB.nJava++;}
+      if(MAP_FILE.test(f.path)){text.split('\n').forEach((ln,i)=>{const fs=ln.split(/[,\t;|]/).map(x=>x.trim().replace(/^"|"$/g,'')).filter(Boolean);if(fs.length>1&&!/^#/.test(fs[0]))DB.txMaps.push({id:fs[0],fs:fs.slice(1),file:f.path,line:i+1});});DB.srcs.set(f.path,text);DB.nEtc++;}
+      else if(/\.java$/i.test(f.path)){DB.files.push(parseJava(f.path,text));DB.srcs.set(f.path,text);DB.nJava++;}
       else if(/\.(xfdl|xjs)$/i.test(f.path)){DB.files.push(parseXfdl(f.path,text));DB.srcs.set(f.path,text);DB.nUi++;}
       else if(/\.(xml|xsql|xadl)$/i.test(f.path)){parseXml(f.path,text,DB);DB.srcs.set(f.path,text);DB.nXml++;}
       else{
@@ -1037,7 +1049,7 @@ async function fromDrop(dt){
   const roots=Array.from(dt.items).map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
   progress(0,'폴더 읽는 중…');
   async function walk(en,top){
-    if(en.isFile){if(SRC_EXT.test(en.name))items.push({path:en.fullPath.replace(/^\//,''),read:()=>new Promise((res,rej)=>en.file(async f=>{try{res(decode(await f.arrayBuffer(),mode));}catch(e){rej(e);}},rej))});}
+    if(en.isFile){if(SRC_EXT.test(en.name)||MAP_FILE.test(en.name))items.push({path:en.fullPath.replace(/^\//,''),read:()=>new Promise((res,rej)=>en.file(async f=>{try{res(decode(await f.arrayBuffer(),mode));}catch(e){rej(e);}},rej))});}
     else if(en.isDirectory&&(top||!skipDir(en.fullPath.replace(/^\/[^\/]*\//,'')+'/'))){const rd=en.createReader();for(;;){const batch=await new Promise((res,rej)=>rd.readEntries(res,rej));if(!batch.length)break;for(const c of batch)await walk(c);}}
   }
   for(const r of roots)await walk(r,true);
@@ -1058,10 +1070,10 @@ const kindOf=p=>/\.java$/i.test(p)?'java':/\.(xfdl|xjs)$/i.test(p)?'ui':/\.(xml|
 const isCode=p=>{const k=kindOf(p);return k==='java'||k==='ui';};
 const fileBadge=p=>{const k=kindOf(p);return h('span',{class:'bd '+(k==='java'?'etc':k==='ui'?'screen':k==='xml'?'sql':'util'),title:p,text:k==='java'?'J':k==='ui'?'UI':k==='xml'?'X':'T'});};
 /* 진입점 종류 → 묶음 */
-const EGRP={URL:'url',XML:'url',CTRL:'url',UI:'ui',BATCH:'batch',MAIN:'batch',TOP:'top'};
-const EGL={url:'URL',ui:'화면',batch:'배치',top:'호출자 없음'};
-const EORD={URL:0,XML:0,CTRL:0,UI:1,BATCH:2,MAIN:2,TOP:3};
-const EKL={URL:'URL',XML:'XML 매핑',CTRL:'매핑 미확인',UI:'화면 이벤트',BATCH:'배치 작업',MAIN:'main',TOP:'호출자 없음(진입 후보)'};
+const EGRP={TX:'url',URL:'url',XML:'url',CTRL:'url',UI:'ui',BATCH:'batch',MAIN:'batch',TOP:'top'};
+const EGL={url:'URL·거래ID',ui:'화면',batch:'배치',top:'호출자 없음'};
+const EORD={TX:0,URL:0,XML:0,CTRL:0,UI:1,BATCH:2,MAIN:2,TOP:3};
+const EKL={TX:'거래ID(매핑 파일)',URL:'URL',XML:'XML 매핑',CTRL:'매핑 미확인',UI:'화면 이벤트',BATCH:'배치 작업',MAIN:'main',TOP:'호출자 없음(진입 후보)'};
 const LAYER={screen:['UI','화면(XPLATFORM)'],controller:['C','Controller'],service:['S','Service'],dao:['D','DAO'],model:['V','VO/Model'],util:['U','Util'],etc:['·','기타'],sql:['SQL','SQL'],table:['T','테이블']};
 const badge=(layer,txt)=>h('span',{class:'bd '+layer,title:LAYER[layer][1],text:txt||LAYER[layer][0]});
 const mLabel=m=>m.cls.simple+'.'+m.name+'()';
