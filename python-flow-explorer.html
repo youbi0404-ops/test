@@ -159,6 +159,10 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 .ft td.t{font-family:var(--mono);color:var(--mute);white-space:nowrap}
 .ft td.d{color:var(--text);word-break:break-word}
 .ft tr:last-child td{border-bottom:0}
+.ft td.off{color:var(--mute)}
+.ft th{text-align:left;font-weight:600;color:var(--mute);padding:2px 8px 4px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+.ft td.src{font-family:var(--mono);color:var(--acc,var(--mute));white-space:nowrap;cursor:pointer}
+.ft td.src:hover{text-decoration:underline}
 .vo{margin-top:8px}
 .vo summary{cursor:pointer;font:600 12px var(--mono);padding:2px 0}
 .vo .scroll{max-height:220px;overflow:auto;margin-top:4px}
@@ -172,7 +176,7 @@ svg text{font-family:var(--mono);font-size:11.5px;fill:var(--text)}
 .pt th{text-align:left;color:var(--mute);font-weight:600;padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .pt td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .pt tr.cl{cursor:pointer}.pt tr.cl:hover td{background:var(--hover)}
-.pt td.no{color:var(--mute);width:34px;text-align:right}
+.pt td.no{color:var(--mute);width:46px;text-align:right;white-space:nowrap}
 .pt td.st{font-family:var(--mono);white-space:normal;word-break:break-all}
 .pt{width:100%;table-layout:fixed;border-collapse:collapse}
 .pt .tag{margin:1px 3px 1px 0;font-family:var(--mono);max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
@@ -208,6 +212,9 @@ svg text{font-family:var(--mono);font-size:11.5px;fill:var(--text)}
   <span class="sp"></span>
   <label style="color:var(--mute)">인코딩
     <select id="enc"><option value="auto">자동</option><option value="utf-8">UTF-8</option><option value="euc-kr">EUC-KR/CP949</option></select>
+  </label>
+  <label id="envWrap" class="hide" style="color:var(--mute)" title="config.yaml 이 dev / prd 처럼 환경별 구역으로 나뉘어 있을 때, 어느 환경의 값으로 경로 · 테이블 이름을 풀지 고릅니다">환경
+    <select id="envSel"></select>
   </label>
   <button id="btnFind" class="hide" title="모든 소스에서 문자열 찾기 (Ctrl+Shift+F)">소스 검색</button>
   <button id="btnAdd" class="hide" title="다른 위치의 폴더(예: 추천 서버 프로젝트)를 지금 분석에 합칩니다">폴더 추가</button>
@@ -597,7 +604,10 @@ function indexPy(f){
           for(const b of s.br){if(b.hb>b.ha)cx.u.ranges.push([b.ha,b.hb]);walk(b.body,cx);}
           break;
         case 'loop':
-          if(s.hb>s.ha)cx.u.ranges.push([s.ha,s.hb]);walk(s.body,cx);if(s.orelse)walk(s.orelse,cx);break;
+          if(s.hb>s.ha){cx.u.ranges.push([s.ha,s.hb]);
+            if(s.kw==='for'){let k=s.ha;for(;k<s.hb;k++){if(OPEN[T[k].v]&&M[k]>k){k=M[k];continue;}if(T[k].t==='i'&&T[k].v==='in')break;}
+              if(k<s.hb){const tg=[];for(let q=s.ha;q<k;q++)if(T[q].t==='i')tg.push(T[q].v);(cx.u.loops=cx.u.loops||[]).push({tg,ia:k+1,ib:s.hb,l:s.l});}}}
+          walk(s.body,cx);if(s.orelse)walk(s.orelse,cx);break;
         case 'try':
           walk(s.body,cx);for(const hd of s.handlers){if(hd.hb>hd.ha)cx.u.ranges.push([hd.ha,hd.hb]);walk(hd.body,cx);}
           if(s.orelse)walk(s.orelse,cx);if(s.fin)walk(s.fin,cx);break;
@@ -702,24 +712,47 @@ function normPath(p){
   for(const s of p.split('/')){if(s===''||s==='.')continue;if(s==='..'&&out.length&&out[out.length-1]!=='..'&&out[out.length-1].indexOf('{')<0){out.pop();continue;}out.push(s);}
   return (abs?'/':'')+out.join('/');
 }
+/* 최상위가 환경 이름(dev / prd …)으로 나뉜 설정 파일: 항목마다 env 를 붙인다. 공통 구역은 '*' */
+const ENV_NAME=/^(dev|devel|develop|development|local|loc|test|tst|qa|uat|stg|stage|staging|prd|prod|production|real|live|oper|op|default|defaults|common|base|shared)$/i;
+const ENV_COMMON=/^(default|defaults|common|base|shared)$/i;
+const ENV_PROD=/^(prd|prod|production|real|live|oper|op)$/i;
+function tagEnv(out){
+  const tops=[];
+  for(const e of out){const i=e.full.indexOf('.');if(i<0)continue;const t=e.full.slice(0,i);if(!tops.includes(t))tops.push(t);}
+  const real=tops.filter(t=>!ENV_COMMON.test(t));
+  if(tops.length<2||real.length<1||!tops.every(t=>ENV_NAME.test(t)))return [];
+  for(const e of out){const i=e.full.indexOf('.');if(i<0)continue;const t=e.full.slice(0,i);e.env=ENV_COMMON.test(t)?'*':t;}
+  return real;
+}
 function parseConf(path,text){
   const out=[],ext=(/\.([^.\/]+)$/.exec(path)||[])[1]||'';
+  const scalar=x=>typeof x==='string'||typeof x==='number'||typeof x==='boolean';
   if(/^json$/i.test(ext)){
     try{const o=JSON.parse(text);(function w(x,pre,d){if(d>7||out.length>3000)return;
-      if(x&&typeof x==='object'&&!Array.isArray(x)){for(const k in x)w(x[k],pre?pre+'.'+k:k,d+1);}
+      if(Array.isArray(x)){if(pre&&x.length&&x.length<=400&&x.every(scalar))out.push({key:pre.split('.').pop(),full:pre,v:'',l:0,list:x.map(String)});}
+      else if(x&&typeof x==='object'){for(const k in x)w(x[k],pre?pre+'.'+k:k,d+1);}
       else if(typeof x==='string'||typeof x==='number')out.push({key:pre.split('.').pop(),full:pre,v:String(x),l:0});})(o,'',0);}catch(e){}
     return out;}
   const lines=text.replace(/\r/g,'').split('\n');
   if(/^ya?ml$/i.test(ext)){
-    const st=[];
+    const st=[],clean=v=>v.replace(/\s+#.*$/,'').trim().replace(/^(['"])(.*)\1$/,'$2');
     lines.forEach((ln,i)=>{
-      if(/^\s*(#|$)/.test(ln))return;
-      const m=/^(\s*)(?:-\s+)?["']?([\w.\-\/]+)["']?\s*:(?:\s+(.*))?$/.exec(ln);if(!m)return;
+      if(/^\s*(#|$)/.test(ln)||/^(---|\.\.\.)\s*$/.test(ln))return;
+      let m=/^(\s*)-\s+(.*)$/.exec(ln);
+      if(m&&!/^["']?[\w.\-\/]+["']?\s*:(\s|$)/.test(m[2])){
+        // 목록 항목(- 값): 바로 위의 "키:" 에 붙인다
+        const ind=m[1].length;while(st.length&&st[st.length-1].ind>ind)st.pop();
+        const p=st[st.length-1],v=clean(m[2]);if(!p||v===''||out.length>6000)return;
+        if(!p.ent){p.ent={key:p.k,full:st.map(x=>x.k).join('.'),v:'',l:p.l,list:[]};out.push(p.ent);}
+        if(p.ent.list.length<400)p.ent.list.push(v);return;}
+      m=/^(\s*)(?:-\s+)?["']?([\w.\-\/]+)["']?\s*:(?:\s+(.*))?$/.exec(ln);if(!m)return;
       const ind=m[1].length;while(st.length&&st[st.length-1].ind>=ind)st.pop();
       let v=(m[3]||'').replace(/\s+#.*$/,'').trim();
-      if(v===''||v==='|'||v==='>'||v==='|-'||v==='>-'||/^[&*]/.test(v)){st.push({ind,k:m[2]});return;}
+      if(v===''||v==='|'||v==='>'||v==='|-'||v==='>-'||/^[&*]/.test(v)){st.push({ind,k:m[2],l:i+1,ent:null});return;}
+      const full=st.map(x=>x.k).concat([m[2]]).join('.');
+      if(/^\[.*\]$/.test(v)){const items=v.slice(1,-1).split(',').map(x=>clean(x)).filter(x=>x!=='');out.push({key:m[2],full,v:'',l:i+1,list:items});return;}
       v=v.replace(/^(['"])(.*)\1$/,'$2');
-      out.push({key:m[2],full:st.map(x=>x.k).concat([m[2]]).join('.'),v,l:i+1});});
+      out.push({key:m[2],full,v,l:i+1});});
     return out;}
   let sec='';
   lines.forEach((ln,i)=>{
@@ -796,8 +829,8 @@ function cronText(f){
 /* =====================================================================
  *  3. 이름 해석 (import · 클래스 · 타입 추론) / 문자열 값 추적
  * ===================================================================== */
-let DB=null;
-function newDB(){return {name:'',files:[],byPath:new Map(),py:[],sh:[],confs:[],units:[],classes:[],sqls:[],res:new Map(),entries:[],routers:new Map(),routes:[],hooks:[],conf:new Map(),env:new Map(),cli:new Map(),srcs:new Map(),fails:[],modIndex:new Map(),dirIndex:new Map(),pyDirs:new Set(),pkgDirs:new Set(),baseIndex:new Map(),methodIndex:new Map(),sqlByBase:new Map(),modCache:new Map(),shMiss:[],bridges:[],unresolved:0,ms:0,nPy:0,nSh:0,nConf:0,nSql:0};}
+let DB=null,ENV_PICK='';
+function newDB(){return {name:'',files:[],byPath:new Map(),py:[],sh:[],confs:[],units:[],classes:[],sqls:[],res:new Map(),entries:[],routers:new Map(),routes:[],hooks:[],conf:new Map(),confStem:new Map(),confUse:new Map(),envs:[],envSel:'',env:new Map(),cli:new Map(),srcs:new Map(),fails:[],modIndex:new Map(),dirIndex:new Map(),pyDirs:new Set(),pkgDirs:new Set(),baseIndex:new Map(),methodIndex:new Map(),sqlByBase:new Map(),modCache:new Map(),shMiss:[],bridges:[],unresolved:0,ms:0,nPy:0,nSh:0,nConf:0,nSql:0};}
 const EXT_MODS=new Set(('os sys re json time datetime logging typing collections itertools functools math random subprocess shutil pathlib glob argparse configparser pickle copy io csv abc enum dataclasses threading multiprocessing concurrent asyncio queue socket http urllib uuid hashlib base64 gzip zipfile tarfile tempfile traceback warnings contextlib operator string struct signal platform types inspect unittest sqlite3 decimal fractions statistics heapq bisect array weakref gc ctypes select ssl email html xml calendar pprint textwrap getpass secrets importlib pkgutil zlib bz2 lzma codecs locale gettext numbers shlex fnmatch stat errno atexit sched timeit '+
  'numpy pandas scipy sklearn torch tensorflow keras xgboost lightgbm catboost matplotlib seaborn plotly requests httpx aiohttp fastapi starlette pydantic pydantic_settings uvicorn gunicorn flask django sqlalchemy alembic redis pymysql psycopg2 cx_Oracle oracledb pymongo motor elasticsearch kafka confluent_kafka boto3 botocore s3fs pyarrow pyspark dask joblib tqdm yaml toml dotenv click typer loguru pytest mlflow wandb transformers datasets tokenizers faiss annoy implicit surprise gensim nltk konlpy cv2 PIL celery airflow prefect apscheduler schedule dateutil pytz six attr attrs orjson ujson jinja2 aioredis aiomysql asyncpg databricks pyhive impala trino prestodb cachetools tenacity retry prometheus_client opentelemetry sentry_sdk google grpc paramiko hdfs pyodbc jaydebeapi numba cython networkx sympy statsmodels optuna hyperopt ray onnx onnxruntime').split(' '));
 const TYPING=new Set('Optional List Dict Set Tuple Union Any Annotated Sequence Iterable Iterator Mapping Callable Type Literal Final ClassVar Awaitable AsyncIterator AsyncGenerator Generator Deque DefaultDict FrozenSet list dict set tuple type str int float bool bytes None object'.split(' '));
@@ -1046,10 +1079,32 @@ function nearest(list){
   for(const x of list){const sc=x.file?commonLen(dirOf(x.file),fd):0;if(sc>best){best=sc;out=[x];}else if(sc===best)out.push(x);}
   return out;
 }
+function confEntries(path,key){const sv=CTX_PATH;CTX_PATH=path;try{return nearest(DB.conf.get(key)||[]);}finally{CTX_PATH=sv;}}
+function confFilesOf(path,key){const sv=CTX_PATH;CTX_PATH=path;try{return nearest((DB.confStem.get(key)||[]).map(f=>({file:f.path,f}))).map(x=>x.f);}finally{CTX_PATH=sv;}}
+function withCtx(path,fn){const sv=CTX_PATH;CTX_PATH=path;try{return fn();}finally{CTX_PATH=sv;}}
 function envVals(key){const e=DB.env.get(key);return e?[...new Set(nearest(e).map(x=>x.v))]:[];}
 function confLookup(key){
   const e=DB.conf.get(String(key).toLowerCase());if(!e)return null;
-  const vs=[...new Set(nearest(e).map(x=>x.v))];return vs.length===1&&vs[0]!==''?mk(vs[0]):null;
+  const vs=[...new Set(nearest(e).filter(x=>!x.list).map(x=>x.v))];return vs.length===1&&vs[0]!==''?mk(vs[0]):null;
+}
+/* 목록 값: 설정 키의 목록, 또는 이름이 같은 설정 파일(source_tables.yaml ↔ SOURCE_TABLES) 전체의 값 · 최상위 키 */
+function confList(key,sel){
+  key=String(key).toLowerCase();
+  const e=DB.conf.get(key);
+  if(e&&sel!=='key'){const ls=nearest(e).filter(x=>x.list);if(ls.length===1)return ls[0].list.slice();}
+  const fs=DB.confStem.get(key);
+  const one=fs&&fs.length?nearest(fs.map(f=>({file:f.path,f}))):[];
+  if(one.length===1){const f=one[0].f,out=[];
+    for(const x of f.conf||[]){
+      if((f.envs||[]).length&&x.env&&x.env!=='*'&&x.env!==f.envSel)continue;
+      if(sel==='key'){const k=x.full.split('.')[0];if(!out.includes(k))out.push(k);}
+      else if(x.list){for(const v of x.list)if(!out.includes(v))out.push(v);}
+      else if(x.v!==''&&!out.includes(x.v))out.push(x.v);}
+    return out.length?out:null;}
+  // 하위 키를 가진 구역 이름
+  if(sel!=='key'){const out=[];for(const [k,arr] of DB.conf)for(const x of nearest(arr)){if((x.full.toLowerCase()+'.').indexOf('.'+key+'.')>=0||x.full.toLowerCase().startsWith(key+'.')){if(x.list)out.push(...x.list);else if(x.v!=='')out.push(x.v);}}
+    if(out.length&&out.length<=400)return [...new Set(out)];}
+  return null;
 }
 function envLookup(key,def){
   {const vs=envVals(key);if(vs.length===1)return mk(vs[0]);}
@@ -1098,7 +1153,8 @@ function evalChain(cx,parts,depth){
           if(depth>0&&depth<6&&idx>=0&&cs.length&&cs.length<=8){
             const off=pu.cls&&!pu.isStatic&&idx>0?1:0;let val=null,ok=true;
             for(const site of cs){const sf=site.u.file;if(!sf||!sf.T||!site.rec||site.rec.i==null){ok=false;break;}
-              const as=splitArgs(sf.T,sf.M,site.rec.i),g=as.find(x=>x.kw===loc.name)||(as.some(x=>x.star)?null:as.filter(x=>!x.kw)[idx-off]);
+              if(site.shift<0){ok=false;break;}
+              const as=splitArgs(sf.T,sf.M,site.rec.i),g=as.find(x=>x.kw===loc.name)||(as.some(x=>x.star)?null:as.filter(x=>!x.kw)[idx-off+(site.shift||0)]);
               const v=g?evalStr({f:sf,u:site.u},g.a,g.b,depth+2):null;
               if(!v||!v.lit||(val&&val.s!==v.s)){ok=false;break;}val=v;}
             if(ok&&val)return val;}
@@ -1130,6 +1186,7 @@ function evalChain(cx,parts,depth){
     const a=argLookup(cx.f,last);if(a&&(a.lit||/^(args?|opts?|options|flags|FLAGS|parsed|namespace|ns)$/.test(parts[parts.length-2])))return a;
     const c=confLookup(last);if(c)return c;
     const e=envVals(last);if(e.length===1)return mk(e[0]);
+    if(DB.envSel&&/^(env|environment|profile|mode)$/i.test(last)&&/conf|cfg|setting/i.test(parts[parts.length-2]))return mk(DB.envSel);
     if(a)return a;
   }
   return fail();
@@ -1152,6 +1209,72 @@ function evalCall(cx,names,pi,depth){
     const base=evalChain(cx,names.slice(0,-1),depth+1);
     if(base&&base.lit){if(last==='joinpath')return mk(joinPath([base.s].concat(pos.map(ev))));if(last==='format')return mk(fmtFill(base.s,as,cx,depth));return base;}}
   return null;
+}
+/* ---------- 목록 값 추적: 반복 변수(for x in 설정목록) → 가능한 값들 ---------- */
+const LIST_BUSY=new Set();
+function listOfName(cx,name,depth,sel){
+  if(depth>8)return null;
+  for(let u=cx.u;u;u=u.kind==='func'?(u.parent||u.file.modU):null){
+    const lp=(u.loops||[]).filter(x=>x.tg.includes(name)),as=u.assigns&&u.assigns.get(name),p=u.pmap&&u.pmap.get(name),g=u.kind!=='func'?u.file.gvars.get(name):null;
+    if(!lp.length&&!as&&!p&&!g)continue;
+    const key=u.id+':'+name+':'+(sel||'');if(LIST_BUSY.has(key))return null;
+    const memo=u._ll||(u._ll=new Map());if(memo.has(key))return memo.get(key);
+    LIST_BUSY.add(key);let out=null;
+    try{
+      const c2={f:u.file,u},T=u.file.T,M=u.file.M;
+      for(const x of lp){
+        let a=x.ia,b=x.ib;const pos=x.tg.indexOf(name);
+        while(T[a]&&T[a].v==='('&&M[a]===b-1){a++;b--;}
+        let r=null;
+        if(T[a]&&T[a].t==='i'&&T[a].v==='enumerate'&&T[a+1]&&T[a+1].v==='('&&M[a+1]===b-1){const g0=splitArgs(T,M,a+1)[0];if(pos>=1&&g0)r=evalList(c2,g0.a,g0.b,depth+1,sel);}
+        else if(x.tg.length>=2&&T[b-1]&&T[b-1].v===')'&&T[b-3]&&T[b-3].t==='i'&&T[b-3].v==='items'&&T[b-4]&&T[b-4].v==='.')r=evalList(c2,a,b-4,depth+1,pos===0?'key':(sel||'leaf'));
+        else if(x.tg.length===1)r=evalList(c2,a,b,depth+1,sel);
+        if(r&&r.length){out=r;break;}}
+      if(!out&&as)for(const r0 of as){if(r0.aug||r0.withAs)continue;const r=evalList(c2,r0.va,r0.vb,depth+1,sel);if(r&&r.length){out=r;break;}}
+      if(!out&&g&&g.vb>g.va)out=evalList(c2,g.va,g.vb,depth+1,sel);
+      if(!out&&p&&!as&&!lp.length){
+        const idx=u.params.findIndex(q=>q.name===name),off=u.cls&&!u.isStatic&&idx>0?1:0,cs=u.callSites||[];
+        if(idx>=0&&cs.length&&cs.length<=8){const all=[];
+          for(const site of cs){const sf=site.u.file;if(!sf||!sf.T||!site.rec||site.rec.i==null||site.shift<0)continue;
+            const sa=splitArgs(sf.T,sf.M,site.rec.i),ga=sa.find(q=>q.kw===name)||(sa.some(q=>q.star)?null:sa.filter(q=>!q.kw)[idx-off+(site.shift||0)]);
+            const r=ga?evalList({f:sf,u:site.u},ga.a,ga.b,depth+2,sel):null;if(r)for(const v of r)if(!all.includes(v))all.push(v);}
+          if(all.length)out=all;}}
+    }finally{LIST_BUSY.delete(key);}
+    memo.set(key,out);return out;
+  }
+  const r=resolveParts([name],cx,0);
+  if(r&&r.k==='var'&&r.g&&r.g.vb>r.g.va&&r.f!==cx.f)return evalList({f:r.f,u:r.f.modU},r.g.va,r.g.vb,depth+1,sel);
+  return null;
+}
+function listOfParts(cx,parts,depth,sel){
+  if(parts.length===1)return listOfName(cx,parts[0],depth,sel);
+  const sv=CTX_PATH;CTX_PATH=cx.f.path;try{return confList(parts[parts.length-1],sel);}finally{CTX_PATH=sv;}
+}
+function evalList(cx,a,b,depth,sel){
+  const T=cx.f.T,M=cx.f.M;if(depth>8||a>=b||!T[a])return null;
+  while(T[a].v==='('&&M[a]===b-1){a++;b--;if(a>=b)return null;}
+  if(T[a].v==='['&&M[a]===b-1){const out=[];for(const g of splitArgs(T,M,a)){if(g.kw||g.star)return null;const r=evalStr(cx,g.a,g.b,depth+1);if(!r||!r.lit)return null;out.push(r.s);}return out.length&&out.length<=400?out:null;}
+  if(T[a].t!=='i'||PY_KW.has(T[a].v))return null;
+  const c=chainAt(T,a,b),k=c.end,parts=c.parts;
+  if(k<b&&T[k].v==='('&&M[k]===b-1){
+    if(parts.length===1){if(!/^(sorted|list|set|tuple|reversed|tqdm|iter|frozenset)$/.test(parts[0]))return null;const g=splitArgs(T,M,k)[0];return g&&!g.kw?evalList(cx,g.a,g.b,depth+1,sel):null;}
+    const m=parts[parts.length-1];
+    if(m==='values'||m==='items'||m==='copy')return listOfParts(cx,parts.slice(0,-1),depth+1,sel||'leaf');
+    if(m==='keys')return listOfParts(cx,parts.slice(0,-1),depth+1,'key');
+    if(m==='get'){const g=splitArgs(T,M,k)[0];if(g&&T[g.a].t==='s'&&g.b===g.a+1){const sv=CTX_PATH;CTX_PATH=cx.f.path;try{return confList(sval(T[g.a]),sel);}finally{CTX_PATH=sv;}}}
+    return null;}
+  if(k<b&&T[k].v==='['&&M[k]===b-1&&T[k+1].t==='s'&&M[k]===k+2){const sv=CTX_PATH;CTX_PATH=cx.f.path;try{return confList(sval(T[k+1]),sel);}finally{CTX_PATH=sv;}}
+  if(k!==b)return null;
+  return listOfParts(cx,parts,depth,sel);
+}
+/* 이름에 남은 {변수} 가 목록을 도는 반복 변수이면 값마다 하나씩 펼친다 */
+function expandMulti(cx,s){
+  if(!cx||!cx.u||s.indexOf('{')<0)return [s];
+  const names=[];s.replace(/\{([A-Za-z_]\w*)\}/g,(m,n)=>{if(!names.includes(n))names.push(n);return m;});
+  for(let i=names.length-1;i>=0;i--){
+    const vs=listOfName(cx,names[i],0,'');
+    if(vs&&vs.length&&vs.length<=60)return vs.map(v=>s.split('{'+names[i]+'}').join(v));}
+  return [s];
 }
 function evalStr(cx,a,b,depth){const sv=CTX_PATH;CTX_PATH=cx.f.path;try{return evalStr0(cx,a,b,depth);}finally{CTX_PATH=sv;}}
 function evalStr0(cx,a,b,depth){
@@ -1263,6 +1386,7 @@ function shExpandStr(s,env){
   return out;
 }
 function shWord(segs,env){let s=segs.map(x=>x.q==="'"?x.s:shExpandStr(x.s,env)).join('');if(s[0]==='~'&&(s.length===1||s[1]==='/'))s='{HOME}'+s.slice(1);return s;}
+let SH_REMOTE=0;
 function findFile(p,fromPath,cwd){
   if(!p)return null;
   const tryP=x=>DB.byPath.get(normPath(x))||null,fd=dirOf(fromPath);
@@ -1276,7 +1400,10 @@ function findFile(p,fromPath,cwd){
   for(let k=0;k<segs.length;k++){
     const suf=segs.slice(k).join('/'),c=cands.filter(x=>x.path===suf||x.path.endsWith('/'+suf));
     if(c.length===1)return c[0];
-    if(c.length>1){let best=c[0],bs=-1;for(const x of c){const s=commonLen(dirOf(x.path),fd);if(s>bs){bs=s;best=x;}}return best;}
+    if(c.length>1){
+      // ssh 로 다른 서버에서 실행하는 경로: 같은 배포 경로를 쓰는 서버가 여럿이면 호출한 쪽이 아닌 서버의 파일을 고른다
+      let cc=c;if(SH_REMOTE){const me=DB.byPath.get(fromPath),o=me&&me.proj?c.filter(x=>x.proj&&x.proj!==me.proj):[];if(o.length)cc=o;}
+      let best=cc[0],bs=-1;for(const x of cc){const s=commonLen(dirOf(x.path),fd);if(s>bs){bs=s;best=x;}}return best;}
   }
   return null;
 }
@@ -1297,7 +1424,7 @@ const mkShEnv=(f,collect)=>({vars:new Map(),pos:[],script:f.path,file:f,funcs:ne
 function shExpand(step,tf,env){
   if(env.collect||env.stack.has(tf.path)||env.stack.size>=5)return;
   const e2=mkShEnv(tf,false);e2.pos=(step.args||[]).slice();e2.stack=new Set([...env.stack,tf.path]);
-  const out=[];try{runShell(tf,tf.lines,e2,out,0);step.exp=out;}catch(e){}
+  const out=[],svr=SH_REMOTE;SH_REMOTE=0;try{runShell(tf,tf.lines,e2,out,0);step.exp=out;}catch(e){}finally{SH_REMOTE=svr;}
 }
 function linkExp(exp,target){
   const idx=new Map();for(const t of flatSteps(target.steps))idx.set(t.l+':'+t.kind,t);
@@ -1343,6 +1470,8 @@ function shCommand(file,c,ln,env,out,cd,heredoc){
     W.push(shWord(w,env));RAW.push(r);WS.push(w);}
   if(!W.length)return cd;
   const setVar=(s,exp)=>{const e=s.indexOf('=');let name=s.slice(0,e),val=s.slice(e+1);if(name.endsWith('+')){name=name.slice(0,-1);val=(env.vars.get(name)||'')+val;}
+    // if [ $# -ge 1 ]; then run_time=$1; fi 처럼 조건 안에서 넘어오지 않은 인자를 넣는 경우: 앞에서 정한 기본값을 유지
+    if(cd>0&&env.vars.has(name)&&/\{\$[\d@*#]\}/.test(val))return;
     env.vars.set(name,val);if(exp&&env.collect&&val.indexOf('{')<0)mapPush(DB.env,name,{v:val,file:file.path});};
   let na=0;while(na<W.length&&/^[A-Za-z_]\w*\+?=/.test(RAW[na])&&!WS[na][0].q)na++;
   if(na===W.length){for(let k=0;k<na;k++)setVar(W[k],false);return cd;}
@@ -1413,7 +1542,7 @@ function shCommand(file,c,ln,env,out,cd,heredoc){
   else if(cmd==='ssh'){
     let k=1;while(k<W.length&&/^-/.test(W[k])){if(/^-(p|i|o|l|F|J|L|R|D|b|c|e|m|S|W|w)$/.test(W[k]))k+=2;else k++;}
     step.host=W[k]||'';const rest=W.slice(k+1).join(' ');step.kind='ssh';step.sub=[];
-    if(rest){runShell(file,[{l:ln.l,el:ln.el,text:rest}],env,step.sub,0);step.sub=step.sub.filter(x=>x.kind!=='cmt'&&x.kind!=='ctl');for(const s of step.sub)s.remote=step.host;}
+    if(rest){SH_REMOTE++;try{runShell(file,[{l:ln.l,el:ln.el,text:rest}],env,step.sub,0);}finally{SH_REMOTE--;}step.sub=step.sub.filter(x=>x.kind!=='cmt'&&x.kind!=='ctl');for(const s of step.sub)s.remote=step.host;}
     step.minor=!step.sub.some(x=>!x.minor);
   }
   else if(/^(scp|rsync|cp|mv|sftp|distcp)$/.test(cmd)||((cmd==='hadoop'||cmd==='hdfs')&&/^(fs|dfs|distcp)$/.test(W[1]||''))||(cmd==='aws'&&W[1]==='s3')||cmd==='gsutil'||cmd==='s3cmd'||cmd==='hdfs'){
@@ -1501,8 +1630,12 @@ function sqlLabel(q,name){
   const t=q.tables.map(x=>x.name).slice(0,2).join(', ');
   return ({R:'SELECT',C:'INSERT',U:'UPDATE',D:'DELETE',M:'MERGE',P:'CALL',T:'DDL','?':'SQL'}[q.type])+(t?' '+t:'')+(q.tables.length>2?' 외 '+(q.tables.length-2):'');
 }
-function newSql(text,name,file,line,kind){
-  const info=sqlInfo(text),q={id:DB.sqls.length,text,type:info.type,tables:info.tables,file,line,kind,users:[],uses:[],name:name||''};
+function newSql(text,name,file,line,kind,ex){
+  const info=sqlInfo(text);
+  if(ex){const out=[];for(const t of info.tables){const vs=/\{[A-Za-z_]\w*\}/.test(t.name)?ex(t.name):null;
+    if(vs&&vs.length>1){for(const v of vs)if(/^[\w.$#]+$/.test(v)&&!out.some(o=>o.name.toUpperCase()===v.toUpperCase()))out.push(Object.assign({},t,{name:v,via:t.name}));}else out.push(t);}
+    info.tables=out;}
+  const q={id:DB.sqls.length,text,type:info.type,tables:info.tables,file,line,kind,users:[],uses:[],name:name||''};
   q.label=sqlLabel(q,name);for(const t of q.tables)t.r=getRes('table',t.name);
   DB.sqls.push(q);return q;
 }
@@ -1511,11 +1644,11 @@ function useSql(u,q,line,i){
   const use={t:'sql',sql:q,u,line,i:i||0};u.res.push(use);q.users.push(u);q.uses.push(use);
   for(const t of q.tables)t.r.uses.push({t:'r',r:t.r,u,op:t.ops,line,how:'SQL',sql:q});
 }
-function addEdge(u,t,rec,kind,line){
+function addEdge(u,t,rec,kind,line,shift){
   if(!t||(t===u&&kind!=='call'))return;
   const e={to:t,from:u,line:line||(rec?rec.l:0),kind,i:rec?rec.i:0,rec:rec||null};
   u.out.push(e);t.inn.push(e);
-  if(rec&&kind!=='guess'&&kind!=='ref')t.callSites.push({u,rec});
+  if(rec&&kind!=='guess'&&kind!=='ref')t.callSites.push({u,rec,shift:shift||0});
 }
 function isStub(u){
   const b=(u.node.body||[]).filter((s,i)=>!(i===0&&u.node.doc));
@@ -1591,7 +1724,13 @@ function linkUnit(u){
         const c=chainAt(T,g.a,g.b);if(!c.parts.length||c.end!==g.b)continue;
         if(c.parts.length===1&&!(f.defs.has(c.parts[0])||f.imports.has(c.parts[0])||(u.nested&&u.nested.has(c.parts[0]))||(u.imports&&u.imports.has(c.parts[0]))||(u.parent&&u.parent.nested&&u.parent.nested.has(c.parts[0]))))continue;
         const x=resolveParts(c.parts,cx,0);
-        if(x&&x.k==='unit'&&x.u!==u)addEdge(u,x.u,rec,/^(Depends|Security)$/.test(last)?'dep':'ref');
+        if(x&&x.k==='unit'&&x.u!==u){
+          // 실행기에 넘긴 함수: submit(fn, a, b) 는 fn(a, b) 호출과 같다
+          const pi=as.filter(q=>!q.kw&&!q.star).indexOf(g);
+          if(/^(submit|apply_async|apply|to_thread|run_in_threadpool|call_soon|start_new_thread)$/.test(last)&&pi===0)addEdge(u,x.u,rec,'call',0,/^(submit|to_thread|run_in_threadpool|call_soon)$/.test(last)?1:-1);
+          else if(last==='run_in_executor'&&pi===1)addEdge(u,x.u,rec,'call',0,2);
+          else if((/^(map|starmap|imap|imap_unordered|map_async|starmap_async)$/.test(last)&&pi===0&&n>=2)||(g.kw==='target'&&/^(Thread|Process|Timer)$/.test(last)))addEdge(u,x.u,rec,'call',0,-1);
+          else addEdge(u,x.u,rec,/^(Depends|Security)$/.test(last)?'dep':'ref');}
         else if(x&&x.k==='class'&&/^(Depends|Security)$/.test(last)){const init=findMethod(x.c,'__init__');if(init)addEdge(u,init,rec,'dep');}
       }
       if(/^(include_router|mount|register_blueprint)$/.test(last)&&n>=2){
@@ -1661,7 +1800,8 @@ function detectIO(u,rec){
     const v=g&&g.s!==undefined?g:ev(g);if(!v)return false;
     if(!v.lit){if(v.param&&v.pu===u&&!u.ioParams.some(x=>x.name===v.param&&x.op===op&&x.kind===kind))u.ioParams.push({name:v.param,kind,op,how,strict:!!strict});return false;}
     const s=cleanRes(v.s);if(!s||(strict&&!pathLike(s)))return false;
-    addUse(u,kind,s,op,rec.l,rec.i,how);return true;
+    const ex=expandMulti(cx,s);
+    for(const x of ex)addUse(u,kind,x,op,rec.l,rec.i,ex.length>1?how+' · 목록 반복':how);return true;
   };
   const strOf=g=>g&&T[g.a].t==='s'&&g.b===g.a+1?sval(T[g.a]):null;
   const PK=['path','filepath','filepath_or_buffer','path_or_buf','fname','file','filename','f','io','model_file','pretrained_model_name_or_path','save_directory','local_dir'];
@@ -1671,6 +1811,8 @@ function detectIO(u,rec){
     if(isMod){const mode=strOf(pos(1))||strOf(kw('mode'))||'r';reg(pos(0)||kw('file','path','name'),'file',/[wax+]/.test(mode)?'W':'R');}
     else{const mode=strOf(pos(0))||strOf(kw('mode'))||'r';const v=evalStr(cx,rec.start,rec.i-2,0);if(v)reg(v,'file',/[wax+]/.test(mode)?'W':'R',true);}
     return;}
+  if((last==='glob'||last==='iglob')&&(root==='glob'||n===1)){reg(pos(0)||kw('pathname'),'file','R',true);return;}
+  if(/^(listdir|scandir)$/.test(last)&&root==='os'&&n===2){reg(pos(0),'file','R',true);return;}
   if(last==='read_sql_table'){reg(pos(0)||kw('table_name'),'table','R');return;}
   if(last==='read_sql'||last==='read_sql_query'||last==='read_gbq'){const v=ev(pos(0)||kw('sql','query'));if(v&&v.lit&&/^[\w.{}$#]+$/.test(v.s))reg(v,'table','R');return;}
   if(last==='to_sql'||last==='to_gbq'){reg(pos(0)||kw('name','destination_table'),'table','C');return;}
@@ -1708,7 +1850,7 @@ function scanUnitData(u){
   f.sqlAt=f.sqlAt||new Map();
   const fin=(name,p)=>{
     if(!looksSql(p.text))return;
-    const q=newSql(p.text,name,f.path,p.l,'inline');
+    const q=newSql(p.text,name,f.path,p.l,'inline',s=>expandMulti(cx,s));
     if(p.constAt!=null){f.sqlAt.set(p.constAt,q);q.isConst=true;}else useSql(u,q,p.l,p.i);
   };
   for(const [a,b] of u.ranges){
@@ -1737,6 +1879,28 @@ function scanUnitData(u){
     }
   }
   for(const [name,p] of pend)fin(name,p);
+}
+/* 설정 값 참조: CONFIG.키 · cfg["키"] · settings.get("키") · os.environ["키"] */
+const CONF_RECV=/conf|cfg|setting|^env$|environ/i;
+function scanConfRefs(u){
+  const f=u.file,T=f.T,M=f.M,seen=new Set();
+  const add=(key,t,k)=>{const lk=key.toLowerCase();if(seen.has(lk))return;
+    const kind=DB.conf.has(lk)?'key':DB.confStem.has(lk)?'file':DB.env.has(key)?'envvar':(DB.envSel&&/^(env|environment)$/i.test(key))?'env':'';
+    if(!kind)return;seen.add(lk);(u.confRefs=u.confRefs||[]).push({key,k:lk,kind,line:t.l,i:k});mapPush(DB.confUse,lk,{u,line:t.l});};
+  for(const [a,b] of (u.kind==='func'&&u.node&&u.node.pb>u.node.pa?[[u.node.pa,u.node.pb]]:[]).concat(u.ranges))for(let k=a;k<b;k++){
+    const t=T[k];if(t.t!=='i'||PY_KW.has(t.v)||(k>a&&T[k-1].v==='.'))continue;
+    const c=chainAt(T,k,b),ps=c.parts,e=c.end,call=e<b&&T[e].v==='('&&M[e]>e;
+    if(!ps.length)continue;
+    for(let j=1;j<ps.length;j++)if(CONF_RECV.test(ps[j-1])&&!(call&&j===ps.length-1))add(ps[j],t,k);
+    const last=ps[ps.length-1];let q=e;
+    if(call&&(last==='getenv'||(last==='get'&&ps.length>=2&&CONF_RECV.test(ps[ps.length-2])))&&T[e+1].t==='s'){add(sval(T[e+1]),t,k);q=M[e]+1;}
+    else if(!CONF_RECV.test(last)){k=e-1;continue;}
+    while(q<b){
+      if(T[q].v==='['&&M[q]===q+2&&T[q+1].t==='s'){add(sval(T[q+1]),t,k);q+=3;continue;}
+      if(T[q].v==='.'&&T[q+1]&&T[q+1].v==='get'&&T[q+2]&&T[q+2].v==='('&&M[q+2]>q+2&&T[q+3].t==='s'){add(sval(T[q+3]),t,k);q=M[q+2]+1;continue;}
+      break;}
+    k=Math.max(e,q)-1;
+  }
 }
 function scanUnitRefs(u){
   const f=u.file,T=f.T,M=f.M,cx={f,u};
@@ -1777,9 +1941,10 @@ function propagateIO(){
         for(const ip of t.ioParams){
           if(site.done.has(ip))continue;site.done.add(ip);
           const idx=t.params.findIndex(p=>p.name===ip.name);if(idx<0)continue;
-          const g=as.find(x=>x.kw===ip.name)||pos[idx-shift];if(!g)continue;
+          if(site.shift<0)continue;
+          const g=as.find(x=>x.kw===ip.name)||pos[idx-shift+(site.shift||0)];if(!g)continue;
           const v=evalStr(rec.cx,g.a,g.b,0);if(!v)continue;
-          if(v.lit){const s=cleanRes(v.s);if(ip.strict&&!pathLike(s))continue;addUse(u,ip.kind,s,ip.op,rec.l,rec.i,ip.how+' ← '+t.name+'()');changed=true;}
+          if(v.lit){const s=cleanRes(v.s);if(ip.strict&&!pathLike(s))continue;for(const x of expandMulti(rec.cx,s))addUse(u,ip.kind,x,ip.op,rec.l,rec.i,ip.how+' ← '+t.name+'()');changed=true;}
           else if(v.param&&v.pu===u&&!u.ioParams.some(x=>x.name===v.param&&x.op===ip.op&&x.kind===ip.kind)){u.ioParams.push({name:v.param,kind:ip.kind,op:ip.op,how:ip.how,strict:ip.strict});changed=true;}
         }
       }
@@ -1837,8 +2002,19 @@ function buildModel(){
   buildProjs();
   buildModIndex();
   // 설정 값 · 환경 변수
+  // 환경(dev / prd …)별로 나뉜 설정 파일은 선택한 환경의 값만 쓴다
+  DB.envs=[];for(const f of DB.confs)for(const x of f.envs||[])if(!DB.envs.includes(x))DB.envs.push(x);
+  DB.envSel=DB.envs.includes(ENV_PICK)?ENV_PICK:(DB.envs.find(x=>ENV_PROD.test(x))||DB.envs[0]||'');
   for(const f of DB.confs){
-    for(const e of f.conf||[]){mapPush(DB.conf,e.key.toLowerCase(),{v:e.v,file:f.path,l:e.l,full:e.full});if(/(^|\/)\.env[^\/]*$|\.env$/.test(f.path)&&e.v.indexOf('$')<0)mapPush(DB.env,e.key,{v:e.v,file:f.path});}
+    const fe=f.envs||[];f.envSel=!fe.length?'':fe.includes(DB.envSel)?DB.envSel:(fe.find(x=>ENV_PROD.test(x)===ENV_PROD.test(DB.envSel))||fe[0]);
+    const own=new Set();
+    for(const pass of [0,1])for(const e of f.conf||[]){
+      if(fe.length){if(pass===0?(e.env!==f.envSel):(e.env!=='*'&&e.env!==undefined))continue;}else if(pass===1)continue;
+      const k=e.key.toLowerCase();
+      if(pass===0)own.add(k);else if(own.has(k))continue;
+      mapPush(DB.conf,k,{v:e.v,file:f.path,l:e.l,full:e.full,list:e.list||null,env:e.env||''});
+      if(/(^|\/)\.env[^\/]*$|\.env$/.test(f.path)&&e.v.indexOf('$')<0)mapPush(DB.env,e.key,{v:e.v,file:f.path});}
+    mapPush(DB.confStem,baseName(f.path).replace(/\.[^.]*$/,'').toLowerCase(),f);
   }
   // 클래스 관계
   for(const c of DB.classes)for(const b of basesOf(c))b.subs.push(c);
@@ -1890,7 +2066,7 @@ function buildModel(){
   for(const u of DB.units)if(u.kind==='sh')for(const s of flatSteps(u.steps))if(s.exp&&s.target)linkExp(s.exp,s.target);
   {const seen=new Set();DB.shMiss=DB.shMiss.filter(m=>{const k=m.file.path+':'+m.l+':'+m.what;if(seen.has(k))return false;seen.add(k);return true;});}
   for(const u of DB.units)if(u.kind!=='sh'){scanUnitData(u);}
-  for(const u of DB.units)if(u.kind!=='sh'){scanUnitRefs(u);for(const rec of u.recs)detectIO(u,rec);}
+  for(const u of DB.units)if(u.kind!=='sh'){scanUnitRefs(u);scanConfRefs(u);for(const rec of u.recs)detectIO(u,rec);}
   propagateIO();
   // 계층
   const routeUnits=new Set(DB.routes.map(r=>r.u));
@@ -2007,7 +2183,7 @@ function addFile(path,text){
   else{
     const cmds=confCommands(path,text),isConf=/^(ya?ml|json|ini|cfg|conf|toml|env|properties)$/i.test(ext)||/^\.env/.test(base);
     if(!cmds.length&&!isConf)return null;
-    f={path,kind:'conf',src:text,cmds,conf:isConf?parseConf(path,text):[],doc:'',sum:'',nLines:text.split('\n').length};DB.confs.push(f);DB.nConf++;
+    f={path,kind:'conf',src:text,cmds,conf:isConf?parseConf(path,text):[],doc:'',sum:'',nLines:text.split('\n').length};f.envs=/^(ya?ml|json|ini|cfg|conf|toml)$/i.test(ext)?tagEnv(f.conf):[];DB.confs.push(f);DB.nConf++;
   }
   DB.files.push(f);DB.byPath.set(path,f);return f;
 }
@@ -2103,10 +2279,41 @@ const projTag=u=>{const p=u&&u.file&&u.file.proj;return p&&DB.projs.length>1?h('
 const docSpan=x=>x&&S.showDoc?h('span',{class:'doc',text:'— '+x,title:x}):null;
 const short=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 
+/* 환경(dev / prd)을 바꾸면 읽어 둔 파일로 다시 분석한다 */
+function reanalyze(){
+  if(!DB||!RAW.size)return;
+  const s=S.sel,keep=s&&s.t==='u'?{p:s.u.file.path,n:s.u.name,l:s.u.line,tab:S.tab}:s&&s.t==='f'?{f:s.path}:null;
+  const name=DB.name,t0=performance.now();
+  DB=newDB();DB.name=name;
+  for(const [p,text] of RAW){try{addFile(p,text);}catch(e){DB.fails.push(p+' ('+e.message+')');}}
+  buildModel();DB.ms=Math.round(performance.now()-t0);
+  startUI();
+  if(keep&&keep.p){const f=DB.byPath.get(keep.p),u=f&&(f.units||[]).find(x=>x.name===keep.n&&x.line===keep.l);if(u){select({t:'u',u});S.tab=keep.tab;render();}}
+  else if(keep&&keep.f&&DB.byPath.has(keep.f))select({t:'f',path:keep.f});
+}
+const listText=(l,n)=>l.slice(0,n||8).join(', ')+(l.length>(n||8)?' 외 '+(l.length-(n||8))+'개':'');
+/* 이 코드가 읽는 설정 값: 키 → 선택한 환경의 값 → 정의 위치 */
+function confBox(u){
+  const refs=u.confRefs;if(!refs||!refs.length)return null;
+  const tb=h('table',{class:'ft'}),up=u.file.path;
+  const row=(key,val,src,dim)=>tb.appendChild(h('tr',null,h('td',{class:'n',text:key}),h('td',{class:'d'+(dim?' off':''),text:val}),src?h('td',{class:'src',title:src.path+' : '+src.l+'행',text:baseName(src.path)+(src.l>1?':'+src.l:''),onclick:e=>{e.stopPropagation();focusDetail({t:'file',path:src.path,line:src.l||1});}}):h('td')));
+  for(const r of refs.slice(0,60)){
+    if(r.kind==='env'){row(r.key,DB.envSel+'  (선택한 환경)',null);continue;}
+    if(r.kind==='envvar'){const vs=withCtx(up,()=>envVals(r.key));row(r.key,vs.length?vs.join('  |  '):'(실행 시 환경 변수)',null,!vs.length);continue;}
+    if(r.kind==='file'){const fl=confFilesOf(up,r.k),ls=withCtx(up,()=>confList(r.k,'leaf'))||[];
+      row(r.key,'파일 전체'+(ls.length?' · 값 '+ls.length+'개: '+listText(ls,6):''),fl.length?{path:fl[0].path,l:1}:null);continue;}
+    const es=confEntries(up,r.k);
+    if(!es.length){row(r.key,'(값 없음)',null,true);continue;}
+    const seen=new Set();
+    for(const e of es.slice(0,4)){const v=e.list?'[ '+listText(e.list,8)+' ]':e.v;if(seen.has(v+e.file))continue;seen.add(v+e.file);row(r.key,v,{path:e.file,l:e.l});}
+  }
+  return h('details',{class:'vo',open:''},h('summary',{text:'참조하는 설정 값 '+refs.length+'개'+(DB.envSel?'  ·  환경 '+DB.envSel:'')}),h('div',{class:'scroll'},tb));
+}
 function showWelcome(){$('welcome').classList.remove('hide');$('app').classList.add('hide');}
 function startUI(){
   $('welcome').classList.add('hide');$('app').classList.remove('hide');$('swrap').classList.remove('hide');$('btnFind').classList.remove('hide');$('btnAdd').classList.remove('hide');
   $('proj').textContent=DB.name?'📁 '+DB.name:'';$('proj').title=DB.name;
+  {const w=$('envWrap'),s=$('envSel');s.innerHTML='';for(const x of DB.envs)s.appendChild(h('option',Object.assign({value:x,text:x},x===DB.envSel?{selected:''}:{})));w.classList.toggle('hide',DB.envs.length<1);}
   S.sel=null;S.hist=[];S.stab=DB.entries.length?'entry':'code';S.openFile=null;S.hl=null;
   renderSideTabs();renderSide();render();
   $('dbody').innerHTML='';$('dbody').appendChild(h('div',{class:'empty',text:'흐름에서 항목을 클릭하면 소스가 여기에 표시됩니다.'}));
@@ -2434,20 +2641,29 @@ function renderPipe(view,u){
     return;
   }
   const rows=[];
-  (function walk(steps,ctx){
+  // 조건(if …)은 그 블록 안의 단계에만 붙인다. 다른 쉘을 부르는 단계는 그 쉘의 단계를 아래에 한 단계씩 풀어 보여준다
+  (function walk(steps,base,lvl,pre,seen,cnt){
+    const st=[];
     for(const s of steps){
-      if(s.kind==='ctl'){ctx=s.text;continue;}
+      const d=s.depth||0;
+      if(s.kind==='ctl'){while(st.length&&st[st.length-1].depth>=d)st.pop();st.push({depth:d,text:s.text==='else'?'else':s.text});continue;}
       if(s.kind==='cmt'||s.minor)continue;
       if(s.kind==='src'&&!(s.sub&&s.sub.length))continue;
-      if((s.kind==='fn'||s.kind==='ssh'||s.kind==='src')&&s.sub&&s.sub.length){walk(s.sub.map(x=>Object.assign({},x,{l2:x.l,l:s.l,viaFn:s.kind==='fn'?s.fn:x.viaFn,remote:s.kind==='ssh'?s.host:x.remote})),ctx);continue;}
-      rows.push({s,ctx});
+      while(st.length&&st[st.length-1].depth>=d)st.pop();
+      const ctx=st.length?st[st.length-1].text:base;
+      if((s.kind==='fn'||s.kind==='ssh'||s.kind==='src')&&s.sub&&s.sub.length){walk(s.sub.map(x=>Object.assign({},x,{l2:x.l,l:s.l,depth:0,viaFn:s.kind==='fn'?s.fn:x.viaFn,remote:s.kind==='ssh'?s.host:x.remote})),ctx,lvl,pre,seen,cnt);continue;}
+      const no=pre+(++cnt.n);
+      rows.push({s,ctx,no,lvl});
+      if(s.target&&s.target.kind==='sh'&&lvl<3&&!seen.has(s.target)&&rows.length<400){
+        const kids=s.exp||s.target.steps||[];
+        walk(kids,'',lvl+1,no+'-',new Set([...seen,s.target]),{n:0});}
     }
-  })(u.steps,'');
+  })(u.steps,'',0,'',new Set([u]),{n:0});
   if(!rows.length){view.appendChild(h('div',{class:'empty',text:'실행 단계를 찾지 못했습니다.'}));return;}
-  const tb=h('table',{class:'pt'},h('tr',null,h('th',{style:'width:34px',text:'#'}),h('th',{style:'width:36%',text:'단계'}),h('th',{text:'읽음 (입력)'}),h('th',{text:'씀 (출력)'})));
-  let no=0,lastCtx=null;
-  for(const {s,ctx} of rows){
-    no++;
+  const tb=h('table',{class:'pt'},h('tr',null,h('th',{style:'width:46px',text:'#'}),h('th',{style:'width:36%',text:'단계'}),h('th',{text:'읽음 (입력)'}),h('th',{text:'씀 (출력)'})));
+  let lastCtx=null;
+  for(let ri=0;ri<rows.length;ri++){
+    const {s,ctx,no,lvl}=rows[ri],par=rows[ri+1]&&rows[ri+1].lvl>lvl;
     let io=[];
     if(s.target)io=ioSummary(s.target);
     else if(s.res)io=s.res.map(x=>({r:x.r,w:isW(x.op),ops:new Set([x.op]),via:new Set([u])}));
@@ -2456,12 +2672,12 @@ function renderPipe(view,u){
     const dup=new Set();{const c=new Map();for(const x of io)if(x.r.kind==='file'){const k=baseName(x.r.name);if(!c.has(k))c.set(k,new Set());c.get(k).add(x.r.id);}for(const [k,v] of c)if(v.size>1)dup.add(k);}
     const tr=h('tr',{class:'cl',onclick:()=>{focusDetail(s.target?{t:'u',u:s.target}:{t:'cmd',step:s},new Set(['u'+u.id]));},ondblclick:()=>{if(s.target)select({t:'u',u:s.target});}},
       h('td',{class:'no',text:String(no)}),
-      h('td',{class:'st'},h('div',null,badge(s.target?s.target.layer:s.kind==='sql'?'sql':s.kind==='http'?'http':'cmd',s.target?undefined:s.kind==='xfer'?'⇄':undefined),' ',h('b',{text:short(name,60)}),s.kind==='serve'?h('span',{class:'tag url',style:'margin-left:6px',text:'API 서버 기동'}):null,s.remote?h('span',{class:'tag warn',style:'margin-left:6px',text:'원격 '+s.remote}):null),
+      h('td',{class:'st',style:lvl?'padding-left:'+(8+lvl*18)+'px':''},h('div',null,lvl?h('span',{style:'color:var(--mute)',text:'└ '}):null,badge(s.target?s.target.layer:s.kind==='sql'?'sql':s.kind==='http'?'http':'cmd',s.target?undefined:s.kind==='xfer'?'⇄':undefined),' ',h('b',{text:short(name,60)}),s.kind==='serve'?h('span',{class:'tag url',style:'margin-left:6px',text:'API 서버 기동'}):null,s.remote?h('span',{class:'tag warn',style:'margin-left:6px',text:'원격 '+s.remote}):null),
         s.args&&s.args.length?h('div',{class:'dim',style:'color:var(--mute);font-size:11.5px;white-space:normal;word-break:break-all',text:argText(s)}):null,
         s.target&&s.target.sum?h('div',{class:'doc',style:'white-space:normal',text:s.target.sum}):null,
         ctx&&ctx!==lastCtx?h('div',{style:'color:var(--warn);font-size:11.5px;white-space:normal',text:'조건: '+short(ctx,80)}):null),
-      h('td',null,io.filter(x=>!x.w&&!isCfg(x.r)).map(x=>resTag(x,false,dup))),
-      h('td',null,io.filter(x=>x.w).map(x=>resTag(x,false,dup))));
+      par?h('td',{style:'color:var(--mute);font-size:11.5px',text:'입력 '+io.filter(x=>!x.w&&!isCfg(x.r)).length+'건 — 아래 단계별로 표시'}):h('td',null,io.filter(x=>!x.w&&!isCfg(x.r)).map(x=>resTag(x,false,dup))),
+      par?h('td',{style:'color:var(--mute);font-size:11.5px',text:'출력 '+io.filter(x=>x.w).length+'건'}):h('td',null,io.filter(x=>x.w).map(x=>resTag(x,false,dup))));
     lastCtx=ctx;tb.appendChild(tr);
   }
   view.appendChild(h('p',{class:'note',text:'위에서 아래로 실행 순서입니다. 행 클릭: 소스 보기 / 더블클릭: 그 스크립트의 흐름으로 이동 / 자원 태그 클릭: 그 자원을 만들고 쓰는 곳.'}));
@@ -2779,7 +2995,32 @@ function renderFile(head,tool,view,sel){
     const b=h('div',{class:'box'});b.appendChild(h('div',{class:'rk',onclick:()=>select({t:'sql',sql:f.sql})},badge('sql'),h('span',{class:'nm',text:f.sql.label}),h('span',{class:'v',text:'사용 '+f.sql.users.length})));view.appendChild(b);
   }else{
     view.appendChild(h('p',{class:'note',text:'설정 파일입니다. 코드에서 cfg["키"] · settings.키 · os.environ["키"] 로 읽는 값을 여기서 찾아 경로와 테이블 이름을 풀어냅니다.'}));
-    if(f.conf&&f.conf.length){const b=h('div',{class:'box'},h('h3',{text:'설정 값 '+f.conf.length+'개'}));const tb=h('table',{class:'ft'});for(const e of f.conf.slice(0,400))tb.appendChild(h('tr',{style:'cursor:pointer',onclick:()=>focusDetail({t:'file',path:fp,line:e.l})},h('td',{class:'n',text:e.full}),h('td',{class:'d',text:e.v})));b.appendChild(tb);view.appendChild(b);}
+    if(f.conf&&f.conf.length){
+      const envs=f.envs||[],hasCommon=envs.length&&f.conf.some(e=>e.env==='*'||!e.env),cols=envs.length?(hasCommon?['*']:[]).concat(envs):[''];
+      const valOf=e=>e.list?'[ '+listText(e.list,12)+' ]':e.v;
+      // 이 파일의 값을 실제로 쓰는 코드만 (다른 서버의 같은 키는 제외)
+      const usersOf=k=>{const out=[];for(const x of DB.confUse.get(k)||[])if(!out.includes(x.u)&&confEntries(x.u.file.path,k).some(e=>e.file===fp))out.push(x.u);return out;};
+      if(envs.length)view.appendChild(h('p',{class:'note'},'최상위가 환경 이름('+envs.join(' · ')+')으로 나뉜 파일입니다. 지금은 ',h('b',{text:f.envSel}),' 구역의 값으로 경로 · 테이블 이름을 풀었습니다. 위쪽의 "환경" 에서 바꾸면 다시 분석합니다.'));
+      const rows=new Map();
+      for(const e of f.conf){const c=envs.length?(e.env||'*'):'',key=envs.length&&e.env&&e.env!=='*'?e.full.slice(e.full.indexOf('.')+1):envs.length&&e.env==='*'?e.full.slice(e.full.indexOf('.')+1):e.full;
+        if(!rows.has(key))rows.set(key,{key,k:e.key.toLowerCase(),by:{}});rows.get(key).by[c]=e;}
+      const b=h('div',{class:'box'},h('h3',{text:'설정 값 '+rows.size+'개'})),tb=h('table',{class:'ft'});
+      tb.appendChild(h('tr',null,h('th',{text:'키'}),cols.map(c=>h('th',{text:c==='*'?'공통':c===''?'값':c+(c===f.envSel?' ✓':'')})),h('th',{text:'사용'})));
+      const used=[];let n=0;
+      for(const r of rows.values()){if(++n>400)break;
+        const us=usersOf(r.k);if(us.length)used.push([r,us]);
+        const vs=envs.map(c=>r.by[c]?valOf(r.by[c]):null).filter(v=>v!==null),diff=new Set(vs).size>1;
+        const main=r.by[f.envSel]||r.by['']||r.by['*']||Object.values(r.by)[0];
+        tb.appendChild(h('tr',{style:'cursor:pointer',onclick:()=>focusDetail({t:'file',path:fp,line:main.l})},h('td',{class:'n',text:r.key}),
+          cols.map(c=>h('td',{class:'d'+(envs.length&&c!==f.envSel&&c!=='*'?' off':''),style:diff&&c===f.envSel?'font-weight:600':'',text:r.by[c]?valOf(r.by[c]):''})),
+          h('td',{class:'t',text:us.length?us.length+'곳':''})));}
+      b.appendChild(tb);view.appendChild(b);
+      const whole=[];for(const x of DB.confUse.get(baseName(fp).replace(/\.[^.]*$/,'').toLowerCase())||[])if(!whole.includes(x.u)&&confFilesOf(x.u.file.path,baseName(fp).replace(/\.[^.]*$/,'').toLowerCase()).some(g=>g.path===fp))whole.push(x.u);
+      if(used.length||whole.length){const b2=h('div',{class:'box',style:'margin-top:12px'},h('h3',{text:'이 값을 읽는 코드'}));
+        if(whole.length)b2.appendChild(h('div',{class:'kv',style:'margin:3px 0'},h('span',{style:'font-family:var(--mono)',text:'파일 전체  '}),whole.slice(0,10).map(x=>unitChip(x,true))));
+        for(const [r,us] of used)b2.appendChild(h('div',{class:'kv',style:'margin:3px 0'},h('span',{style:'font-family:var(--mono)',text:r.key+'  '}),us.slice(0,10).map(x=>unitChip(x,true)),us.length>10?' 외 '+(us.length-10):''));
+        view.appendChild(b2);}
+    }
   }
 }
 /* 진입점 → 해당 유닛까지의 최단 경로들 */
@@ -2873,6 +3114,10 @@ function renderDash(view){
   card(DB.bridges.length,DB.projs.length>1?'서버 간 · 배치→API 연결':'배치→API 연결');
   view.appendChild(cards);
   view.appendChild(h('p',{class:'note',text:'왼쪽 목록에서 배치 스크립트나 API URL 을 고르면 실행/호출 흐름이 그려집니다. 분석 시간 '+DB.ms+'ms.'}));
+  if(DB.envs.length){const cf=DB.confs.filter(f=>(f.envs||[]).length);
+    view.appendChild(h('div',{class:'box',style:'margin-bottom:12px'},h('h3',{text:'설정 환경: '+DB.envSel}),
+      h('div',{class:'kv'},'설정 파일이 환경별 구역('+DB.envs.join(' · ')+')으로 나뉘어 있어 ',h('b',{text:DB.envSel}),' 값으로 경로 · 테이블 이름을 풀었습니다. 위쪽의 "환경" 에서 바꿀 수 있습니다.'),
+      h('div',{class:'kv',style:'margin-top:4px'},cf.slice(0,8).map(f=>h('span',{class:'chip',title:f.path,onclick:()=>select({t:'f',path:f.path})},badge('util','CFG'),f.path.split('/').slice(-4).join('/'))))));}
   // 배치 → API 연결
   if(DB.projs.length>1){const b=h('div',{class:'box',style:'margin-bottom:14px'},h('h3',{text:'서버(최상위 폴더)별 구성'}));
     for(const p of DB.projs){
@@ -2960,6 +3205,7 @@ function focusDetail(it,path){
       h('button',{onclick:()=>{select({t:'u',u});S.tab='rev';render();}},'역추적'),
       u.cls?h('button',{onclick:()=>select({t:'c',cls:u.cls})},'클래스 보기'):h('button',{onclick:()=>select({t:'f',path:u.file.path})},'파일 구조')));
     sec.appendChild(chainBox(u,it.chain?it.line:0));
+    {const cb=confBox(u);if(cb)sec.appendChild(cb);}
     {const vos=relatedSchemas(u);if(vos.length){const d=h('div',{style:'margin-top:8px'},h('div',{class:'kv',text:'이 함수가 다루는 스키마 (펼치면 항목과 설명 표시)'}));
       vos.forEach(c=>d.appendChild(h('details',Object.assign({class:'vo'},vos.length===1?{open:''}:{}),h('summary',null,badge(c.layer),' '+c.name+(c.sum?'  — '+c.sum:'')),h('div',{class:'scroll'},fieldTable(c)))));sec.appendChild(d);}}
     box.appendChild(sec);
@@ -3027,6 +3273,7 @@ function gsearch(q){
 }
 /* ---------- 이벤트 ---------- */
 $('btnOpen').onclick=$('btnOpen2').onclick=()=>{APPEND=false;$('dir').click();};
+$('envSel').onchange=e=>{ENV_PICK=e.target.value;reanalyze();};
 $('btnAdd').onclick=()=>{APPEND=true;$('dir').click();};
 $('dir').onchange=e=>{if(e.target.files.length){showWelcome();fromInput(e.target.files).catch(err=>progress(0,'오류: '+err.message));}e.target.value='';};
 $('sq').oninput=renderSide;
@@ -3046,7 +3293,7 @@ $('btnSample').onclick=()=>analyze(Object.keys(SAMPLE).map(p=>({path:p,read:asyn
 /* =====================================================================
  *  9. 내장 샘플 프로젝트
  * ===================================================================== */
-const SAMPLE={"rec/추천서버/infer/shell/env.sh":"#!/bin/bash\n# 추천 서버 공통 환경 변수\nexport INFER_HOME=/app/infer\nexport PYTHON_BIN=/opt/conda/envs/infer/bin/python\nexport PYTHONPATH=${INFER_HOME}/src\nexport LOG_DIR=/logs/infer\n","rec/추천서버/infer/shell/run_deploy.sh":"#!/bin/bash\n# NAS 의 새 모델을 서빙 폴더로 배포하고 API 에 리로드 요청\nsource $(dirname \"$0\")/env.sh\nTARGET=$1\n${PYTHON_BIN} ${INFER_HOME}/src/serving/deploy_main.py --target ${TARGET}\nif [ $? -ne 0 ]; then\n    echo \"deploy failed: ${TARGET}\"\n    exit 1\nfi\ncurl -s -X POST http://localhost:8000/admin/reload\n","rec/추천서버/infer/shell/run_rollback.sh":"#!/bin/bash\n# 직전 모델로 되돌린다\nsource $(dirname \"$0\")/env.sh\nTARGET=$1\n${PYTHON_BIN} ${INFER_HOME}/src/serving/rollback_main.py --target ${TARGET}\ncurl -s -X POST http://localhost:8000/admin/reload\n","rec/추천서버/infer/shell/run_rollback_prod.sh":"#!/bin/bash\n# 상품 추천 모델 롤백\nsh $(dirname \"$0\")/run_rollback.sh prod\n","rec/추천서버/infer/shell/run_server.sh":"#!/bin/bash\n# 추천 API 서버 기동\nsource $(dirname \"$0\")/env.sh\ncd ${INFER_HOME}/src\nnohup uvicorn fastapi_configuration.main_original:app --host 0.0.0.0 --port 8000 --workers 4 >> ${LOG_DIR}/api.log 2>&1 &\n","rec/추천서버/infer/shell/trigger_deploy.sh":"#!/bin/bash\n# 배포 트리거: 학습 서버가 ssh 로 호출한다\nSHELL_DIR=$(cd \"$(dirname \"$0\")\" && pwd)\nTARGET=${1:-prod}\nsh ${SHELL_DIR}/run_deploy.sh ${TARGET} >> /logs/infer/deploy.log 2>&1\n","rec/추천서버/infer/src/__init__.py":"","rec/추천서버/infer/src/common.py":"\"\"\"공통 함수\"\"\"\nimport logging\n\n\ndef get_logger(name):\n    \"\"\"모듈별 로거\"\"\"\n    logging.basicConfig(level=logging.INFO)\n    return logging.getLogger(name)\n","rec/추천서버/infer/src/config/__init__.py":"","rec/추천서버/infer/src/config/config.yaml":"# 추천 서버 설정\npath:\n  nas_dir: /nas/rec/deploy\n  model_dir: /data/infer/model\n  backup_dir: /data/infer/model_backup\nserving:\n  default_top_n: 10\n","rec/추천서버/infer/src/config/set_config.py":"\"\"\"설정 로더: config 폴더의 yaml 을 읽는다\"\"\"\nimport os\nimport yaml\n\nCONFIG_DIR = os.path.dirname(os.path.abspath(__file__))\n\n\ndef load_yaml(name):\n    with open(os.path.join(CONFIG_DIR, name), encoding=\"utf-8\") as f:\n        return yaml.safe_load(f)\n\n\nconfig = load_yaml(\"config.yaml\")\n","rec/추천서버/infer/src/fastapi_configuration/main_for_error1024.py":"\"\"\"추천 API 서버 - 장애(1024) 대응용: 추천 실패 시 빈 목록으로 응답\"\"\"\nfrom fastapi import FastAPI\n\nfrom infer.infer_prod import ProdInferencer\nfrom infer.resource_manager import ResourceManager\n\nresources = ResourceManager()\nprod_inferencer = ProdInferencer(resources)\napp = FastAPI(title=\"rec-api-error1024\")\n\n\n@app.on_event(\"startup\")\ndef startup():\n    resources.load()\n\n\n@app.get(\"/recommend/prod/{cust_no}\")\ndef recommend_prod(cust_no: str, top_n: int = 10):\n    \"\"\"고객별 상품 추천 (실패해도 200 + 빈 목록)\"\"\"\n    try:\n        return {\"cust_no\": cust_no, \"items\": prod_inferencer.recommend(cust_no, top_n)}\n    except Exception:\n        return {\"cust_no\": cust_no, \"items\": []}\n","rec/추천서버/infer/src/fastapi_configuration/main_original.py":"\"\"\"추천 API 서버 (FastAPI)\"\"\"\nfrom contextlib import asynccontextmanager\nfrom typing import List\n\nfrom fastapi import FastAPI, HTTPException\nfrom pydantic import BaseModel, Field\n\nfrom config.set_config import config\nfrom infer.infer_prod import ProdInferencer\nfrom infer.resource_manager import ResourceManager\n\nresources = ResourceManager()\nprod_inferencer = ProdInferencer(resources)\n\n\nclass RecItem(BaseModel):\n    prod_cd: str = Field(..., description=\"상품 코드\")\n    score: float = Field(..., description=\"추천 점수\")\n\n\nclass RecResponse(BaseModel):\n    cust_no: str  # 고객 번호\n    items: List[RecItem]  # 추천 상품 목록\n    model_hash: str  # 응답에 사용된 모델의 해시\n\n\n@asynccontextmanager\nasync def lifespan(app: FastAPI):\n    # 기동 시 모델을 메모리에 올린다\n    resources.load()\n    yield\n\n\napp = FastAPI(title=\"rec-api\", lifespan=lifespan)\n\n\n@app.get(\"/health\")\ndef health():\n    \"\"\"헬스 체크\"\"\"\n    return {\"status\": \"ok\", \"model_hash\": resources.model_hash}\n\n\n@app.get(\"/recommend/prod/{cust_no}\", response_model=RecResponse)\ndef recommend_prod(cust_no: str, top_n: int = config[\"serving\"][\"default_top_n\"]):\n    \"\"\"고객별 상품 추천\"\"\"\n    items = prod_inferencer.recommend(cust_no, top_n)\n    if not items:\n        raise HTTPException(status_code=404, detail=\"no recommendation\")\n    return RecResponse(cust_no=cust_no, items=items, model_hash=resources.model_hash)\n\n\n@app.post(\"/admin/reload\")\ndef reload_model():\n    \"\"\"배포 후 호출: 모델을 다시 읽는다\"\"\"\n    resources.load()\n    return {\"model_hash\": resources.model_hash}\n","rec/추천서버/infer/src/infer/infer_prod.py":"\"\"\"상품 추천 추론\"\"\"\n\n\nclass ProdInferencer:\n    \"\"\"메모리에 올라온 모델로 고객별 추천 상품을 계산한다\"\"\"\n\n    def __init__(self, resources):\n        self.resources = resources\n\n    def recommend(self, cust_no, top_n):\n        \"\"\"고객 번호로 추천 상품 top_n 개를 반환\"\"\"\n        scores = self.resources.model.score(cust_no)\n        if scores is None:\n            # 신규 고객: 추천 불가\n            return []\n        return self._to_items(scores, top_n)\n\n    def _to_items(self, scores, top_n):\n        meta = self.resources.item_meta\n        return [{\"prod_cd\": meta[\"PROD_CD\"][i], \"score\": float(s)} for i, s in scores[:top_n]]\n","rec/추천서버/infer/src/infer/resource_manager.py":"\"\"\"추론에 필요한 자원(모델 · 상품 메타) 관리\"\"\"\nimport os\n\nimport joblib\nimport pandas as pd\n\nfrom config.set_config import config\n\n\nclass ResourceManager:\n    \"\"\"모델과 상품 메타를 메모리에 올려 두고, 리로드 요청 시 다시 읽는다\"\"\"\n\n    def __init__(self):\n        self.model = None\n        self.item_meta = None\n        self.model_hash = \"\"\n\n    def load(self):\n        \"\"\"서빙 폴더의 모델 · 메타 · 해시를 읽는다 (기동 시, 리로드 시)\"\"\"\n        model_dir = config[\"path\"][\"model_dir\"]\n        self.model = joblib.load(os.path.join(model_dir, \"prod_model.pkl\"))\n        self.item_meta = pd.read_parquet(os.path.join(model_dir, \"prod_item_meta.parquet\"))\n        with open(os.path.join(model_dir, \"prod_model.hash\")) as f:\n            self.model_hash = f.read().strip()\n","rec/추천서버/infer/src/serving/__init__.py":"","rec/추천서버/infer/src/serving/check_target_file_to_deploy.py":"\"\"\"NAS 에 배포 대상 파일이 모두 도착했는지 확인\"\"\"\nimport os\n\nfrom config.set_config import config\nfrom serving.target_file_to_deploy import get_target_files\n\n\ndef check_target_files(target):\n    \"\"\"하나라도 없으면 배포를 중단한다\"\"\"\n    for name in get_target_files(target):\n        path = os.path.join(config[\"path\"][\"nas_dir\"], name)\n        if not os.path.exists(path):\n            raise FileNotFoundError(path)\n    return True\n","rec/추천서버/infer/src/serving/copy_file.py":"\"\"\"NAS → 서빙 폴더 복사 (기존 파일은 백업)\"\"\"\nimport os\nimport shutil\n\nfrom config.set_config import config\n\n\ndef backup_current():\n    \"\"\"현재 서빙 중인 모델을 백업 폴더로 옮겨 둔다 (롤백용)\"\"\"\n    shutil.copy(os.path.join(config[\"path\"][\"model_dir\"], \"prod_model.pkl\"),\n                os.path.join(config[\"path\"][\"backup_dir\"], \"prod_model.pkl\"))\n    shutil.copy(os.path.join(config[\"path\"][\"model_dir\"], \"prod_item_meta.parquet\"),\n                os.path.join(config[\"path\"][\"backup_dir\"], \"prod_item_meta.parquet\"))\n\n\ndef copy_from_nas():\n    \"\"\"NAS 의 새 모델을 서빙 폴더로 복사한다\"\"\"\n    shutil.copy(os.path.join(config[\"path\"][\"nas_dir\"], \"prod_model.pkl\"),\n                os.path.join(config[\"path\"][\"model_dir\"], \"prod_model.pkl\"))\n    shutil.copy(os.path.join(config[\"path\"][\"nas_dir\"], \"prod_item_meta.parquet\"),\n                os.path.join(config[\"path\"][\"model_dir\"], \"prod_item_meta.parquet\"))\n\n\ndef restore_backup():\n    \"\"\"백업해 둔 직전 모델을 서빙 폴더로 되돌린다\"\"\"\n    shutil.copy(os.path.join(config[\"path\"][\"backup_dir\"], \"prod_model.pkl\"),\n                os.path.join(config[\"path\"][\"model_dir\"], \"prod_model.pkl\"))\n    shutil.copy(os.path.join(config[\"path\"][\"backup_dir\"], \"prod_item_meta.parquet\"),\n                os.path.join(config[\"path\"][\"model_dir\"], \"prod_item_meta.parquet\"))\n","rec/추천서버/infer/src/serving/create_hash_file.py":"\"\"\"배포한 모델의 해시 파일 생성 (API 가 변경 여부를 확인하는 데 쓴다)\"\"\"\nimport hashlib\nimport os\n\nfrom config.set_config import config\n\n\ndef create_hash_file():\n    \"\"\"모델 파일의 md5 를 model.hash 에 기록한다\"\"\"\n    with open(os.path.join(config[\"path\"][\"model_dir\"], \"prod_model.pkl\"), \"rb\") as f:\n        digest = hashlib.md5(f.read()).hexdigest()\n    with open(os.path.join(config[\"path\"][\"model_dir\"], \"prod_model.hash\"), \"w\") as f:\n        f.write(digest)\n    return digest\n","rec/추천서버/infer/src/serving/deploy_main.py":"\"\"\"모델 배포: 대상 확인 → 백업 → 복사 → 해시 생성 → 샘플 검증\"\"\"\nimport argparse\nimport sys\n\nfrom common import get_logger\nfrom serving.check_target_file_to_deploy import check_target_files\nfrom serving.copy_file import backup_current, copy_from_nas, restore_backup\nfrom serving.create_hash_file import create_hash_file\nfrom serving.verify_sample_result import verify_sample_result\n\nlogger = get_logger(\"deploy\")\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--target\", default=\"prod\")\n    args = parser.parse_args()\n\n    check_target_files(args.target)\n    backup_current()\n    copy_from_nas()\n    create_hash_file()\n\n    if not verify_sample_result():\n        # 검증 실패 시 직전 모델로 되돌린다\n        logger.error(\"sample verification failed, rollback\")\n        restore_backup()\n        create_hash_file()\n        sys.exit(1)\n    logger.info(\"deploy done: %s\", args.target)\n\n\nif __name__ == \"__main__\":\n    main()\n","rec/추천서버/infer/src/serving/rollback_main.py":"\"\"\"모델 롤백: 백업해 둔 직전 모델로 되돌린다\"\"\"\nimport argparse\n\nfrom serving.copy_file import restore_backup\nfrom serving.create_hash_file import create_hash_file\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--target\", default=\"prod\")\n    parser.parse_args()\n    restore_backup()\n    create_hash_file()\n\n\nif __name__ == \"__main__\":\n    main()\n","rec/추천서버/infer/src/serving/target_file_to_deploy.py":"\"\"\"배포 대상 파일 목록\"\"\"\n\nTARGET_FILES = {\n    \"prod\": [\"prod_model.pkl\", \"prod_item_meta.parquet\"],\n}\n\n\ndef get_target_files(target):\n    \"\"\"배포 대상(prod 등)에 필요한 파일 이름 목록\"\"\"\n    return TARGET_FILES[target]\n","rec/추천서버/infer/src/serving/verify_sample_result.py":"\"\"\"배포 직후 샘플 고객으로 추천 결과를 검증\"\"\"\nfrom infer.infer_prod import ProdInferencer\nfrom infer.resource_manager import ResourceManager\n\nSAMPLE_CUSTOMERS = [\"C0001\", \"C0002\"]\n\n\ndef verify_sample_result():\n    \"\"\"샘플 고객 모두 추천 결과가 나와야 통과\"\"\"\n    resources = ResourceManager()\n    resources.load()\n    inferencer = ProdInferencer(resources)\n    for cust_no in SAMPLE_CUSTOMERS:\n        if not inferencer.recommend(cust_no, 5):\n            return False\n    return True\n","rec/학습서버/train/shell/crontab.txt":"# 학습 서버 배치 스케줄\n0 1 * * * /app/train/shell/trigger_daily_data_create.sh >> /logs/train/cron.log 2>&1\n0 4 * * 0 /app/train/shell/trigger_train.sh >> /logs/train/cron.log 2>&1\n30 5 * * * /app/train/shell/run_delete_old_data.sh 90\n","rec/학습서버/train/shell/env.sh":"#!/bin/bash\n# 학습 서버 공통 환경 변수\nexport TRAIN_HOME=/app/train\nexport PYTHON_BIN=/opt/conda/envs/train/bin/python\nexport PYTHONPATH=${TRAIN_HOME}/src\nexport LOG_DIR=/logs/train\nexport MODEL_DIR=/data/train/model\nexport NAS_DIR=/nas/rec/deploy\nexport INFER_HOST=rec-infer01\n","rec/학습서버/train/shell/run_delete_old_data.sh":"#!/bin/bash\n# 보관 기간이 지난 데이터 삭제\nsource $(dirname \"$0\")/env.sh\nKEEP_DAYS=${1:-90}\n${PYTHON_BIN} ${TRAIN_HOME}/src/data/data_erasure.py --keep-days ${KEEP_DAYS}\n","rec/학습서버/train/shell/run_go_to_nas.sh":"#!/bin/bash\n# 학습 산출물을 NAS 로 복사 (추천 서버가 여기서 가져간다)\nsource $(dirname \"$0\")/env.sh\ncp ${MODEL_DIR}/prod_model.pkl ${NAS_DIR}/prod_model.pkl\ncp ${MODEL_DIR}/prod_item_meta.parquet ${NAS_DIR}/prod_item_meta.parquet\n","rec/학습서버/train/shell/run_l0_data_load.sh":"#!/bin/bash\n# L0: 원천 테이블을 그대로 내려받는다\nsource $(dirname \"$0\")/env.sh\nBASE_DT=$1\n${PYTHON_BIN} ${TRAIN_HOME}/src/data/l0/load_source.py --base-dt ${BASE_DT} >> ${LOG_DIR}/l0_${BASE_DT}.log 2>&1\n","rec/학습서버/train/shell/run_l1_data_preprocess.sh":"#!/bin/bash\n# L1: 정제 · 결측 처리\nsource $(dirname \"$0\")/env.sh\nBASE_DT=$1\n${PYTHON_BIN} ${TRAIN_HOME}/src/data/l1/preprocess.py --base-dt ${BASE_DT} >> ${LOG_DIR}/l1_${BASE_DT}.log 2>&1\n","rec/학습서버/train/shell/run_l2_train_mart.sh":"#!/bin/bash\n# L2: 학습용 마트 생성\nsource $(dirname \"$0\")/env.sh\nBASE_DT=$1\n${PYTHON_BIN} ${TRAIN_HOME}/src/data/l2/build_train_mart.py --base-dt ${BASE_DT} >> ${LOG_DIR}/l2_${BASE_DT}.log 2>&1\n","rec/학습서버/train/shell/run_train_prod.sh":"#!/bin/bash\n# 상품 추천 모델 학습\nsource $(dirname \"$0\")/env.sh\n${PYTHON_BIN} ${TRAIN_HOME}/src/train/train_prod.py --model-dir ${MODEL_DIR} >> ${LOG_DIR}/train_prod.log 2>&1\n","rec/학습서버/train/shell/trigger_daily_data_create.sh":"#!/bin/bash\n# 일별 데이터 생성: L0 적재 → L1 전처리 → L2 학습 마트\nSHELL_DIR=$(cd \"$(dirname \"$0\")\" && pwd)\nsource ${SHELL_DIR}/env.sh\nBASE_DT=${1:-$(date -d \"1 day ago\" +%Y%m%d)}\n\nsh ${SHELL_DIR}/run_l0_data_load.sh ${BASE_DT} || exit 1\nsh ${SHELL_DIR}/run_l1_data_preprocess.sh ${BASE_DT} || exit 1\nsh ${SHELL_DIR}/run_l2_train_mart.sh ${BASE_DT} || exit 1\n","rec/학습서버/train/shell/trigger_train.sh":"#!/bin/bash\n# 주간 학습: 모델 학습 → NAS 전달 → 추천 서버 배포 요청\nSHELL_DIR=$(cd \"$(dirname \"$0\")\" && pwd)\nsource ${SHELL_DIR}/env.sh\n\nsh ${SHELL_DIR}/run_train_prod.sh || exit 1\nsh ${SHELL_DIR}/run_go_to_nas.sh || exit 1\n# 추천 서버에서 배포 실행\nssh ${INFER_HOST} \"sh /app/infer/shell/trigger_deploy.sh prod\"\n","rec/학습서버/train/src/config/config.yaml":"# 학습 서버 설정\npath:\n  l0_dir: /data/train/l0\n  l1_dir: /data/train/l1\n  l2_dir: /data/train/l2\n  model_dir: /data/train/model\ndb:\n  dsn: recdb-prod\ntrain:\n  factors: 64\n  iterations: 20\n","rec/학습서버/train/src/config/set_config.py":"\"\"\"설정 로더: config 폴더의 yaml 을 읽는다\"\"\"\nimport os\nimport yaml\n\nCONFIG_DIR = os.path.dirname(os.path.abspath(__file__))\n\n\ndef load_yaml(name):\n    \"\"\"config 폴더의 yaml 파일을 dict 로 읽는다\"\"\"\n    with open(os.path.join(CONFIG_DIR, name), encoding=\"utf-8\") as f:\n        return yaml.safe_load(f)\n\n\nconfig = load_yaml(\"config.yaml\")\nsource_tables = load_yaml(\"source_tables.yaml\")\n","rec/학습서버/train/src/config/source_tables.yaml":"# L0 에서 내려받는 원천 테이블\norder_table: TB_ORDER_HIST\nproduct_table: TB_PRODUCT\ncustomer_table: TB_CUSTOMER\n","rec/학습서버/train/src/data/data_erasure.py":"\"\"\"보관 기간이 지난 L0 / L1 파일 삭제\"\"\"\nimport argparse\nimport os\nimport shutil\n\nfrom config.set_config import config\n\n\ndef erase_old(base_dir, keep_days):\n    \"\"\"기준일 폴더(yyyymmdd) 중 오래된 것을 지운다\"\"\"\n    for name in sorted(os.listdir(base_dir))[:-keep_days]:\n        shutil.rmtree(os.path.join(base_dir, name))\n\n\nif __name__ == \"__main__\":\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--keep-days\", type=int, default=90)\n    args = parser.parse_args()\n    erase_old(config[\"path\"][\"l0_dir\"], args.keep_days)\n    erase_old(config[\"path\"][\"l1_dir\"], args.keep_days)\n","rec/학습서버/train/src/data/data_proc_log.py":"\"\"\"배치 처리 이력 기록\"\"\"\n\nSQL_INSERT_LOG = \"\"\"\nINSERT INTO TB_BATCH_PROC_LOG (JOB_NAME, BASE_DT, ROW_CNT, REG_DTM)\nVALUES (:job_name, :base_dt, :row_cnt, SYSDATE)\n\"\"\"\n\n\ndef write_proc_log(db, job_name, base_dt, row_cnt):\n    \"\"\"단계별 처리 건수를 이력 테이블에 남긴다\"\"\"\n    db.execute(SQL_INSERT_LOG, {\"job_name\": job_name, \"base_dt\": base_dt, \"row_cnt\": row_cnt})\n","rec/학습서버/train/src/data/l0/load_source.py":"\"\"\"L0: 원천 테이블 적재 (Oracle → parquet)\"\"\"\nimport argparse\nimport os\n\nfrom config.set_config import config, source_tables\nfrom data.data_proc_log import write_proc_log\nfrom utils.db import OracleClient\nfrom utils.io import save_parquet\n\nSQL_ORDER = \"\"\"\nSELECT CUST_NO, PROD_CD, ORDER_DT, ORDER_AMT\n  FROM TB_ORDER_HIST\n WHERE ORDER_DT = :base_dt\n\"\"\"\n\nSQL_PRODUCT = \"\"\"\nSELECT PROD_CD, PROD_NM, CATE_CD, SALE_YN\n  FROM TB_PRODUCT\n\"\"\"\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--base-dt\", required=True)\n    args = parser.parse_args()\n\n    db = OracleClient()\n    out_dir = os.path.join(config[\"path\"][\"l0_dir\"], args.base_dt)\n\n    orders = db.query(SQL_ORDER, {\"base_dt\": args.base_dt})\n    save_parquet(orders, os.path.join(out_dir, \"order_hist.parquet\"))\n\n    products = db.query(SQL_PRODUCT)\n    save_parquet(products, os.path.join(out_dir, \"product.parquet\"))\n\n    write_proc_log(db, \"l0_load\", args.base_dt, len(orders))\n    db.close()\n\n\nif __name__ == \"__main__\":\n    main()\n","rec/학습서버/train/src/data/l1/preprocess.py":"\"\"\"L1: 정제 (판매 중지 상품 제외, 결측 제거)\"\"\"\nimport argparse\nimport os\n\nfrom config.set_config import config\nfrom utils.io import load_parquet, save_parquet\n\n\ndef clean_orders(orders, products):\n    \"\"\"판매 중인 상품의 주문만 남긴다\"\"\"\n    on_sale = products[products[\"SALE_YN\"] == \"Y\"][\"PROD_CD\"]\n    orders = orders.dropna(subset=[\"CUST_NO\", \"PROD_CD\"])\n    return orders[orders[\"PROD_CD\"].isin(on_sale)]\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--base-dt\", required=True)\n    args = parser.parse_args()\n\n    l0_dir = os.path.join(config[\"path\"][\"l0_dir\"], args.base_dt)\n    l1_dir = os.path.join(config[\"path\"][\"l1_dir\"], args.base_dt)\n\n    orders = load_parquet(os.path.join(l0_dir, \"order_hist.parquet\"))\n    products = load_parquet(os.path.join(l0_dir, \"product.parquet\"))\n    if orders.empty:\n        raise ValueError(\"L0 주문 데이터가 비어 있습니다\")\n\n    save_parquet(clean_orders(orders, products), os.path.join(l1_dir, \"order_clean.parquet\"))\n\n\nif __name__ == \"__main__\":\n    main()\n","rec/학습서버/train/src/data/l2/build_train_mart.py":"\"\"\"L2: 학습 마트 (고객 x 상품 구매 점수)\"\"\"\nimport argparse\nimport os\n\nfrom config.set_config import config\nfrom utils.io import load_parquet, save_parquet\n\n\ndef build_mart(orders):\n    \"\"\"고객-상품별 구매 횟수와 금액을 점수로 합친다\"\"\"\n    grp = orders.groupby([\"CUST_NO\", \"PROD_CD\"]).agg(cnt=(\"ORDER_DT\", \"count\"), amt=(\"ORDER_AMT\", \"sum\"))\n    grp[\"score\"] = grp[\"cnt\"] * 1.0 + grp[\"amt\"] / 100000\n    return grp.reset_index()\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--base-dt\", required=True)\n    args = parser.parse_args()\n\n    orders = load_parquet(os.path.join(config[\"path\"][\"l1_dir\"], args.base_dt, \"order_clean.parquet\"))\n    mart = build_mart(orders)\n    # 학습은 항상 최신 마트 하나만 본다\n    save_parquet(mart, os.path.join(config[\"path\"][\"l2_dir\"], \"train_mart.parquet\"))\n\n\nif __name__ == \"__main__\":\n    main()\n","rec/학습서버/train/src/train/model.py":"\"\"\"상품 추천 모델 (ALS 협업 필터링)\"\"\"\n\n\nclass ProdRecModel:\n    \"\"\"고객-상품 점수 행렬을 분해해 추천 점수를 만든다\"\"\"\n\n    def __init__(self, factors=64, iterations=20):\n        self.factors = factors\n        self.iterations = iterations\n        self.item_ids = []\n\n    def fit(self, mart):\n        \"\"\"학습 마트로 모델을 학습한다\"\"\"\n        self.item_ids = sorted(mart[\"PROD_CD\"].unique())\n        for _ in range(self.iterations):\n            self._step(mart)\n        return self\n\n    def _step(self, mart):\n        pass\n\n    def item_meta(self):\n        \"\"\"추천 서버가 쓰는 상품 메타(상품 코드 ↔ 인덱스)\"\"\"\n        import pandas as pd\n        return pd.DataFrame({\"PROD_CD\": self.item_ids, \"IDX\": range(len(self.item_ids))})\n","rec/학습서버/train/src/train/train_prod.py":"\"\"\"상품 추천 모델 학습\"\"\"\nimport argparse\nimport os\n\nfrom config.set_config import config\nfrom train.model import ProdRecModel\nfrom utils.io import load_parquet, save_model, save_parquet\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--model-dir\", default=config[\"path\"][\"model_dir\"])\n    args = parser.parse_args()\n\n    mart = load_parquet(os.path.join(config[\"path\"][\"l2_dir\"], \"train_mart.parquet\"))\n\n    model = ProdRecModel(factors=config[\"train\"][\"factors\"], iterations=config[\"train\"][\"iterations\"])\n    model.fit(mart)\n\n    save_model(model, os.path.join(args.model_dir, \"prod_model.pkl\"))\n    save_parquet(model.item_meta(), os.path.join(args.model_dir, \"prod_item_meta.parquet\"))\n\n\nif __name__ == \"__main__\":\n    main()\n","rec/학습서버/train/src/utils/__init__.py":"","rec/학습서버/train/src/utils/db.py":"\"\"\"Oracle 접속 공통\"\"\"\nimport oracledb\nimport pandas as pd\n\nfrom config.set_config import config\n\n\nclass OracleClient:\n    \"\"\"조회 · 실행을 감싼 얇은 래퍼\"\"\"\n\n    def __init__(self):\n        self.conn = oracledb.connect(dsn=config[\"db\"][\"dsn\"])\n\n    def query(self, sql, params=None):\n        \"\"\"SELECT 결과를 DataFrame 으로 반환\"\"\"\n        return pd.read_sql(sql, self.conn, params=params)\n\n    def execute(self, sql, params=None):\n        \"\"\"INSERT / UPDATE / DELETE 실행\"\"\"\n        cur = self.conn.cursor()\n        cur.execute(sql, params or {})\n        self.conn.commit()\n\n    def close(self):\n        self.conn.close()\n","rec/학습서버/train/src/utils/io.py":"\"\"\"파일 입출력 공통\"\"\"\nimport joblib\nimport pandas as pd\n\n\ndef save_parquet(df, path):\n    df.to_parquet(path, index=False)\n\n\ndef load_parquet(path):\n    return pd.read_parquet(path)\n\n\ndef save_model(model, path):\n    \"\"\"학습된 모델을 pickle 로 저장\"\"\"\n    joblib.dump(model, path)\n"};
+const SAMPLE={"rec/추천서버/infer/shell/run_deploy.sh":"set -euo pipefail\n\n# NAS 의 새 모델을 서빙 폴더로 배포하고 API 에 리로드 요청\ntarget=$1\n\ncd /pgm/python/shell || exit 1\n\npython /pgm/python/src/serving/deploy_main.py --target $target\n\nif [ $? -ne 0 ]; then\n    echo \"!!! Deploy Fail !!!\"\n    exit 1\nfi\n\ncurl -s -X POST http://localhost:8000/admin/reload\n","rec/추천서버/infer/shell/run_rollback.sh":"set -euo pipefail\n\n# 직전 모델로 되돌린다\ntarget=$1\n\ncd /pgm/python/shell || exit 1\n\npython /pgm/python/src/serving/rollback_main.py --target $target\ncurl -s -X POST http://localhost:8000/admin/reload\n","rec/추천서버/infer/shell/run_rollback_prod.sh":"#!/bin/bash\n# 상품 추천 모델 롤백\nsh /pgm/python/shell/run_rollback.sh prod\n","rec/추천서버/infer/shell/run_server.sh":"#!/bin/bash\n# 추천 API 서버 기동\ncd /pgm/python/src || exit 1\nnohup uvicorn fastapi_configuration.main_original:app --host 0.0.0.0 --port 8000 --workers 4 >> /log/python/api.log 2>&1 &\n","rec/추천서버/infer/shell/trigger_deploy.sh":"#!/bin/bash\n# 배포 트리거: 학습 서버가 ssh 로 호출한다\ntarget=prod\nif [ $# -ge 1 ]; then\n    target=$1\nfi\n\nsh /pgm/python/shell/run_deploy.sh $target >> /log/python/deploy.log 2>&1\n","rec/추천서버/infer/src/__init__.py":"","rec/추천서버/infer/src/common.py":"\"\"\"공통 함수\"\"\"\nimport logging\n\n\ndef get_logger(name):\n    \"\"\"모듈별 로거\"\"\"\n    logging.basicConfig(level=logging.INFO)\n    return logging.getLogger(name)\n","rec/추천서버/infer/src/config/__init__.py":"","rec/추천서버/infer/src/config/config.yaml":"# 추천 서버 설정 (환경별)\ndev:\n  nas_deploy_dir: /nas_dev/rec/deploy\n  model_dir: /data_dev/infer/model\n  backup_dir: /data_dev/infer/model_backup\n  default_top_n: 5\nprd:\n  nas_deploy_dir: /nas/rec/deploy\n  model_dir: /data/infer/model\n  backup_dir: /data/infer/model_backup\n  default_top_n: 10\n","rec/추천서버/infer/src/config/set_config.py":"import os\nimport yaml\nimport socket\n\n\nclass _AppConfig:\n    def __init__(self):\n        # dev OR prd\n        hostname = socket.gethostname()\n        ip = socket.gethostbyname(hostname)\n        env = \"dev\" if ip in ['192.0.2.21'] else \"prd\"\n\n        config_file = os.path.join(os.path.dirname(__file__), \"config.yaml\")\n        with open(config_file, \"r\") as f:\n            config_data = yaml.safe_load(f)\n\n        setattr(self, \"ENV\", env)\n        env_config = config_data[env]\n\n        for key, value in env_config.items():\n            setattr(self, key.upper(), value)\n\n\nCONFIG = _AppConfig()\n","rec/추천서버/infer/src/fastapi_configuration/main_for_error1024.py":"\"\"\"추천 API 서버 - 장애(1024) 대응용: 추천 실패 시 빈 목록으로 응답\"\"\"\nfrom fastapi import FastAPI\n\nfrom infer.infer_prod import ProdInferencer\nfrom infer.resource_manager import ResourceManager\n\nresources = ResourceManager()\nprod_inferencer = ProdInferencer(resources)\napp = FastAPI(title=\"rec-api-error1024\")\n\n\n@app.on_event(\"startup\")\ndef startup():\n    resources.load()\n\n\n@app.get(\"/recommend/prod/{cust_no}\")\ndef recommend_prod(cust_no: str, top_n: int = 10):\n    \"\"\"고객별 상품 추천 (실패해도 200 + 빈 목록)\"\"\"\n    try:\n        return {\"cust_no\": cust_no, \"items\": prod_inferencer.recommend(cust_no, top_n)}\n    except Exception:\n        return {\"cust_no\": cust_no, \"items\": []}\n","rec/추천서버/infer/src/fastapi_configuration/main_original.py":"\"\"\"추천 API 서버 (FastAPI)\"\"\"\nfrom contextlib import asynccontextmanager\nfrom typing import List\n\nfrom fastapi import FastAPI, HTTPException\nfrom pydantic import BaseModel, Field\n\nfrom config.set_config import CONFIG\nfrom infer.infer_prod import ProdInferencer\nfrom infer.resource_manager import ResourceManager\n\nresources = ResourceManager()\nprod_inferencer = ProdInferencer(resources)\n\n\nclass RecItem(BaseModel):\n    prod_cd: str = Field(..., description=\"상품 코드\")\n    score: float = Field(..., description=\"추천 점수\")\n\n\nclass RecResponse(BaseModel):\n    cust_no: str  # 고객 번호\n    items: List[RecItem]  # 추천 상품 목록\n    model_hash: str  # 응답에 사용된 모델의 해시\n\n\n@asynccontextmanager\nasync def lifespan(app: FastAPI):\n    # 기동 시 모델을 메모리에 올린다\n    resources.load()\n    yield\n\n\napp = FastAPI(title=\"rec-api\", lifespan=lifespan)\n\n\n@app.get(\"/health\")\ndef health():\n    \"\"\"헬스 체크\"\"\"\n    return {\"status\": \"ok\", \"model_hash\": resources.model_hash}\n\n\n@app.get(\"/recommend/prod/{cust_no}\", response_model=RecResponse)\ndef recommend_prod(cust_no: str, top_n: int = CONFIG.DEFAULT_TOP_N):\n    \"\"\"고객별 상품 추천\"\"\"\n    items = prod_inferencer.recommend(cust_no, top_n)\n    if not items:\n        raise HTTPException(status_code=404, detail=\"no recommendation\")\n    return RecResponse(cust_no=cust_no, items=items, model_hash=resources.model_hash)\n\n\n@app.post(\"/admin/reload\")\ndef reload_model():\n    \"\"\"배포 후 호출: 모델을 다시 읽는다\"\"\"\n    resources.load()\n    return {\"model_hash\": resources.model_hash}\n","rec/추천서버/infer/src/infer/infer_prod.py":"\"\"\"상품 추천 추론\"\"\"\n\n\nclass ProdInferencer:\n    \"\"\"메모리에 올라온 모델로 고객별 추천 상품을 계산한다\"\"\"\n\n    def __init__(self, resources):\n        self.resources = resources\n\n    def recommend(self, cust_no, top_n):\n        \"\"\"고객 번호로 추천 상품 top_n 개를 반환\"\"\"\n        scores = self.resources.model.score(cust_no)\n        if scores is None:\n            # 신규 고객: 추천 불가\n            return []\n        return self._to_items(scores, top_n)\n\n    def _to_items(self, scores, top_n):\n        meta = self.resources.item_meta\n        return [{\"prod_cd\": meta[\"PROD_CD\"][i], \"score\": float(s)} for i, s in scores[:top_n]]\n","rec/추천서버/infer/src/infer/resource_manager.py":"\"\"\"추론에 필요한 자원(모델 · 상품 메타) 관리\"\"\"\nimport os\n\nimport joblib\nimport pandas as pd\n\nfrom config.set_config import CONFIG\n\n\nclass ResourceManager:\n    \"\"\"모델과 상품 메타를 메모리에 올려 두고, 리로드 요청 시 다시 읽는다\"\"\"\n\n    def __init__(self):\n        self.model = None\n        self.item_meta = None\n        self.model_hash = \"\"\n\n    def load(self):\n        \"\"\"서빙 폴더의 모델 · 메타 · 해시를 읽는다 (기동 시, 리로드 시)\"\"\"\n        model_dir = CONFIG.MODEL_DIR\n        self.model = joblib.load(os.path.join(model_dir, \"prod_model.pkl\"))\n        self.item_meta = pd.read_parquet(os.path.join(model_dir, \"prod_item_meta.parquet\"))\n        with open(os.path.join(model_dir, \"prod_model.hash\")) as f:\n            self.model_hash = f.read().strip()\n","rec/추천서버/infer/src/serving/__init__.py":"","rec/추천서버/infer/src/serving/check_target_file_to_deploy.py":"\"\"\"NAS 에 배포 대상 파일이 모두 도착했는지 확인\"\"\"\nimport os\n\nfrom config.set_config import CONFIG\nfrom serving.target_file_to_deploy import get_target_files\n\n\ndef check_target_files(target):\n    \"\"\"하나라도 없으면 배포를 중단한다\"\"\"\n    for name in get_target_files(target):\n        path = os.path.join(CONFIG.NAS_DEPLOY_DIR, name)\n        if not os.path.exists(path):\n            raise FileNotFoundError(path)\n    return True\n","rec/추천서버/infer/src/serving/copy_file.py":"\"\"\"NAS → 서빙 폴더 복사 (기존 파일은 백업)\"\"\"\nimport os\nimport shutil\n\nfrom config.set_config import CONFIG\n\n\ndef backup_current():\n    \"\"\"현재 서빙 중인 모델을 백업 폴더로 옮겨 둔다 (롤백용)\"\"\"\n    shutil.copy(os.path.join(CONFIG.MODEL_DIR, \"prod_model.pkl\"),\n                os.path.join(CONFIG.BACKUP_DIR, \"prod_model.pkl\"))\n    shutil.copy(os.path.join(CONFIG.MODEL_DIR, \"prod_item_meta.parquet\"),\n                os.path.join(CONFIG.BACKUP_DIR, \"prod_item_meta.parquet\"))\n\n\ndef copy_from_nas():\n    \"\"\"NAS 의 새 모델을 서빙 폴더로 복사한다\"\"\"\n    shutil.copy(os.path.join(CONFIG.NAS_DEPLOY_DIR, \"prod_model.pkl\"),\n                os.path.join(CONFIG.MODEL_DIR, \"prod_model.pkl\"))\n    shutil.copy(os.path.join(CONFIG.NAS_DEPLOY_DIR, \"prod_item_meta.parquet\"),\n                os.path.join(CONFIG.MODEL_DIR, \"prod_item_meta.parquet\"))\n\n\ndef restore_backup():\n    \"\"\"백업해 둔 직전 모델을 서빙 폴더로 되돌린다\"\"\"\n    shutil.copy(os.path.join(CONFIG.BACKUP_DIR, \"prod_model.pkl\"),\n                os.path.join(CONFIG.MODEL_DIR, \"prod_model.pkl\"))\n    shutil.copy(os.path.join(CONFIG.BACKUP_DIR, \"prod_item_meta.parquet\"),\n                os.path.join(CONFIG.MODEL_DIR, \"prod_item_meta.parquet\"))\n","rec/추천서버/infer/src/serving/create_hash_file.py":"\"\"\"배포한 모델의 해시 파일 생성 (API 가 변경 여부를 확인하는 데 쓴다)\"\"\"\nimport hashlib\nimport os\n\nfrom config.set_config import CONFIG\n\n\ndef create_hash_file():\n    \"\"\"모델 파일의 md5 를 model.hash 에 기록한다\"\"\"\n    with open(os.path.join(CONFIG.MODEL_DIR, \"prod_model.pkl\"), \"rb\") as f:\n        digest = hashlib.md5(f.read()).hexdigest()\n    with open(os.path.join(CONFIG.MODEL_DIR, \"prod_model.hash\"), \"w\") as f:\n        f.write(digest)\n    return digest\n","rec/추천서버/infer/src/serving/deploy_main.py":"\"\"\"모델 배포: 대상 확인 → 백업 → 복사 → 해시 생성 → 샘플 검증\"\"\"\nimport argparse\nimport sys\n\nfrom common import get_logger\nfrom serving.check_target_file_to_deploy import check_target_files\nfrom serving.copy_file import backup_current, copy_from_nas, restore_backup\nfrom serving.create_hash_file import create_hash_file\nfrom serving.verify_sample_result import verify_sample_result\n\nlogger = get_logger(\"deploy\")\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--target\", default=\"prod\")\n    args = parser.parse_args()\n\n    check_target_files(args.target)\n    backup_current()\n    copy_from_nas()\n    create_hash_file()\n\n    if not verify_sample_result():\n        # 검증 실패 시 직전 모델로 되돌린다\n        logger.error(\"sample verification failed, rollback\")\n        restore_backup()\n        create_hash_file()\n        sys.exit(1)\n    logger.info(\"deploy done: %s\", args.target)\n\n\nif __name__ == \"__main__\":\n    main()\n","rec/추천서버/infer/src/serving/rollback_main.py":"\"\"\"모델 롤백: 백업해 둔 직전 모델로 되돌린다\"\"\"\nimport argparse\n\nfrom serving.copy_file import restore_backup\nfrom serving.create_hash_file import create_hash_file\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--target\", default=\"prod\")\n    parser.parse_args()\n    restore_backup()\n    create_hash_file()\n\n\nif __name__ == \"__main__\":\n    main()\n","rec/추천서버/infer/src/serving/target_file_to_deploy.py":"\"\"\"배포 대상 파일 목록\"\"\"\n\nTARGET_FILES = {\n    \"prod\": [\"prod_model.pkl\", \"prod_item_meta.parquet\"],\n}\n\n\ndef get_target_files(target):\n    \"\"\"배포 대상(prod 등)에 필요한 파일 이름 목록\"\"\"\n    return TARGET_FILES[target]\n","rec/추천서버/infer/src/serving/verify_sample_result.py":"\"\"\"배포 직후 샘플 고객으로 추천 결과를 검증\"\"\"\nfrom infer.infer_prod import ProdInferencer\nfrom infer.resource_manager import ResourceManager\n\nSAMPLE_CUSTOMERS = [\"C0001\", \"C0002\"]\n\n\ndef verify_sample_result():\n    \"\"\"샘플 고객 모두 추천 결과가 나와야 통과\"\"\"\n    resources = ResourceManager()\n    resources.load()\n    inferencer = ProdInferencer(resources)\n    for cust_no in SAMPLE_CUSTOMERS:\n        if not inferencer.recommend(cust_no, 5):\n            return False\n    return True\n","rec/학습서버/train/shell/crontab.txt":"# 학습 서버 배치 스케줄\n0 1 * * * /pgm/python/shell/trigger_daily_data_create.sh\n0 4 * * 0 /pgm/python/shell/trigger_train.sh\n30 5 * * * /pgm/python/shell/run_delete_old_data.sh\n","rec/학습서버/train/shell/run_daily_data_create.sh":"set -euo pipefail\n\n# 일별 데이터 생성: L0 적재 → L1 가공\nrun_time=$(date +'%Y-%m-%dT%H:%M:%S')\nif [ $# -ge 1 ]; then\n    run_time=$1\nfi\nfilename=$(basename \"$0\")\nfilename_no_ext=\"${filename%.*}\"\n\ncd /pgm/python/shell || exit 1\n\npython /pgm/python/src/data/l0/daily_data_load.py $run_time $filename_no_ext\n\nif [ $? -ne 0 ]; then\n    echo \"!!! Daily L0 Data Load Fail !!!\"\n    exit 1\nfi\n\npython /pgm/python/src/data/l1/daily_data_creator.py $run_time $filename_no_ext\n\nif [ $? -ne 0 ]; then\n    echo \"!!! Daily L1 Data Create Fail !!!\"\n    exit 1\nfi\n\nexit 0\n","rec/학습서버/train/shell/run_delete_old_data.sh":"set -euo pipefail\n\n# 보관 기간이 지난 데이터 삭제\ncd /pgm/python/shell || exit 1\n\npython /pgm/python/src/data/data_erasure.py 90\n","rec/학습서버/train/shell/run_go_to_nas.sh":"set -euo pipefail\n\n# 학습 산출물을 NAS 로 복사 (추천 서버가 여기서 가져간다)\ncp /data/train/model/prod_model.pkl /nas/rec/deploy/prod_model.pkl\ncp /data/train/model/prod_item_meta.parquet /nas/rec/deploy/prod_item_meta.parquet\n","rec/학습서버/train/shell/run_l2_train_mart.sh":"set -euo pipefail\n\n# L2: 학습 마트 생성\nrun_time=$(date +'%Y-%m-%dT%H:%M:%S')\nif [ $# -ge 1 ]; then\n    run_time=$1\nfi\nfilename=$(basename \"$0\")\nfilename_no_ext=\"${filename%.*}\"\n\ncd /pgm/python/shell || exit 1\n\npython /pgm/python/src/data/l2/train_mart_creator.py $run_time $filename_no_ext\n","rec/학습서버/train/shell/run_train_prod.sh":"set -euo pipefail\n\n# 상품 추천 모델 학습\nrun_time=$(date +'%Y-%m-%dT%H:%M:%S')\nif [ $# -ge 1 ]; then\n    run_time=$1\nfi\nfilename=$(basename \"$0\")\nfilename_no_ext=\"${filename%.*}\"\n\ncd /pgm/python/shell || exit 1\n\npython /pgm/python/src/train/train_prod.py $run_time $filename_no_ext\n","rec/학습서버/train/shell/trigger_daily_data_create.sh":"#!/bin/bash\n# 일별 데이터 생성 트리거: 실행 시각을 정해 본 배치를 백그라운드로 띄운다\nrun_time=$(date +'%Y-%m-%dT%H:%M:%S')\n\nnohup sh /pgm/python/shell/run_daily_data_create.sh $run_time >> /log/python/daily_data_create.log 2>&1 &\n","rec/학습서버/train/shell/trigger_train.sh":"#!/bin/bash\n# 주간 학습: 학습 마트 → 모델 학습 → NAS 전달 → 추천 서버 배포 요청\nrun_time=$(date +'%Y-%m-%dT%H:%M:%S')\n\nsh /pgm/python/shell/run_l2_train_mart.sh $run_time || exit 1\nsh /pgm/python/shell/run_train_prod.sh $run_time || exit 1\nsh /pgm/python/shell/run_go_to_nas.sh || exit 1\n# 추천 서버에서 배포 실행\nssh rec-infer01 \"sh /pgm/python/shell/trigger_deploy.sh prod\"\n","rec/학습서버/train/src/config/config.yaml":"# 학습 서버 설정 (환경별). set_config.py 가 서버 IP 로 dev / prd 를 고른다.\ndev:\n  nas_root_dir: /nas_dev/rec\n  l0_dir: /data_dev/train/l0\n  l1_dir: /data_dev/train/l1\n  l2_dir: /data_dev/train/l2\n  model_dir: /data_dev/train/model\n  oracle_dsn: recdb-dev\n  daily_etl_file_list:\n    - /order/order_hist\n    - /product/product_master\n  train_factors: 16\n  train_iterations: 5\nprd:\n  nas_root_dir: /nas/rec\n  l0_dir: /data/train/l0\n  l1_dir: /data/train/l1\n  l2_dir: /data/train/l2\n  model_dir: /data/train/model\n  oracle_dsn: recdb-prd\n  daily_etl_file_list:\n    - /order/order_hist\n    - /product/product_master\n  train_factors: 64\n  train_iterations: 20\n","rec/학습서버/train/src/config/set_config.py":"import os\nimport yaml\nimport socket\n\n\nclass _AppConfig:\n    def __init__(self):\n        # dev OR prd\n        hostname = socket.gethostname()\n        ip = socket.gethostbyname(hostname)\n        env = \"dev\" if ip in ['192.0.2.11', '192.0.2.12'] else \"prd\"\n\n        config_file = os.path.join(os.path.dirname(__file__), \"config.yaml\")\n        with open(config_file, \"r\") as f:\n            config_data = yaml.safe_load(f)\n\n        setattr(self, \"ENV\", env)\n        env_config = config_data[env]\n\n        source_table_file = os.path.join(os.path.dirname(__file__), \"source_tables.yaml\")\n\n        for key, value in env_config.items():\n            setattr(self, key.upper(), value)\n\n        if os.path.exists(source_table_file):\n            with open(source_table_file, \"r\") as f:\n                source_table_data = yaml.safe_load(f)\n                setattr(self, \"SOURCE_TABLES\", source_table_data)\n\n                size = 0\n                for key, value in source_table_data.items():\n                    size += len(value)\n                setattr(self, \"TOTAL_SOURCE_TABLES\", size)\n        else:\n            setattr(self, \"SOURCE_TABLES\", {})\n            setattr(self, \"TOTAL_SOURCE_TABLES\", 0)\n\n\nCONFIG = _AppConfig()\n","rec/학습서버/train/src/config/source_tables.yaml":"# 업무별 원천 테이블 (L0 에서 모두 내려받는다)\norder:\n  - TB_ORDER_HIST\n  - TB_ORDER_CANCEL\nproduct:\n  - TB_PRODUCT\n","rec/학습서버/train/src/data/data_erasure.py":"import os\nimport shutil\nimport sys\n\nproject_root = \"/\".join([os.getcwd()[0:os.getcwd().rfind('/')], \"src\"])\nif project_root not in sys.path:\n    sys.path.append(project_root)\n\nfrom config.set_config import CONFIG\n\n\ndef erase_old(base_dir, keep_days):\n    \"\"\"날짜 폴더 중 보관 기간이 지난 것을 지운다\"\"\"\n    for name in sorted(os.listdir(base_dir))[:-keep_days]:\n        shutil.rmtree(os.path.join(base_dir, name))\n\n\nif __name__ == \"__main__\":\n    keep_days = int(sys.argv[1])\n    erase_old(CONFIG.L0_DIR, keep_days)\n    erase_old(CONFIG.L1_DIR, keep_days)\n","rec/학습서버/train/src/data/data_proc_log.py":"SQL_INSERT_LOG = \"\"\"\nINSERT INTO TB_BATCH_PROC_LOG (JOB_NAME, RUN_TIME, ROW_CNT, REG_DTM)\nVALUES (:job_name, :run_time, :row_cnt, SYSDATE)\n\"\"\"\n\n\ndef write_proc_log(db, job_name, run_time, row_cnt):\n    \"\"\"단계별 처리 건수를 이력 테이블에 남긴다\"\"\"\n    db.execute(SQL_INSERT_LOG, {\"job_name\": job_name, \"run_time\": run_time, \"row_cnt\": row_cnt})\n","rec/학습서버/train/src/data/l0/daily_data_load.py":"import sys\nimport os\n\nfrom concurrent.futures import ProcessPoolExecutor\n\n# shell 기준 project_root 설정\nproject_root = \"/\".join([os.getcwd()[0:os.getcwd().rfind('/')], \"src\"])\nif project_root not in sys.path:\n    sys.path.append(project_root)\n\nfrom config.set_config import CONFIG\n\nfrom utils.logger import Logger\nfrom utils.decorator import log_decorator\nfrom utils.db_processor import OracleDB\n\nfrom data.l0.data_load import get_file_list, get_sorted_file_list, convert_sam_files_to_parquet_files, load_source_tables\n\n\n@log_decorator(mode='both')\ndef main():\n    logger = Logger.get_logger()\n\n    run_time = sys.argv[1]\n    file_list = CONFIG.DAILY_ETL_FILE_LIST\n    nas_root_dir = CONFIG.NAS_ROOT_DIR\n    l0_dir = CONFIG.L0_DIR\n\n    file_set = set()\n    for file in file_list:\n        biz = file.split('/')[1] if file.startswith('/') else file.split('/')[0]\n        file_path = file[1:] if file.startswith('/') else file\n        file_set.update(get_file_list(nas_root_dir, file_path, biz))\n\n    target_file_list = get_sorted_file_list(file_set)\n    logger.info(\"target files: %d\", len(target_file_list))\n\n    # NAS 의 SAM 파일을 병렬로 parquet 변환\n    max_workers = 4\n    with ProcessPoolExecutor(max_workers=max_workers) as executor:\n        for sam_path in target_file_list:\n            executor.submit(convert_sam_files_to_parquet_files, sam_path, l0_dir)\n\n    # Oracle 원천 테이블 적재\n    db = OracleDB()\n    load_source_tables(db, CONFIG.SOURCE_TABLES, l0_dir, run_time)\n    db.close()\n\n\nif __name__ == \"__main__\":\n    main()\n","rec/학습서버/train/src/data/l0/data_load.py":"import glob\nimport os\n\nfrom data.data_proc_log import write_proc_log\nfrom utils.data_processor import convert_sam_to_parquet\n\n\ndef get_file_list(nas_root_dir, file_path, biz):\n    \"\"\"NAS 수신 폴더에서 업무별 SAM 파일 목록을 찾는다\"\"\"\n    return glob.glob(os.path.join(nas_root_dir, \"recv\", biz, \"*.dat\"))\n\n\ndef get_sorted_file_list(file_set):\n    return sorted(file_set)\n\n\ndef convert_sam_files_to_parquet_files(sam_path, l0_dir):\n    \"\"\"SAM 파일 하나를 L0 parquet 로 변환\"\"\"\n    name = os.path.basename(sam_path).replace(\".dat\", \".parquet\")\n    convert_sam_to_parquet(sam_path, os.path.join(l0_dir, \"sam\", name))\n\n\ndef load_source_tables(db, source_tables, l0_dir, run_time):\n    \"\"\"source_tables.yaml 의 원천 테이블을 모두 내려받는다\"\"\"\n    for biz, tables in source_tables.items():\n        for table in tables:\n            df = db.select(f\"SELECT * FROM {table} WHERE BASE_DT = :base_dt\", {\"base_dt\": run_time[:10]})\n            df.to_parquet(os.path.join(l0_dir, \"table\", f\"{table}.parquet\"))\n            write_proc_log(db, f\"l0_{table}\", run_time, len(df))\n","rec/학습서버/train/src/data/l1/daily_data_creator.py":"import sys\nimport os\n\nproject_root = \"/\".join([os.getcwd()[0:os.getcwd().rfind('/')], \"src\"])\nif project_root not in sys.path:\n    sys.path.append(project_root)\n\nfrom config.set_config import CONFIG\n\nfrom utils.decorator import log_decorator\nfrom utils.data_processor import read_parquet, write_parquet\n\n\ndef clean_orders(orders, cancels, products):\n    \"\"\"취소 주문과 판매 중지 상품을 제외한다\"\"\"\n    on_sale = products[products[\"SALE_YN\"] == \"Y\"][\"PROD_CD\"]\n    orders = orders[~orders[\"ORDER_NO\"].isin(cancels[\"ORDER_NO\"])]\n    return orders[orders[\"PROD_CD\"].isin(on_sale)]\n\n\n@log_decorator(mode='both')\ndef main():\n    l0_table_dir = os.path.join(CONFIG.L0_DIR, \"table\")\n\n    orders = read_parquet(os.path.join(l0_table_dir, \"TB_ORDER_HIST.parquet\"))\n    cancels = read_parquet(os.path.join(l0_table_dir, \"TB_ORDER_CANCEL.parquet\"))\n    products = read_parquet(os.path.join(l0_table_dir, \"TB_PRODUCT.parquet\"))\n    if orders.empty:\n        raise ValueError(\"L0 주문 데이터가 비어 있습니다\")\n\n    write_parquet(clean_orders(orders, cancels, products), os.path.join(CONFIG.L1_DIR, \"order_clean.parquet\"))\n\n\nif __name__ == \"__main__\":\n    main()\n","rec/학습서버/train/src/data/l2/train_mart_creator.py":"import sys\nimport os\n\nproject_root = \"/\".join([os.getcwd()[0:os.getcwd().rfind('/')], \"src\"])\nif project_root not in sys.path:\n    sys.path.append(project_root)\n\nfrom config.set_config import CONFIG\n\nfrom utils.decorator import log_decorator\nfrom utils.data_processor import read_parquet, write_parquet\n\n\ndef build_mart(orders):\n    \"\"\"고객-상품별 구매 횟수와 금액을 점수로 합친다\"\"\"\n    grp = orders.groupby([\"CUST_NO\", \"PROD_CD\"]).agg(cnt=(\"ORDER_DT\", \"count\"), amt=(\"ORDER_AMT\", \"sum\"))\n    grp[\"score\"] = grp[\"cnt\"] * 1.0 + grp[\"amt\"] / 100000\n    return grp.reset_index()\n\n\n@log_decorator(mode='both')\ndef main():\n    orders = read_parquet(os.path.join(CONFIG.L1_DIR, \"order_clean.parquet\"))\n    write_parquet(build_mart(orders), os.path.join(CONFIG.L2_DIR, \"train_mart.parquet\"))\n\n\nif __name__ == \"__main__\":\n    main()\n","rec/학습서버/train/src/train/model.py":"\"\"\"상품 추천 모델 (ALS 협업 필터링)\"\"\"\n\n\nclass ProdRecModel:\n    \"\"\"고객-상품 점수 행렬을 분해해 추천 점수를 만든다\"\"\"\n\n    def __init__(self, factors=64, iterations=20):\n        self.factors = factors\n        self.iterations = iterations\n        self.item_ids = []\n\n    def fit(self, mart):\n        \"\"\"학습 마트로 모델을 학습한다\"\"\"\n        self.item_ids = sorted(mart[\"PROD_CD\"].unique())\n        for _ in range(self.iterations):\n            self._step(mart)\n        return self\n\n    def _step(self, mart):\n        pass\n\n    def item_meta(self):\n        \"\"\"추천 서버가 쓰는 상품 메타(상품 코드 ↔ 인덱스)\"\"\"\n        import pandas as pd\n        return pd.DataFrame({\"PROD_CD\": self.item_ids, \"IDX\": range(len(self.item_ids))})\n","rec/학습서버/train/src/train/train_prod.py":"import sys\nimport os\n\nproject_root = \"/\".join([os.getcwd()[0:os.getcwd().rfind('/')], \"src\"])\nif project_root not in sys.path:\n    sys.path.append(project_root)\n\nfrom config.set_config import CONFIG\n\nfrom utils.decorator import log_decorator\nfrom utils.data_processor import read_parquet, write_parquet, save_model\nfrom train.model import ProdRecModel\n\n\n@log_decorator(mode='both')\ndef main():\n    mart = read_parquet(os.path.join(CONFIG.L2_DIR, \"train_mart.parquet\"))\n\n    model = ProdRecModel(factors=CONFIG.TRAIN_FACTORS, iterations=CONFIG.TRAIN_ITERATIONS)\n    model.fit(mart)\n\n    model_dir = CONFIG.MODEL_DIR\n    save_model(model, os.path.join(model_dir, \"prod_model.pkl\"))\n    write_parquet(model.item_meta(), os.path.join(model_dir, \"prod_item_meta.parquet\"))\n\n\nif __name__ == \"__main__\":\n    main()\n","rec/학습서버/train/src/utils/__init__.py":"","rec/학습서버/train/src/utils/data_processor.py":"import shutil\n\nimport joblib\nimport pandas as pd\n\n\ndef copy_from_to(src_path, dst_path):\n    \"\"\"파일 복사\"\"\"\n    shutil.copy(src_path, dst_path)\n\n\ndef convert_sam_to_parquet(sam_path, parquet_path):\n    \"\"\"고정 길이 SAM 파일 하나를 parquet 로 변환\"\"\"\n    df = pd.read_fwf(sam_path)\n    df.to_parquet(parquet_path, index=False)\n\n\ndef read_parquet(path):\n    return pd.read_parquet(path)\n\n\ndef write_parquet(df, path):\n    df.to_parquet(path, index=False)\n\n\ndef save_model(model, path):\n    \"\"\"학습된 모델을 pickle 로 저장\"\"\"\n    joblib.dump(model, path)\n","rec/학습서버/train/src/utils/db_processor.py":"import oracledb\nimport pandas as pd\n\nfrom config.set_config import CONFIG\n\n\nclass OracleDB:\n    \"\"\"Oracle 조회 · 실행 공통\"\"\"\n\n    def __init__(self):\n        self.conn = oracledb.connect(dsn=CONFIG.ORACLE_DSN)\n\n    def select(self, sql, params=None):\n        \"\"\"SELECT 결과를 DataFrame 으로 반환\"\"\"\n        return pd.read_sql(sql, self.conn, params=params)\n\n    def execute(self, sql, params=None):\n        \"\"\"INSERT / UPDATE / DELETE 실행\"\"\"\n        cur = self.conn.cursor()\n        cur.execute(sql, params or {})\n        self.conn.commit()\n\n    def close(self):\n        self.conn.close()\n","rec/학습서버/train/src/utils/decorator.py":"import functools\nimport time\n\nfrom utils.logger import Logger\n\n\ndef log_decorator(mode='both'):\n    \"\"\"함수 시작 · 종료 시각을 로그로 남긴다\"\"\"\n    def wrap(func):\n        @functools.wraps(func)\n        def inner(*args, **kwargs):\n            logger = Logger.get_logger()\n            start = time.time()\n            if mode in ('both', 'start'):\n                logger.info(\"START %s\", func.__name__)\n            result = func(*args, **kwargs)\n            if mode in ('both', 'end'):\n                logger.info(\"END %s (%.1fs)\", func.__name__, time.time() - start)\n            return result\n        return inner\n    return wrap\n","rec/학습서버/train/src/utils/logger.py":"import logging\n\n\nclass Logger:\n    \"\"\"배치 공통 로거\"\"\"\n\n    @staticmethod\n    def get_logger():\n        logging.basicConfig(level=logging.INFO)\n        return logging.getLogger(\"train\")\n"};
 </script>
 </body>
 </html>
