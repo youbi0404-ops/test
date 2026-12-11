@@ -138,6 +138,16 @@ pre.sql{margin:0;padding:10px 12px;font:12px/1.55 var(--mono);white-space:pre-wr
 mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 .hit{background:var(--mark)!important;border-radius:3px}
 #stabs{flex-wrap:wrap}
+.fchips{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.fchips button{font-size:11px;padding:1px 8px;border-radius:10px;color:var(--mute)}
+.fchips button.on{color:var(--accent);border-color:var(--accent);background:var(--accent-bg);font-weight:600}
+.filter select{width:100%;margin-bottom:6px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+.mbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;width:min(680px,92vw);max-height:90vh;overflow:auto}
+.mbox h3{margin:0 0 6px}
+.mbox label{display:block;margin:10px 0 0;font-size:12.5px}
+.mbox label input{display:block;width:100%;margin-top:3px;font-family:var(--mono);font-size:12px}
+.mbox .acts{display:flex;gap:6px;margin-top:16px}
 #stabs button{padding:6px 7px}
 #stabs button small{font-size:10.5px}
 .fh{display:flex;gap:8px;align-items:baseline;cursor:pointer;padding:2px 0 4px;font-family:var(--mono);font-size:12.5px}
@@ -181,6 +191,7 @@ svg text{font-family:var(--mono);font-size:11.5px;fill:var(--text)}
     <select id="enc"><option value="auto">자동</option><option value="utf-8">UTF-8</option><option value="euc-kr">EUC-KR/MS949</option></select>
   </label>
   <button id="btnFind" class="hide" title="모든 소스에서 문자열 찾기 (Ctrl+Shift+F)">소스 검색</button>
+  <button id="btnCfg" title="클래스명 접미사로 계층(Controller/Service/DAO…)을 나누는 규칙">설정</button>
   <button id="btnOpen" class="pri">프로젝트 폴더 선택</button>
   <input type="file" id="dir" webkitdirectory multiple class="hide">
 </header>
@@ -202,6 +213,8 @@ svg text{font-family:var(--mono);font-size:11.5px;fill:var(--text)}
       <li>"소스 검색"으로 모든 소스에서 문자열을 찾고, 그 줄이 어느 화면(URL)에서 어떤 경로로 실행되는지 확인할 수 있습니다.</li>
       <li>XPLATFORM 화면(.xfdl / .xjs)이 함께 있으면 화면 버튼 → 스크립트 함수 → 서버 URL → Controller 까지 이어서 보여줍니다.</li>
       <li>.java / .xml 파일을 읽어 URL → Controller → Service → DAO → SQL → 테이블 흐름을 구성합니다.</li>
+      <li>온라인·배치 프로젝트가 함께 들어 있는 상위 폴더(trunk 등)를 골라도 됩니다. 프로젝트별로 나누어 보여주고, 배치 작업 정의(XML)·SQL*Loader 제어파일(.ctl)도 읽습니다.</li>
+      <li>properties · 쉘 스크립트 · 그 밖의 XML 은 "소스 검색"과 "파일" 탭에서 찾아볼 수 있습니다.</li>
       <li>Spring XML 빈 설정, Anyframe Query 매핑, iBATIS/MyBatis SQL 맵, Struts 설정, 소스 내 인라인 SQL을 인식합니다.</li>
     </ul>
   </div>
@@ -210,7 +223,7 @@ svg text{font-family:var(--mono);font-size:11.5px;fill:var(--text)}
 <div id="app" class="hide">
   <aside id="side">
     <div class="tabs" id="stabs"></div>
-    <div class="filter"><input type="text" id="sq" placeholder="목록 필터" autocomplete="off"></div>
+    <div class="filter"><select id="spj" class="hide" title="프로젝트별로 보기"></select><input type="text" id="sq" placeholder="목록 필터" autocomplete="off"></div>
     <div class="list" id="slist"></div>
   </aside>
   <section id="main">
@@ -506,46 +519,85 @@ function sqlInfo(text){
   return {type,tables:[...tb].map(([name,ops])=>({name,ops:[...ops].join('')}))};
 }
 function lineOf(text,needle){const i=text.indexOf(needle);if(i<0)return 1;let n=1;for(let k=0;k<i;k++)if(text.charCodeAt(k)===10)n++;return n;}
+function lineAt(text,i){let n=1;for(let k=0;k<i;k++)if(text.charCodeAt(k)===10)n++;return n;}
+/* SQL*Loader 제어파일(.ctl): 적재 대상 테이블 */
+function parseCtl(path,text,db){
+  const s=text.replace(/--.*$/gm,' '),tb=[];let m;const re=/\binto\s+table\s+([\w$#.\u0080-\uffff]+)/gi;
+  while((m=re.exec(s))){const n=m[1].toUpperCase();if(!tb.some(t=>t.name===n))tb.push({name:n,ops:'C'});}
+  if(!tb.length)return;
+  db.sqls.push({key:path,sid:path.slice(path.lastIndexOf('/')+1),ns:'',fb:fileBase(path),file:path,line:lineAt(text,Math.max(0,text.search(/\binto\s+table\b/i))),text:text.slice(0,20000).replace(/\s+$/,''),type:'C',tables:tb,kind:'ctl',sum:'SQL*Loader 적재 제어파일',callers:[]});
+}
 function parseXml(path,text,db){
-  if(!/<(beans|queryservice|sqlMap|mapper|struts-config|struts)[\s>:]/.test(text)&&!/:beans[\s>]/.test(text))return false;
+  const known=/<(beans|queryservice|sqlMap|mapper|struts-config|struts)[\s>:]/.test(text)||/:beans[\s>]/.test(text);
+  if(!known&&!/<(\w+:)?(job|step)[\s>]/.test(text)&&!/\b(select|insert|update|delete|merge|call)\b/i.test(text))return false;
+  const pj=projOf(path),um=o=>{o.file=path;db.urlMaps.push(o);};
   let doc=new DOMParser().parseFromString(text,'text/xml');
   if(doc.getElementsByTagName('parsererror').length){
     const t2=text.replace(/<!DOCTYPE[^>\[]*(\[[\s\S]*?\])?\s*>/i,'').replace(/&(?!amp;|lt;|gt;|quot;|apos;|#)/g,'&amp;');
     doc=new DOMParser().parseFromString(t2,'text/xml');
-    if(doc.getElementsByTagName('parsererror').length){db.fails.push(path+' (XML 구문 오류)');return false;}
+    if(doc.getElementsByTagName('parsererror').length){if(known)db.fails.push(path+' (XML 구문 오류)');return false;}
   }
   const root=doc.documentElement,rn=(root.localName||'').toLowerCase();
   const els=n=>Array.from(doc.getElementsByTagNameNS('*',n));
   const kids=(el,n)=>Array.from(el.children).filter(c=>c.localName===n);
-  const addSql=(sid,ns,txt,tag,el)=>{if(!sid)return;const info=sqlInfo(txt);let sum='';if(el){let pv=el.previousSibling;while(pv&&pv.nodeType===3&&!pv.nodeValue.trim())pv=pv.previousSibling;if(pv&&pv.nodeType===8)sum=(pv.nodeValue.trim().split('\n')[0]||'').trim();}
-    db.sqls.push({key:path+'#'+sid,sid,ns:ns||'',file:path,line:lineOf(text,'id="'+sid+'"'),text:txt.replace(/^\s*\n/,'').replace(/\s+$/,''),type:info.type==='?'&&tag?({select:'R',insert:'C',update:'U',delete:'D',procedure:'P'}[tag]||'?'):info.type,tables:info.tables,kind:'xml',sum,callers:[]});};
+  const addSql=(sid,ns,txt,tag,el,at)=>{if(!sid)return;const info=sqlInfo(txt);let sum='';if(el){let pv=el.previousSibling;while(pv&&pv.nodeType===3&&!pv.nodeValue.trim())pv=pv.previousSibling;if(pv&&pv.nodeType===8)sum=(pv.nodeValue.trim().split('\n')[0]||'').trim();}
+    db.sqls.push({key:path+'#'+sid,sid,ns:ns||'',fb:fileBase(path),gen:!!at,file:path,line:lineOf(text,(at||'id')+'="'+sid+'"'),text:txt.replace(/^\s*\n/,'').replace(/\s+$/,''),type:info.type==='?'&&tag?({select:'R',insert:'C',update:'U',delete:'D',procedure:'P'}[tag]||'?'):info.type,tables:info.tables,kind:'xml',sum,callers:[]});};
+  /* 배치 작업 정의: <job> 아래 <step> 이 가리키는 클래스/빈 (Spring Batch 및 유사 형식) */
+  let nJob=0;
+  const scanJobs=()=>{
+    for(const j of els('job')){
+      const jid=j.getAttribute('id')||j.getAttribute('name')||fileBase(path);
+      const job={id:jid,file:path,line:lineOf(text,'"'+jid+'"'),steps:[]};
+      let steps=Array.from(j.getElementsByTagNameNS('*','step'));if(!steps.length)steps=[j];
+      for(const st of steps){
+        const refs=[];
+        const take=x=>{
+          const cl=x.getAttribute('class');if(cl&&/^[\w$]+(\.[\w$]+)+$/.test(cl))refs.push({role:x.localName,cls:cl});
+          if(x.localName!=='property')for(const a of ['ref','reader','processor','writer','tasklet']){const v=x.getAttribute(a);if(v)refs.push({role:a==='ref'?x.localName:a,bean:v});}
+        };
+        take(st);
+        for(const x of Array.from(st.getElementsByTagName('*'))){
+          if(x.localName==='step')continue;
+          let p=x.parentNode;while(p&&p!==st&&p.localName!=='step')p=p.parentNode;
+          if(p===st)take(x);
+        }
+        if(refs.length)job.steps.push({id:st===j?'':(st.getAttribute('id')||st.getAttribute('name')||''),refs});
+      }
+      if(job.steps.length){db.jobs.push(job);nJob++;}
+    }
+  };
   if(rn==='beans'){
     for(const b of els('bean')){
       const cls=b.getAttribute('class');if(!cls)continue;
       const ids=((b.getAttribute('id')||'')+' '+(b.getAttribute('name')||'')).split(/[,;\s]+/).filter(Boolean);
-      for(const id of ids){db.beans.set(id,cls);if(id[0]==='/')db.urlMaps.push({url:id,cls});}
-      const props=db.beanProps.get(cls)||{};
+      for(const id of ids){db.beans.set(id,cls);db.beansP.set(pj+'|'+id,cls);if(id[0]==='/')um({url:id,cls});}
+      const setP=(pn,ref)=>{for(const k of [cls,pj+'|'+cls]){let o=db.beanProps.get(k);if(!o)db.beanProps.set(k,o={});o[pn]=(pn in o&&o[pn]!==ref)?'':ref;}};
+      let tObj=null,tMeth=null,jCls=null;
       for(const pr of kids(b,'property')){
         const pn=pr.getAttribute('name');let ref=pr.getAttribute('ref');
         if(!ref){const r=kids(pr,'ref')[0];if(r)ref=r.getAttribute('bean')||r.getAttribute('local');}
-        if(pn&&ref)props[pn]=(pn in props&&props[pn]!==ref)?'':ref;
+        if(pn&&ref)setP(pn,ref);
+        if(pn==='targetObject')tObj=ref;
+        else if(pn==='targetMethod'||pn==='jobClass'){const ve=kids(pr,'value')[0],v=pr.getAttribute('value')||(ve?ve.textContent.trim():'');if(pn==='jobClass')jCls=v;else tMeth=v;}
         if(/UrlHandlerMapping$/.test(cls)&&pn&&/^(mappings|urlMap)$/.test(pn)){
-          for(const e of pr.getElementsByTagNameNS('*','prop'))db.urlMaps.push({url:e.getAttribute('key'),bean:e.textContent.trim()});
-          for(const e of pr.getElementsByTagNameNS('*','entry'))db.urlMaps.push({url:e.getAttribute('key'),bean:e.getAttribute('value-ref')||e.getAttribute('value')});
-          for(const e of kids(pr,'value'))for(const ln of e.textContent.split(/\n/)){const mm=ln.trim().match(/^(\S+)\s*=\s*(\S+)$/);if(mm)db.urlMaps.push({url:mm[1],bean:mm[2]});}
+          for(const e of pr.getElementsByTagNameNS('*','prop'))um({url:e.getAttribute('key'),bean:e.textContent.trim()});
+          for(const e of pr.getElementsByTagNameNS('*','entry'))um({url:e.getAttribute('key'),bean:e.getAttribute('value-ref')||e.getAttribute('value')});
+          for(const e of kids(pr,'value'))for(const ln of e.textContent.split(/\n/)){const mm=ln.trim().match(/^(\S+)\s*=\s*(\S+)$/);if(mm)um({url:mm[1],bean:mm[2]});}
         }
       }
       for(const at of Array.from(b.attributes)){if(at.prefix!=='p')continue;let pn=at.localName,ref=null;
         if(/-ref$/.test(pn)){pn=pn.slice(0,-4);ref=at.value;}else{const mm=at.value.match(/#\{\s*new\s+([\w.$]+)\s*\(/);if(mm)ref='#cls:'+mm[1];}
-        if(ref)props[pn]=(pn in props&&props[pn]!==ref)?'':ref;}
-      if(Object.keys(props).length)db.beanProps.set(cls,props);
+        if(ref)setP(pn,ref);}
+      /* Quartz / 스케줄러: jobClass, targetObject + targetMethod */
+      if(jCls||(tObj&&tMeth))db.jobs.push({id:ids[0]||lastSeg(cls),file:path,line:lineOf(text,'"'+(ids[0]||cls)+'"'),steps:[{id:'',refs:[jCls?{role:'job',cls:jCls}:{role:'job',bean:tObj,method:tMeth}]}]});
     }
+    scanJobs();
     return true;
   }
-  if(rn==='struts-config'){for(const a of els('action')){const u=a.getAttribute('path'),c=a.getAttribute('type');if(u&&c)db.urlMaps.push({url:u+'.do',cls:c});}return true;}
-  if(rn==='struts'){for(const a of els('action')){const u=a.getAttribute('name'),c=a.getAttribute('class');if(u&&c)db.urlMaps.push({url:'/'+u+'.action',cls:c,method:a.getAttribute('method')||'execute'});}return true;}
+  if(rn==='struts-config'){for(const a of els('action')){const u=a.getAttribute('path'),c=a.getAttribute('type');if(u&&c)um({url:u+'.do',cls:c});}return true;}
+  if(rn==='struts'){for(const a of els('action')){const u=a.getAttribute('name'),c=a.getAttribute('class');if(u&&c)um({url:'/'+u+'.action',cls:c,method:a.getAttribute('method')||'execute'});}return true;}
   if(rn==='queryservice'){for(const q of els('query')){const st=q.getElementsByTagNameNS('*','statement')[0];if(st)addSql(q.getAttribute('id'),'',st.textContent,null,q);}return true;}
-  if(rn==='sqlmap'||rn==='mapper'){
+  if(rn==='sqlmap'||rn==='mapper'||['select','insert','update','delete'].some(t=>els(t).some(e=>e.getAttribute('id')))){
     const ns=root.getAttribute('namespace')||'';const frag={};
     for(const f of els('sql'))frag[f.getAttribute('id')]=f;
     const collect=(el,depth)=>{let s='';for(const c of el.childNodes){if(c.nodeType===3||c.nodeType===4)s+=c.nodeValue;else if(c.nodeType===1){
@@ -554,7 +606,27 @@ function parseXml(path,text,db){
     for(const tag of ['select','insert','update','delete','statement','procedure'])for(const e of els(tag))addSql(e.getAttribute('id'),ns,collect(e,0),tag,e);
     return true;
   }
-  return false;
+  /* 형식을 모르는 XML: 작업(job) 정의와, id 가 붙은 요소 안의 SQL 문장을 일반 규칙으로 찾는다 */
+  scanJobs();
+  const ns0=root.getAttribute('namespace')||'';let nq=0;
+  const VERB=/^[\s({]*(select|insert|update|delete|merge|with|call|exec|declare|begin)\b/i;
+  const own=el=>{let s='';for(const c of el.childNodes)if(c.nodeType===3||c.nodeType===4)s+=c.nodeValue;return s;};
+  const walk=(el,dp)=>{
+    if(dp>12)return;
+    for(const c of Array.from(el.children)){
+      let at='id',sid=c.getAttribute('id');
+      if(!sid)for(const a of ['name','queryId','sqlId','key']){sid=c.getAttribute(a);if(sid){at=a;break;}}
+      if(sid){
+        let txt=own(c);
+        if(VERB.test(txt))txt=c.textContent;
+        else{txt='';for(const k of c.children)if(/^(statement|sql|query|text|value)$/i.test(k.localName)&&VERB.test(k.textContent)){txt=k.textContent;break;}}
+        if(txt&&/\b(from|into|set|call|exec|begin)\b/i.test(txt)){addSql(sid,ns0,txt,null,c,at);nq++;continue;}
+      }
+      walk(c,dp+1);
+    }
+  };
+  walk(root,0);
+  return nq>0||nJob>0;
 }
 
 /* ---------- XPLATFORM 화면(.xfdl) / 공통 스크립트(.xjs) ---------- */
@@ -628,24 +700,49 @@ function matchServer(s0,cls){
  *  3. 모델 구축 (타입 해석, 호출 그래프)
  * ===================================================================== */
 let DB=null;
-function newDB(){return {nFiles:0,nJava:0,nXml:0,sqlMiss:[],nUi:0,uiMiss:0,jsGlobal:new Map(),urlIndex:new Map(),urlSeg:new Map(),files:[],classes:[],methods:[],sqls:[],tables:new Map(),entries:[],bySimple:new Map(),byFqn:new Map(),beans:new Map(),beanProps:new Map(),urlMaps:[],srcs:new Map(),fails:[],unresolved:0,name:''};}
+function newDB(){return {nEtc:0,nTop:0,jobs:[],beansP:new Map(),fqnAll:new Map(),roots:[],projs:[],dupFqn:0,byFb:new Map(),nFiles:0,nJava:0,nXml:0,sqlMiss:[],nUi:0,uiMiss:0,jsGlobal:new Map(),urlIndex:new Map(),urlSeg:new Map(),files:[],classes:[],methods:[],sqls:[],tables:new Map(),entries:[],bySimple:new Map(),byFqn:new Map(),beans:new Map(),beanProps:new Map(),urlMaps:[],srcs:new Map(),fails:[],unresolved:0,name:''};}
 const decap=s=>s?s[0].toLowerCase()+s.slice(1):s;
 const lastSeg=s=>s.slice(s.lastIndexOf('.')+1);
 function annoOf(list,name){return list.find(a=>a.name===name);}
 function annoStr(list,name,key){const a=annoOf(list,name);if(!a)return null;const v=a.args[key||'value'];return v&&v.strs[0]||null;}
+/* 프로젝트 구분: 'src' 폴더(또는 pom.xml)를 가진 폴더를 프로젝트 루트로 본다 */
+const _pj=new Map();
+function projOf(p){
+  let v=_pj.get(p);if(v!==undefined)return v;
+  v=null;for(const r of DB.roots)if(p.startsWith(r+'/')){v=r.slice(r.lastIndexOf('/')+1);break;}
+  if(v===null)v=p.slice(0,Math.max(0,p.indexOf('/')));
+  _pj.set(p,v);return v;
+}
+const fileBase=p=>p.slice(p.lastIndexOf('/')+1).replace(/\.[^.\/]*$/,'');
+function pkgOfPath(p){const d=p.slice(0,Math.max(0,p.lastIndexOf('/')));const m=/\/(?:src\/main\/(?:java|resources)|src|resources|conf|config)\/(.*)$/.exec('/'+d);return (m?m[1]:d).replace(/\//g,'.');}
+function pickCls(fqn,ctx){const l=DB.fqnAll.get(fqn);if(!l)return null;if(l.length>1&&ctx&&ctx.proj!==undefined){const c=l.find(x=>x.proj===ctx.proj);if(c)return c;}return l[0];}
+/* 같은 SQL ID가 여러 파일에 있을 때: 같은 프로젝트 → 클래스와 같은 이름의 파일 → 같은 패키지 폴더 순으로 좁힌다.
+   형식을 모르는 XML에서 찾은 SQL(gen)은 ID가 파일 안에서만 유일할 수 있으므로 위 근거가 있을 때만 연결한다. */
+function narrowSql(l,cls,full){
+  if(!l)return null;
+  let a=l;
+  if(a.length>1){const p=a.filter(q=>q.proj===cls.proj);if(p.length)a=p;}
+  const nm=cls.simple.replace(/Impl$/,''),top=cls.name.split('.')[0];
+  let b=a.filter(q=>q.fb===cls.simple||q.fb===nm||q.fb===top);
+  if(!b.length)b=a.filter(q=>q.pkg===cls.pkg);
+  if(b.length)return b;
+  if(!full)a=a.filter(q=>!q.gen);
+  return a.length?a:null;
+}
 function resolveType(name,ctx){
   if(!name)return null;
-  if(name.includes('.')){const c=DB.byFqn.get(name);if(c)return c;name=lastSeg(name);}
+  if(name.includes('.')){const c=pickCls(name,ctx);if(c)return c;name=lastSeg(name);}
   const f=ctx&&ctx.f;
   if(f){
-    for(const im of f.imports)if(im.endsWith('.'+name)){const c=DB.byFqn.get(im);if(c)return c;}
-    let c=DB.byFqn.get((f.pkg?f.pkg+'.':'')+name);if(c)return c;
-    c=DB.byFqn.get(ctx.fqn+'.'+name);if(c)return c;
-    for(const w of f.wild){c=DB.byFqn.get(w+'.'+name);if(c)return c;}
+    for(const im of f.imports)if(im.endsWith('.'+name)){const c=pickCls(im,ctx);if(c)return c;}
+    let c=pickCls((f.pkg?f.pkg+'.':'')+name,ctx);if(c)return c;
+    c=pickCls(ctx.fqn+'.'+name,ctx);if(c)return c;
+    for(const w of f.wild){c=pickCls(w+'.'+name,ctx);if(c)return c;}
   }
-  const l=DB.bySimple.get(name);return l?l[0]:null;
+  const l=DB.bySimple.get(name);if(!l)return null;
+  return (l.length>1&&ctx&&l.find(x=>x.proj===ctx.proj))||l[0];
 }
-function beanClass(id){if(id&&id.startsWith('#cls:'))return DB.byFqn.get(id.slice(5))||null;const fq=DB.beans.get(id);return fq?DB.byFqn.get(fq)||null:null;}
+function beanClass(id,ctx){if(!id)return null;if(id.startsWith('#cls:'))return pickCls(id.slice(5),ctx);const fq=(ctx&&DB.beansP.get(ctx.proj+'|'+id))||DB.beans.get(id);return fq?pickCls(fq,ctx):null;}
 function superOf(c){if(c._sup!==undefined)return c._sup;return c._sup=(c.kind==='class'&&c.ext[0]?resolveType(c.ext[0],c):null)||null;}
 function parentsOf(c){if(c._par)return c._par;const out=[];for(const n of c.ext.concat(c.impl)){const t=resolveType(n,c);if(t&&t!==c)out.push(t);}return c._par=out;}
 function findMethod(c,name,ac,seen){
@@ -657,15 +754,15 @@ function findMethod(c,name,ac,seen){
 }
 function concreteSubs(c,out,seen){out=out||[];seen=seen||new Set();for(const s of c.subs){if(seen.has(s))continue;seen.add(s);if(s.kind==='class'&&!s.mods.includes('abstract'))out.push(s);concreteSubs(s,out,seen);}return out;}
 function fieldInfo(cls,name){
-  const bp=DB.beanProps.get(cls.fqn);
-  if(bp&&bp[name]){const c=beanClass(bp[name]);if(c)return {cls:c};}
+  const bp=DB.beanProps.get(cls.proj+'|'+cls.fqn)||DB.beanProps.get(cls.fqn);
+  if(bp&&bp[name]){const c=beanClass(bp[name],cls);if(c)return {cls:c};}
   let c=cls,hop=0;
   while(c&&hop++<12){
     const f=c.fields[name];
     if(f){
       let rn=annoStr(f.annos,'Resource','name')||annoStr(f.annos,'Qualifier');
       if(!rn){const st=c.mByName.get('set'+name[0].toUpperCase()+name.slice(1));if(st)rn=annoStr(st[0].annos,'Resource','name')||annoStr(st[0].annos,'Qualifier');}
-      if(rn){const bc=beanClass(rn);if(bc)return {cls:bc,f};}
+      if(rn){const bc=beanClass(rn,cls);if(bc)return {cls:bc,f};}
       return {cls:resolveType(f.type,c),f};
     }
     c=superOf(c);
@@ -722,7 +819,7 @@ function resolveCall(r,m){
     else if(/\.(do|action|jsp|xpl|json)([?#]|$)/i.test(s0.trim()))res.urlMiss=s0.trim();}
   for(const ap of r.ap){
     const s=evalParts(ap,cls,m);if(!s)continue;
-    if(typeof s==='string'){const l=DB.sqlIndex.get(s);if(l){for(const q of l)if(!res.sqls.includes(q))res.sqls.push(q);}else if(ap===r.ap[0]&&/^[A-Za-z_$][\w$]*\.[A-Za-z_$][\w$]*$/.test(s)&&/^(select|insert|update|delete|query|find|create|remove|execute|exec|list|save|batch|get(Object|List|Map|Count))/i.test(r.n)&&(cls.layer==='dao'||/^(selectOne|selectList|selectMap|queryFor|insert|update|delete)/.test(r.n)))res.sqlMiss=s;continue;}
+    if(typeof s==='string'){const l=narrowSql(DB.sqlIndex.get(/\.ctl$/i.test(s)?s.slice(s.lastIndexOf('/')+1):s),cls,s.includes('.'));if(l){for(const q of l)if(!res.sqls.includes(q))res.sqls.push(q);}else if(ap===r.ap[0]&&/^[A-Za-z_$][\w$]*\.[A-Za-z_$][\w$]*$/.test(s)&&/^(select|insert|update|delete|query|find|create|remove|execute|exec|list|save|batch|get(Object|List|Map|Count))/i.test(r.n)&&(cls.layer==='dao'||/^(selectOne|selectList|selectMap|queryFor|insert|update|delete)/.test(r.n)))res.sqlMiss=s;continue;}
     const P=s.prefix,K=DB.sqlKeys;if(!K||(!P.includes('.')&&P.length<8))continue;
     let lo=0,hi=K.length;while(lo<hi){const mid=(lo+hi)>>1;if(K[mid]<P)lo=mid+1;else hi=mid;}
     let n=0;for(let i=lo;i<K.length&&K[i].startsWith(P)&&n<12;i++,n++)for(const q of DB.sqlIndex.get(K[i]))if(!res.sqls.includes(q)){res.sqls.push(q);res.dyn=true;}
@@ -736,44 +833,55 @@ function isAccessorOf(type,name){
   while(c&&hop++<12){if(c.fields[fn]||c.annos.some(a=>/^(Getter|Setter|Data|Value)$/.test(a.name)))return true;c=superOf(c);}
   return false;
 }
+/* 계층 분류 규칙(클래스명 접미사). "설정"에서 바꿀 수 있고 이 PC의 브라우저에만 저장된다. */
+const RULE_DEF={controller:'Controller,Action,Ctrl,Servlet',service:'Service,ServiceImpl,Manager,ManagerImpl,Facade,Biz,BizImpl,BO,BOImpl,Processor',dao:'DAO,Dao,DaoImpl,DAOImpl,Mapper,Repository',model:'VO,Vo,DTO,Dto,Entity,Model,Form,Bean,Param,Result',util:'Util,Utils,Helper,Constants,Const,Code'};
+const RULES=Object.assign({},RULE_DEF),RULE_RE={};
+function loadRules(){
+  try{const o=JSON.parse(localStorage.getItem('jfe.rules')||'null');if(o)for(const k in RULE_DEF)if(typeof o[k]==='string')RULES[k]=o[k];}catch(e){}
+  for(const k in RULE_DEF){const l=RULES[k].split(/[,\s]+/).filter(Boolean).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));RULE_RE[k]=l.length?new RegExp('('+l.join('|')+')$'):/$^/;}
+}
+loadRules();
 function classify(c){
   const n=c.simple,a=c.annos.map(x=>x.name),e=c.ext.concat(c.impl).map(lastSeg).join(' ');
-  if(a.includes('Controller')||a.includes('RestController')||/(Controller|Action|Ctrl|Servlet)$/.test(n)||/(Controller|Action|HttpServlet)\b/.test(e))return 'controller';
-  if(a.includes('Repository')||/(DAO|Dao|DaoImpl|DAOImpl|Mapper|Repository)$/.test(n)||/(DAO|Dao|DaoSupport)\b/.test(e))return 'dao';
-  if(a.includes('Service')||/(Service|ServiceImpl|Manager|ManagerImpl|Facade|Biz|BizImpl|BO|BOImpl|Processor)$/.test(n))return 'service';
-  if(/(VO|Vo|DTO|Dto|Entity|Model|Form|Bean|Param|Result)$/.test(n))return 'model';
-  if(/(Util|Utils|Helper|Constants|Const|Code)$/.test(n))return 'util';
+  if(a.includes('Controller')||a.includes('RestController')||RULE_RE.controller.test(n)||/(Controller|Action|HttpServlet)\b/.test(e))return 'controller';
+  if(a.includes('Repository')||RULE_RE.dao.test(n)||/(DAO|Dao|DaoSupport)\b/.test(e))return 'dao';
+  if(a.includes('Service')||RULE_RE.service.test(n))return 'service';
+  if(RULE_RE.model.test(n))return 'model';
+  if(RULE_RE.util.test(n))return 'util';
   return 'etc';
 }
 function buildModel(){
   const db=DB;
   for(const f of db.files)for(const c of f.classes){
     c.fqn=(f.pkg?f.pkg+'.':'')+c.name;c.id=db.classes.length;db.classes.push(c);c.subs=[];
-    db.byFqn.set(c.fqn,c);
+    c.proj=projOf(c.file);
+    if(!db.fqnAll.has(c.fqn)){db.fqnAll.set(c.fqn,[]);db.byFqn.set(c.fqn,c);}else db.dupFqn++;
+    db.fqnAll.get(c.fqn).push(c);
     if(!db.bySimple.has(c.simple))db.bySimple.set(c.simple,[]);db.bySimple.get(c.simple).push(c);
     c.mByName=new Map();
     for(const m of c.methods){m.id=db.methods.length;db.methods.push(m);m.out=[];m.inn=[];m.entries=[];
       if(!c.mByName.has(m.name))c.mByName.set(m.name,[]);c.mByName.get(m.name).push(m);
       m.acc=/^(get|set|is)[A-Z]/.test(m.name)&&m.raw.length===0&&(m.endLine-m.line)<=3;}
     c.layer=c.layer0||classify(c);if(c.lib)for(const m of c.methods)if(!db.jsGlobal.has(m.name))db.jsGlobal.set(m.name,m);
-    for(const an of ['Service','Component','Repository','Controller','RestController']){const a=annoOf(c.annos,an);if(a){const nm=(a.args.value&&a.args.value.strs[0])||decap(c.simple);if(!db.beans.has(nm))db.beans.set(nm,c.fqn);}}
+    for(const an of ['Service','Component','Repository','Controller','RestController']){const a=annoOf(c.annos,an);if(a){const nm=(a.args.value&&a.args.value.strs[0])||decap(c.simple);if(!db.beans.has(nm))db.beans.set(nm,c.fqn);const pk=c.proj+'|'+nm;if(!db.beansP.has(pk))db.beansP.set(pk,c.fqn);}}
   }
   for(const c of db.classes)for(const p of parentsOf(c))p.subs.push(c);
   for(const c of db.classes)for(const m of c.methods){if(m.doc)continue;if(m.acc){const fn=decap(m.name.replace(/^(get|set|is)/,'')),f=c.fields[fn];if(f&&f.sum){m.doc=f.doc;m.sum=f.sum;m.docFrom='필드 '+fn;continue;}}for(const p of parentsOf(c)){const pm=findMethod(p,m.name,m.params.length);if(pm&&pm.doc){m.doc=pm.doc;m.sum=pm.sum;m.docFrom=pm.cls.simple;break;}}}
   // SQL 인덱스
   db.sqlIndex=new Map();
   const idx=(k,q)=>{if(!db.sqlIndex.has(k))db.sqlIndex.set(k,[]);db.sqlIndex.get(k).push(q);};
-  for(const q of db.sqls){idx(q.sid,q);if(q.ns)idx(q.ns+'.'+q.sid,q);
-    if(q.ns){const mc=db.byFqn.get(q.ns);if(mc){const l=mc.mByName.get(q.sid);if(l)l.forEach(m=>m.sql=q);}}}
+  for(const q of db.sqls){q.proj=projOf(q.file);q.pkg=pkgOfPath(q.file);idx(q.sid,q);if(q.ns)idx(q.ns+'.'+q.sid,q);else if(q.kind==='xml'&&q.fb)idx(q.fb+'.'+q.sid,q);
+    if(q.fb){if(!db.byFb.has(q.fb))db.byFb.set(q.fb,[]);db.byFb.get(q.fb).push(q);}
+    if(q.ns){const mc=pickCls(q.ns,q);if(mc){const l=mc.mByName.get(q.sid);if(l)l.forEach(m=>m.sql=q);}}}
   db.sqlKeys=[...db.sqlIndex.keys()].sort();
   // URL 매핑된 클래스는 컨트롤러 계층으로
-  for(const u of db.urlMaps){const c=u.cls?db.byFqn.get(u.cls):beanClass(u.bean);if(c){u.c=c;if(c.layer==='etc')c.layer='controller';}}
+  for(const u of db.urlMaps){const ux={proj:projOf(u.file||'')},c=u.cls?pickCls(u.cls,ux):beanClass(u.bean,ux);if(c){u.c=c;if(c.layer==='etc')c.layer='controller';}}
   // 호출 해석
   const link=m=>{
     const items=[];
     for(const r of m.raw){const res=resolveCall(r,m);if(res.miss)db.unresolved++;if(res.urlMiss){(m.urlMiss=m.urlMiss||[]).push(res.urlMiss);db.uiMiss++;}if(res.sqlMiss&&!res.sqls.length)db.sqlMiss.push({m,id:res.sqlMiss,line:r.l});if(res.targets.length||res.sqls.length)items.push(res);}
     m.inline.forEach((g,i)=>{const info=sqlInfo(g.text);
-      const q={key:m.cls.fqn+'.'+m.name+'#inline'+i,sid:m.cls.simple+'.'+m.name+' 인라인SQL'+(m.inline.length>1?' #'+(i+1):''),ns:'',file:m.cls.file,line:g.l,text:g.text,type:info.type,tables:info.tables,kind:'inline',callers:[]};
+      const q={key:m.cls.fqn+'.'+m.name+'#inline'+i,sid:m.cls.simple+'.'+m.name+' 인라인SQL'+(m.inline.length>1?' #'+(i+1):''),ns:'',file:m.cls.file,proj:m.cls.proj,line:g.l,text:g.text,type:info.type,tables:info.tables,kind:'inline',callers:[]};
       db.sqls.push(q);items.push({targets:[],sqls:[q],line:g.l,name:'(inline)'});});
     if(m.sql&&!m.abstract===false)items.push({targets:[],sqls:[m.sql],line:m.line,name:m.name});
     items.sort((a,b)=>a.line-b.line);m.out=items;
@@ -805,6 +913,17 @@ function buildModel(){
     for(const m of ms)addE('XML',ms.length>1?u.url+' #'+m.name:u.url,'',m);}
   for(const c of db.classes){if(c.layer!=='controller')continue;
     for(const m of c.methods)if(!m.entries.length&&!m.inn.length&&m.mods.includes('public')&&!m.acc&&!m.abstract&&m.out.length)addE('CTRL','(매핑 미확인) '+c.simple+'.'+m.name,'',m);}
+  // 배치 작업 정의(XML) → 진입점
+  {const ROLE={reader:['read'],processor:['process'],writer:['write']},JN=['execute','executeInternal','run','doExecute','process','read','write','invoke','start','call','main'],done=new Set();
+  for(const j of db.jobs){j.ms=[];for(const st of j.steps)for(const r of st.refs){
+    const ux={proj:projOf(j.file)},c=r.cls?pickCls(r.cls,ux):beanClass(r.bean,ux);if(!c)continue;
+    let ms=r.method?(c.mByName.get(r.method)||[]).slice(0,1):[];
+    if(!ms.length){const ok=n=>{const m=findMethod(c,n,-1);return m&&!m.abstract&&!m.mods.includes('private')?m:null;};
+      if(ROLE[r.role])ms=ROLE[r.role].map(ok).filter(Boolean);else for(const n of JN){const m=ok(n);if(m){ms=[m];break;}}}
+    if(!ms.length)ms=c.methods.filter(m=>m.mods.includes('public')&&!m.acc&&!m.abstract&&!m.inn.length&&m.out.length);
+    ms=[...new Set(ms)];
+    for(const m of ms){const url=j.id+(st.id&&st.id!==j.id?' › '+st.id:'')+(ms.length>1?' #'+m.name:''),k=url+'|'+m.id;if(done.has(k))continue;done.add(k);addE('BATCH',url,'',m);j.ms.push(m);}
+  }}}
   // 화면(XPLATFORM) → 서버 연결
   for(const e of db.entries){if(e.kind!=='URL'&&e.kind!=='XML')continue;const u=e.url.replace(/ #.*$/,'');
     if(!db.urlIndex.has(u))db.urlIndex.set(u,[]);if(!db.urlIndex.get(u).includes(e.m))db.urlIndex.get(u).push(e.m);
@@ -813,16 +932,36 @@ function buildModel(){
   for(const c of db.classes){if(!c.ui)continue;
     for(const ev of c.ui.events){const l=c.mByName.get(ev.handler);if(!l)continue;ev.m=l[0];
       addE('UI',(c.sum?c.sum+' ('+c.simple+')':c.simple)+' › '+(ev.text||ev.comp)+' '+ev.event,'',l[0]);}}
+  // 호출자를 찾지 못한 public 메서드 = 프레임워크·설정이 직접 부르는 진입 후보
+  {const NOTOP=/^(toString|equals|hashCode|compareTo|compare|clone|finalize|afterPropertiesSet|destroy|init|close|mapRow|setApplicationContext|setBeanFactory)$/;
+  for(const c of db.classes){if(c.kind!=='class'||c.ui||c.layer==='model'||c.layer==='util')continue;
+    for(const m of c.methods){if(m.entries.length||m.inn.length||m.acc||m.abstract||!m.out.length||!m.mods.includes('public')||m.mods.includes('static')||NOTOP.test(m.name))continue;
+      if(m.params.length===1&&/^set[A-Z]/.test(m.name)&&c.fields[decap(m.name.slice(3))])continue;
+      addE('TOP',c.simple+'.'+m.name+'()','',m);db.nTop++;}}}
+  db.projs=[...new Set(db.classes.map(c=>c.proj).concat(db.sqls.map(q=>q.proj)))].filter(Boolean).sort();
   db.fileMethods=new Map();for(const m of db.methods){const f=m.cls.file;if(!db.fileMethods.has(f))db.fileMethods.set(f,[]);db.fileMethods.get(f).push(m);}
-  db.fileSqls=new Map();for(const q of db.sqls)if(q.kind==='xml'){if(!db.fileSqls.has(q.file))db.fileSqls.set(q.file,[]);db.fileSqls.get(q.file).push(q);}
-  db.entries.sort((a,b)=>a.url<b.url?-1:a.url>b.url?1:0);
+  db.fileSqls=new Map();for(const q of db.sqls)if(q.kind!=='inline'){if(!db.fileSqls.has(q.file))db.fileSqls.set(q.file,[]);db.fileSqls.get(q.file).push(q);}
+  db.entries.sort((a,b)=>(EORD[a.kind]-EORD[b.kind])||(a.url<b.url?-1:a.url>b.url?1:0));
   db.sqls.sort((a,b)=>a.sid<b.sid?-1:1);
 }
 
 /* =====================================================================
  *  4. 파일 로딩
  * ===================================================================== */
-const SKIP_DIR=/(^|\/)(\.git|\.svn|\.idea|\.settings|node_modules|target|build|dist|out|classes|src\/test)\//;
+/* 분석 대상: Java · XML(설정/SQL/작업) · XPLATFORM 화면, 그리고 검색·열람용 텍스트(properties · 쉘 · ctl · sql) */
+const SRC_EXT=/\.(java|xml|xsql|xadl|xfdl|xjs|properties|sh|ksh|bat|cmd|ctl|sql)$/i;
+const SKIP_DIR=/(^|\/)(\.git|\.svn|\.idea|\.settings|\.metadata|node_modules|classes|\$[^\/]*)\//;
+const OUT_DIR=/(^|\/)(target|build|dist|out|lib)\//,BIN_DIR=/(^|\/)bin\//;
+/* 빌드 산출물 폴더는 src 바깥에 있을 때만 건너뛴다 (패키지 이름이 build, out 인 경우 보호) */
+const outside=(r,re)=>{const m=re.exec(r);return !!m&&!/(^|\/)src\//.test(r.slice(0,m.index+1));};
+const skipDir=r=>SKIP_DIR.test('/'+r)||outside(r,OUT_DIR);
+function useFile(p){
+  if(!SRC_EXT.test(p)||/(^|\/)src\/test\//.test(p))return false;
+  const r=p.slice(p.indexOf('/')+1);            // 선택한 최상위 폴더 이름은 검사하지 않는다
+  if(skipDir(r))return false;
+  return !outside(r,BIN_DIR)||/\.(sh|ksh|bat|cmd)$/i.test(p);
+}
+let LAST=null;
 function decode(buf,mode){
   if(mode!=='auto')return new TextDecoder(mode).decode(buf);
   const head=new TextDecoder('latin1').decode(buf.slice(0,200));
@@ -835,18 +974,25 @@ function progress(r,msg){const p=$('prog');p.style.display='block';p.firstElemen
 async function analyze(items,name){
   // items: [{path, read:()=>Promise<string>}]
   const t0=performance.now();
-  DB=newDB();DB.name=name;
-  const use=items.filter(f=>/\.(java|xml|xfdl|xjs)$/i.test(f.path)&&!SKIP_DIR.test('/'+f.path));
+  DB=newDB();DB.name=name;LAST={items,name};_pj.clear();
+  const use=items.filter(f=>useFile(f.path));
   if(!use.length){progress(0,'분석할 .java / .xml / .xfdl 파일을 찾지 못했습니다.');return;}
+  {const rs=new Set();for(const f of use){const m=/^(.*?)\/src\//.exec(f.path);if(m)rs.add(m[1]);else if(/\/pom\.xml$/.test(f.path))rs.add(f.path.slice(0,f.path.lastIndexOf('/')));}
+   DB.roots=[...rs].sort((a,b)=>b.length-a.length);}
   showWelcome(true);
   for(let i=0;i<use.length;i++){
     const f=use[i];
     try{
-      const text=await f.read();
+      let text=await f.read();
       if(text.length>4e6){DB.fails.push(f.path+' (4MB 초과, 건너뜀)');continue;}
       if(/\.java$/i.test(f.path)){DB.files.push(parseJava(f.path,text));DB.srcs.set(f.path,text);DB.nJava++;}
       else if(/\.(xfdl|xjs)$/i.test(f.path)){DB.files.push(parseXfdl(f.path,text));DB.srcs.set(f.path,text);DB.nUi++;}
-      else if(parseXml(f.path,text,DB)){DB.srcs.set(f.path,text);DB.nXml++;}
+      else if(/\.(xml|xsql|xadl)$/i.test(f.path)){parseXml(f.path,text,DB);DB.srcs.set(f.path,text);DB.nXml++;}
+      else{
+        if(/\.properties$/i.test(f.path))text=text.replace(/\\u([0-9a-fA-F]{4})/g,(x,c)=>String.fromCharCode(parseInt(c,16)));
+        if(/\.ctl$/i.test(f.path))parseCtl(f.path,text,DB);
+        DB.srcs.set(f.path,text);DB.nEtc++;
+      }
     }catch(e){DB.fails.push(f.path+' ('+e.message+')');}
     if(i%40===0){progress(i/use.length*0.9,'파일 분석 중… '+(i+1)+' / '+use.length);await tick();}
   }
@@ -866,11 +1012,11 @@ async function fromDrop(dt){
   const mode=$('enc').value,items=[];
   const roots=Array.from(dt.items).map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
   progress(0,'폴더 읽는 중…');
-  async function walk(en){
-    if(en.isFile){if(/\.(java|xml|xfdl|xjs)$/i.test(en.name))items.push({path:en.fullPath.replace(/^\//,''),read:()=>new Promise((res,rej)=>en.file(async f=>{try{res(decode(await f.arrayBuffer(),mode));}catch(e){rej(e);}},rej))});}
-    else if(en.isDirectory&&!SKIP_DIR.test('/'+en.name+'/')){const rd=en.createReader();for(;;){const batch=await new Promise((res,rej)=>rd.readEntries(res,rej));if(!batch.length)break;for(const c of batch)await walk(c);}}
+  async function walk(en,top){
+    if(en.isFile){if(SRC_EXT.test(en.name))items.push({path:en.fullPath.replace(/^\//,''),read:()=>new Promise((res,rej)=>en.file(async f=>{try{res(decode(await f.arrayBuffer(),mode));}catch(e){rej(e);}},rej))});}
+    else if(en.isDirectory&&(top||!skipDir(en.fullPath.replace(/^\/[^\/]*\//,'')+'/'))){const rd=en.createReader();for(;;){const batch=await new Promise((res,rej)=>rd.readEntries(res,rej));if(!batch.length)break;for(const c of batch)await walk(c);}}
   }
-  for(const r of roots)await walk(r);
+  for(const r of roots)await walk(r,true);
   await analyze(items,roots[0]?roots[0].name:'');
 }
 
@@ -884,20 +1030,28 @@ function h(tag,attrs){
   for(let i=2;i<arguments.length;i++){const c=arguments[i];if(c==null||c===false)continue;if(Array.isArray(c))c.forEach(x=>x&&el.appendChild(typeof x==='string'?document.createTextNode(x):x));else el.appendChild(typeof c==='string'?document.createTextNode(c):c);}
   return el;
 }
-const kindOf=p=>/\.java$/i.test(p)?'java':/\.(xfdl|xjs)$/i.test(p)?'ui':'xml';
+const kindOf=p=>/\.java$/i.test(p)?'java':/\.(xfdl|xjs)$/i.test(p)?'ui':/\.(xml|xsql|xadl)$/i.test(p)?'xml':'etc';
+const isCode=p=>{const k=kindOf(p);return k==='java'||k==='ui';};
+const fileBadge=p=>{const k=kindOf(p);return h('span',{class:'bd '+(k==='java'?'etc':k==='ui'?'screen':k==='xml'?'sql':'util'),title:p,text:k==='java'?'J':k==='ui'?'UI':k==='xml'?'X':'T'});};
+/* 진입점 종류 → 묶음 */
+const EGRP={URL:'url',XML:'url',CTRL:'url',UI:'ui',BATCH:'batch',MAIN:'batch',TOP:'top'};
+const EGL={url:'URL',ui:'화면',batch:'배치',top:'호출자 없음'};
+const EORD={URL:0,XML:0,CTRL:0,UI:1,BATCH:2,MAIN:2,TOP:3};
+const EKL={URL:'URL',XML:'XML 매핑',CTRL:'매핑 미확인',UI:'화면 이벤트',BATCH:'배치 작업',MAIN:'main',TOP:'호출자 없음(진입 후보)'};
 const LAYER={screen:['UI','화면(XPLATFORM)'],controller:['C','Controller'],service:['S','Service'],dao:['D','DAO'],model:['V','VO/Model'],util:['U','Util'],etc:['·','기타'],sql:['SQL','SQL'],table:['T','테이블']};
 const badge=(layer,txt)=>h('span',{class:'bd '+layer,title:LAYER[layer][1],text:txt||LAYER[layer][0]});
 const mLabel=m=>m.cls.simple+'.'+m.name+'()';
 const mSig=m=>(m.ret?m.ret+' ':'')+m.name+'('+m.params.map(p=>(lastSeg(p.type)+' '+p.name).trim()).join(', ')+')';
 const CRUD={R:'조회',C:'등록',U:'수정',D:'삭제',M:'병합',P:'프로시저','?':'기타'};
-const S={sel:null,tab:'flow',stab:'entry',hist:[],depth:4,hideAcc:true,hideUtil:false,showAll:false,showDoc:true,focusEl:null};
+const S={sel:null,tab:'flow',stab:'entry',proj:'',ek:'',hist:[],depth:4,hideAcc:true,hideUtil:false,showAll:false,showDoc:true,focusEl:null};
 const docSpan=x=>x&&S.showDoc?h('span',{class:'doc',text:'— '+x,title:x}):null;
 
 function showWelcome(busy){$('welcome').classList.remove('hide');$('app').classList.add('hide');}
 function startUI(){
   $('welcome').classList.add('hide');$('app').classList.remove('hide');$('swrap').classList.remove('hide');$('btnFind').classList.remove('hide');
   $('proj').textContent=DB.name?'📁 '+DB.name:'';$('proj').title=DB.name;
-  S.sel=null;S.hist=[];S.stab=DB.entries.length?'entry':'class';
+  S.sel=null;S.hist=[];S.stab=DB.entries.length?'entry':'class';S.proj='';S.ek='';
+  {const sp=$('spj');sp.innerHTML='';sp.appendChild(h('option',{value:''},'전체 프로젝트 ('+DB.projs.length+')'));for(const p of DB.projs)sp.appendChild(h('option',{value:p},p));sp.classList.toggle('hide',DB.projs.length<2);}
   renderSideTabs();renderSide();render();
   $('dbody').innerHTML='';$('dbody').appendChild(h('div',{class:'empty',text:'흐름에서 항목을 클릭하면 소스와 SQL이 여기에 표시됩니다.'}));
 }
@@ -912,31 +1066,38 @@ function renderSide(){
   const LIM=400;let n=0,total=0;
   const add=(el)=>{total++;if(n<LIM){box.appendChild(el);n++;}};
   const hit=s=>!q||s.toLowerCase().includes(q);
+  const inP=p=>!S.proj||p===S.proj;
   if(S.stab==='entry'){
-    for(const e of DB.entries){if(!hit(e.url+' '+mLabel(e.m)+' '+(e.m.sum||'')))continue;
+    const cnt={};for(const e of DB.entries)if(inP(e.m.cls.proj)){const g=EGRP[e.kind];cnt[g]=(cnt[g]||0)+1;}
+    const gs=Object.keys(EGL).filter(g=>cnt[g]);
+    if(S.ek&&!cnt[S.ek])S.ek='';
+    if(gs.length>1){const bar=h('div',{class:'fchips'});
+      for(const g of [''].concat(gs))bar.appendChild(h('button',{class:S.ek===g?'on':'',title:g==='top'?'프로젝트 안에서 호출하는 곳을 찾지 못한 public 메서드입니다. 프레임워크·설정·화면이 직접 부르는 진입점일 가능성이 높습니다.':'',onclick:()=>{S.ek=g;renderSide();}},g?EGL[g]+' '+cnt[g]:'전체'));
+      box.appendChild(bar);}
+    for(const e of DB.entries){if(!inP(e.m.cls.proj)||(S.ek&&EGRP[e.kind]!==S.ek)||!hit(e.url+' '+mLabel(e.m)+' '+(e.m.sum||'')))continue;
       add(h('div',{class:'li'+(S.sel&&S.sel.m===e.m?' on':''),onclick:()=>select({t:'m',m:e.m})},
         h('div',{class:'t1'},badge(e.m.cls.layer),e.http?h('span',{class:'tag',text:e.http}):null,h('span',{text:e.url,title:e.url})),
-        h('div',{class:'t2',text:(e.m.sum?e.m.sum+'  ·  ':'')+mLabel(e.m)+'  ·  '+e.kind})));}
+        h('div',{class:'t2',text:(e.m.sum?e.m.sum+'  ·  ':'')+mLabel(e.m)+'  ·  '+EKL[e.kind]})));}
   }else if(S.stab==='class'){
     const order={screen:-1,controller:0,service:1,dao:2,etc:3,util:4,model:5};
-    const list=DB.classes.filter(c=>hit(c.fqn+' '+(c.sum||''))).sort((a,b)=>order[a.layer]-order[b.layer]||(a.simple<b.simple?-1:1));
+    const list=DB.classes.filter(c=>inP(c.proj)&&hit(c.fqn+' '+(c.sum||''))).sort((a,b)=>order[a.layer]-order[b.layer]||(a.simple<b.simple?-1:1));
     for(const c of list){
       const open=S.openCls===c;
       add(h('div',{class:'li'+(S.sel&&S.sel.cls===c?' on':''),onclick:()=>{S.openCls=open?null:c;select({t:'c',cls:c});}},
         h('div',{class:'t1'},badge(c.layer),h('span',{text:c.simple}),h('span',{class:'tag',text:c.kind==='interface'?'interface':c.methods.length+' 메서드'})),
-        h('div',{class:'t2',text:(c.sum?c.sum+'  ·  ':'')+c.pkg})));
+        h('div',{class:'t2',text:(c.sum?c.sum+'  ·  ':'')+c.pkg+(DB.projs.length>1&&!S.proj?'  ·  '+c.proj:'')})));
       if(open)for(const m of c.methods)add(h('div',{class:'li sub'+(S.sel&&S.sel.m===m?' on':''),onclick:()=>select({t:'m',m})},h('div',{class:'t1'},h('span',{text:m.name+'()'}),h('span',{class:'tag',text:'L'+m.line})),m.sum?h('div',{class:'t2',text:m.sum}):null));
     }
   }else if(S.stab==='sql'){
-    for(const s of DB.sqls){if(!hit(s.sid+' '+s.ns+' '+(s.sum||'')+' '+s.tables.map(t=>t.name).join(' ')))continue;
+    for(const s of DB.sqls){if(!inP(s.proj)||!hit(s.sid+' '+s.ns+' '+(s.sum||'')+' '+s.tables.map(t=>t.name).join(' ')))continue;
       add(h('div',{class:'li'+(S.sel&&S.sel.sql===s?' on':''),onclick:()=>select({t:'sql',sql:s})},
-        h('div',{class:'t1'},badge('sql'),h('span',{text:s.sid,title:s.sid}),s.callers.length?null:h('span',{class:'tag warn',text:'미사용?'})),
+        h('div',{class:'t1'},badge('sql'),h('span',{text:s.sid,title:s.sid}),s.callers.length||s.kind!=='xml'?null:h('span',{class:'tag warn',text:'미사용?'})),
         h('div',{class:'t2',text:(s.sum?s.sum+'  ·  ':'')+(s.tables.map(t=>t.name).join(', ')||s.file)})));}
   }else if(S.stab==='file'){
-    for(const fp of [...DB.srcs.keys()].sort()){if(!hit(fp))continue;
-      const i=fp.lastIndexOf('/'),kd=kindOf(fp),isJ=kd!=='xml',n=isJ?(DB.fileMethods.get(fp)||[]).length:(DB.fileSqls.get(fp)||[]).length;
+    for(const fp of [...DB.srcs.keys()].sort()){if(!inP(projOf(fp))||!hit(fp))continue;
+      const i=fp.lastIndexOf('/'),kd=kindOf(fp),isJ=isCode(fp),n=isJ?(DB.fileMethods.get(fp)||[]).length:(DB.fileSqls.get(fp)||[]).length;
       add(h('div',{class:'li'+(S.sel&&S.sel.path===fp?' on':''),onclick:()=>select({t:'f',path:fp})},
-        h('div',{class:'t1'},h('span',{class:'bd '+(kd==='java'?'etc':kd==='ui'?'screen':'sql'),text:kd==='java'?'J':kd==='ui'?'UI':'X'}),h('span',{text:fp.slice(i+1)}),h('span',{class:'tag',text:n+(kd==='java'?' 메서드':kd==='ui'?' 함수':' SQL')})),
+        h('div',{class:'t1'},fileBadge(fp),h('span',{text:fp.slice(i+1)}),isJ||n?h('span',{class:'tag',text:n+(kd==='java'?' 메서드':kd==='ui'?' 함수':' SQL')}):null),
         h('div',{class:'t2',text:fp.slice(0,Math.max(0,i)),title:fp})));}
   }else{
     const list=[...DB.tables.values()].sort((a,b)=>a.name<b.name?-1:1);
@@ -987,8 +1148,8 @@ function render(){
   else{tool.classList.add('hide');renderClass(view,sel.cls);}
 }
 /* ---------- 트리 공통 ---------- */
-const sqlGroupKey=s=>s.kind==='xml'?(s.ns?s.ns+'.':'')+s.sid:s.key;
-function sqlVariants(s){return s.kind==='xml'?(DB.sqlIndex.get((s.ns?s.ns+'.':'')+s.sid)||[s]).filter(q=>sqlGroupKey(q)===sqlGroupKey(s)):[s];}
+const sqlGroupKey=s=>s.kind!=='xml'?s.key:s.ns?s.ns+'.'+s.sid:s.gen?s.fb+'.'+s.sid:s.sid;
+function sqlVariants(s){return s.kind==='xml'?(DB.sqlIndex.get(sqlGroupKey(s))||[s]).filter(q=>sqlGroupKey(q)===sqlGroupKey(s)):[s];}
 function kidsDown(it){
   if(it.t==='sql')return it.sql.tables.map(t=>({t:'tb',tb:DB.tables.get(t.name),ops:t.ops}));
   if(it.t!=='m')return [];
@@ -1081,13 +1242,13 @@ function reachEntries(sel){
   const start=sel.t==='m'?[sel.m]:sel.t==='sql'?sel.sql.callers.slice():[].concat(...sel.tb.sqls.map(x=>x.sql.callers));
   const seen=new Set(start),q=start.slice(),out=new Map();
   while(q.length){const m=q.shift();for(const e of m.entries)out.set(e.url+'|'+m.id,e);for(const x of m.inn)if(!seen.has(x.from)){seen.add(x.from);q.push(x.from);}}
-  return [...out.values()].sort((a,b)=>a.url<b.url?-1:1);
+  return [...out.values()].sort((a,b)=>(EORD[a.kind]-EORD[b.kind])||(a.url<b.url?-1:1));
 }
 function renderRev(view,sel){
   const es=reachEntries(sel);
   const box=h('div',{class:'box',style:'margin-bottom:12px'},h('h3',{text:'영향받는 진입점(화면/URL) '+es.length+'건'}));
   if(!es.length)box.appendChild(h('div',{class:'note',text:'이 항목에 도달하는 진입점을 찾지 못했습니다. (리플렉션·동적 호출·미분석 설정일 수 있습니다)'}));
-  for(const e of es.slice(0,200))box.appendChild(h('div',{class:'rk',onclick:()=>select({t:'m',m:e.m})},badge(e.m.cls.layer),h('span',{class:'nm',text:(e.http?e.http+' ':'')+e.url}),h('span',{class:'v',text:mLabel(e.m)})));
+  for(const e of es.slice(0,200))box.appendChild(h('div',{class:'rk',onclick:()=>select({t:'m',m:e.m})},badge(e.m.cls.layer),h('span',{class:'nm',text:(e.http?e.http+' ':'')+e.url}),e.kind==='TOP'||e.kind==='BATCH'?h('span',{class:'tag',text:EGL[EGRP[e.kind]]}):null,h('span',{class:'v',text:mLabel(e.m)})));
   view.appendChild(box);
   if(sel.t==='table'){
     const t=h('div',{class:'box',style:'margin-bottom:12px'},h('h3',{text:'CRUD 요약'}));
@@ -1241,7 +1402,7 @@ function runSearch(o){
   let re;try{re=new RegExp(o.regex?o.q:o.q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'+(o.cs?'':'i'));}catch(e){res.err='정규식 오류: '+e.message;return res;}
   const MAX=3000;
   for(const p of [...DB.srcs.keys()].sort()){
-    const kd=kindOf(p),isJ=kd!=='xml';if(o.scope!=='all'&&o.scope!==kd)continue;
+    const kd=kindOf(p);if(o.scope!=='all'&&o.scope!==kd)continue;
     const src=DB.srcs.get(p);re.lastIndex=0;let m,hits=null,pos=0,line=1;
     while((m=re.exec(src))){
       if(m[0]===''){re.lastIndex++;continue;}
@@ -1266,7 +1427,7 @@ function renderSearch(head,tool,view,sel){
   const go=()=>{o.q=$('fq').value;sel.res=null;render();const f=$('fq');f.focus();f.setSelectionRange(f.value.length,f.value.length);};
   const chk=(k,l)=>h('label',null,h('input',Object.assign({type:'checkbox',onchange:e=>{o[k]=e.target.checked;sel.res=null;o.q=$('fq').value;render();}},o[k]?{checked:''}:{})),l);
   const sc=h('select',{onchange:e=>{o.scope=e.target.value;sel.res=null;o.q=$('fq').value;render();}});
-  for(const [v,l] of [['all','전체'],['java','Java만'],['ui','화면(xfdl/xjs)만'],['xml','XML만']])sc.appendChild(h('option',Object.assign({value:v},o.scope===v?{selected:''}:{}),l));
+  for(const [v,l] of [['all','전체'],['java','Java만'],['ui','화면(xfdl/xjs)만'],['xml','XML만'],['etc','기타(properties·쉘·ctl·sql)만']])sc.appendChild(h('option',Object.assign({value:v},o.scope===v?{selected:''}:{}),l));
   tool.append(h('input',{type:'text',id:'fq',value:o.q,placeholder:'찾을 문자열 입력 후 Enter (예: 테이블명, 에러코드, 변수명, 주석 문구)',style:'flex:1;min-width:220px',onkeydown:e=>{if(e.key==='Enter')go();}}),h('button',{class:'pri',onclick:go},'검색'),chk('cs','대소문자 구분'),chk('regex','정규식'),sc);
   if(!o.q){view.appendChild(h('div',{class:'empty',text:'찾을 문자열을 입력하세요. 결과의 줄을 클릭하면 오른쪽에 해당 소스와 "흐름상 위치"(어느 화면/URL에서 어떤 경로로 도달하는지)가 표시됩니다.'}));return;}
   if(!sel.res)sel.res=runSearch(o);
@@ -1276,7 +1437,7 @@ function renderSearch(head,tool,view,sel){
   if(!res.total){view.appendChild(h('div',{class:'empty',text:'일치하는 내용이 없습니다.'}));return;}
   let onRow=null;
   for(const f of res.files){
-    const i=f.path.lastIndexOf('/'),isJ=kindOf(f.path)!=='xml';
+    const i=f.path.lastIndexOf('/'),isJ=isCode(f.path);
     const box=h('div',{class:'box',style:'margin-bottom:10px;padding:8px 10px'});
     box.appendChild(h('div',{class:'fh',title:'파일 구조 보기',onclick:()=>select({t:'f',path:f.path})},h('b',{text:f.path.slice(i+1)}),h('span',{class:'tag',text:f.hits.length+'줄'}),h('span',{class:'dir',text:f.path.slice(0,Math.max(0,i))})));
     let last;
@@ -1285,7 +1446,7 @@ function renderSearch(head,tool,view,sel){
       if(own!==last){last=own;
         if(m)box.appendChild(h('div',{class:'mh',onclick:()=>select({t:'m',m})},badge(m.cls.layer),h('span',{style:'color:var(--text)',text:mLabel(m)}),m.sum?h('span',{class:'doc',text:'— '+m.sum}):null,m.entries[0]?h('span',{class:'tag url',text:m.entries[0].url}):null));
         else if(q)box.appendChild(h('div',{class:'mh',onclick:()=>select({t:'sql',sql:q})},badge('sql'),h('span',{style:'color:var(--text)',text:q.sid}),q.sum?h('span',{class:'doc',text:'— '+q.sum}):null));
-        else box.appendChild(h('div',{class:'mh',style:'cursor:default',text:isJ?'(메서드 밖: 필드 · import · 화면 레이아웃 등)':'(SQL 밖)'}));}
+        else box.appendChild(h('div',{class:'mh',style:'cursor:default',text:isJ?'(메서드 밖: 필드 · import · 화면 레이아웃 등)':DB.fileSqls.has(f.path)?'(SQL 밖)':'(설정 · 스크립트)'}));}
       const lead=ht.text.length-ht.text.replace(/^\s+/,'').length,cut=Math.min(lead,ht.a);
       const t=ht.text.slice(cut,cut+400),a=ht.a-cut,b=ht.b-cut;
       const row=h('div',{class:'hr'},h('span',{class:'ln',text:String(ht.line)}),h('span',null,t.slice(0,a),h('mark',{text:t.slice(a,b)}),t.slice(b)));
@@ -1299,11 +1460,11 @@ function renderSearch(head,tool,view,sel){
   }
 }
 function renderFile(head,tool,view,sel){
-  const fp=sel.path,i=fp.lastIndexOf('/'),kd=kindOf(fp),isJ=kd!=='xml';
-  head.appendChild(h('span',{class:'bd '+(kd==='java'?'etc':kd==='ui'?'screen':'sql'),text:kd==='java'?'J':kd==='ui'?'UI':'X'}));
+  const fp=sel.path,i=fp.lastIndexOf('/'),isJ=isCode(fp);
+  head.appendChild(fileBadge(fp));
   head.appendChild(h('span',{class:'ttl',text:fp.slice(i+1)}));head.appendChild(h('span',{class:'sub',text:fp.slice(0,Math.max(0,i)),title:fp}));
   tool.classList.add('hide');
-  view.appendChild(h('p',{class:'note',text:'이 파일에 들어 있는 '+(isJ?'클래스와 메서드':'SQL')+'입니다. 항목을 클릭하면 흐름 화면으로 이동합니다. 전체 소스는 오른쪽에 표시됩니다.'}));
+  view.appendChild(h('p',{class:'note',text:'이 파일에 들어 있는 '+(isJ?'클래스와 메서드':'SQL · 작업 정의')+'입니다. 항목을 클릭하면 흐름 화면으로 이동합니다. 전체 소스는 오른쪽에 표시됩니다.'}));
   if(isJ){
     const cs=DB.classes.filter(c=>c.file===fp);
     if(!cs.length)view.appendChild(h('div',{class:'empty',text:'클래스를 찾지 못했습니다.'}));
@@ -1315,7 +1476,9 @@ function renderFile(head,tool,view,sel){
     }
   }else{
     const b=h('div',{class:'box'});const qs=DB.fileSqls.get(fp)||[];
-    if(!qs.length)b.appendChild(h('div',{class:'note',text:'SQL 정의가 없는 설정 파일입니다 (빈 설정 · URL 매핑 등).'}));
+    const js=DB.jobs.filter(j=>j.file===fp);
+    for(const j of js)b.appendChild(h('div',{class:'rk',onclick:j.ms&&j.ms[0]?()=>select({t:'m',m:j.ms[0]}):null},h('span',{class:'tag',text:'JOB'}),h('span',{class:'nm',text:j.id+'  →  '+j.steps.map(st=>(st.id?st.id+': ':'')+st.refs.map(r=>lastSeg(r.cls||r.bean)).join(', ')).join('  /  ')}),j.ms&&j.ms.length?h('span',{class:'v',text:'진입점 '+j.ms.length}):h('span',{class:'tag warn',text:'클래스 미확인'})));
+    if(!qs.length&&!js.length)b.appendChild(h('div',{class:'note',text:kindOf(fp)==='etc'?'설정 · 스크립트 파일입니다. 내용은 오른쪽에 표시되며 "소스 검색" 대상에 포함됩니다.':'SQL 정의가 없는 설정 파일입니다 (빈 설정 · URL 매핑 등). "소스 검색" 대상에는 포함됩니다.'}));
     for(const q of qs)b.appendChild(h('div',{class:'rk',onclick:()=>select({t:'sql',sql:q})},badge('sql'),h('span',{class:'nm'},q.sid,q.sum?h('span',{class:'doc',text:'  — '+q.sum}):null),h('span',{class:'v',text:'L'+q.line+' · 사용 '+q.callers.length})));
     view.appendChild(b);
   }
@@ -1382,6 +1545,10 @@ function renderClass(view,c){
   }
   const nf=Object.keys(c.fields).length;
   if(nf){const b=h('div',{class:'box',style:'margin-bottom:12px'},h('h3',{text:(c.ui?'데이터셋 ':'필드 ')+nf+'개'+(c.layer==='model'?' (항목 정의)':'')}));b.appendChild(fieldTable(c));if(c.layer==='model')view.insertBefore(b,view.children[1]||null);else view.appendChild(b);}
+  {const fq=(DB.byFb.get(c.simple)||[]).filter(q=>DB.projs.length<2||q.proj===c.proj);
+   if(fq.length&&!c.ui){const b=h('div',{class:'box',style:'margin-bottom:12px'},h('h3',{text:'이 클래스와 이름이 같은 쿼리/제어 파일의 SQL '+fq.length+'건'}));
+     for(const q of fq.slice(0,80))b.appendChild(h('div',{class:'rk',onclick:()=>select({t:'sql',sql:q})},badge('sql'),h('span',{class:'nm'},q.sid,q.sum?h('span',{class:'doc',text:'  — '+q.sum}):null),h('span',{class:'v',text:CRUD[q.type]+' · 사용 '+q.callers.length})));
+     view.appendChild(b);}}
   const b3=h('div',{class:'box'},h('h3',{text:'메서드 '+c.methods.length+'개'}));
   for(const m of c.methods)b3.appendChild(h('div',{class:'rk',onclick:()=>select({t:'m',m})},h('span',{class:'nm'},mSig(m),m.sum?h('span',{class:'doc',text:'  — '+m.sum}):null),m.entries[0]?h('span',{class:'tag url',text:m.entries[0].url}):null,h('span',{class:'v',text:'호출 '+m.out.length+' · 피호출 '+m.inn.length})));
   view.appendChild(b3);
@@ -1390,12 +1557,15 @@ function renderClass(view,c){
 function renderDash(view){
   const cards=h('div',{class:'cards'});
   const card=(n,l)=>cards.appendChild(h('div',{class:'card'},h('div',{class:'n',text:String(n)}),h('div',{class:'l',text:l})));
-  card(DB.nJava,'Java 파일');card(DB.nXml,'설정/SQL XML');if(DB.nUi){card(DB.nUi,'화면/스크립트(xfdl·xjs)');card(DB.uiMiss,'화면→서버 미연결 URL');}card(DB.classes.length,'클래스');card(DB.methods.length,'메서드');card(DB.entries.length,'진입점(URL 등)');card(DB.sqls.length,'SQL');card(DB.tables.size,'테이블');card(DB.unresolved,'해석 못한 호출');if(DB.sqlKeys&&DB.sqlKeys.length)card(DB.sqlMiss.length,'SQL ID 불일치 의심');
+  card(DB.nJava,'Java 파일');card(DB.nXml,'설정/SQL XML');if(DB.nEtc)card(DB.nEtc,'기타 파일(검색·열람용)');if(DB.nUi){card(DB.nUi,'화면/스크립트(xfdl·xjs)');card(DB.uiMiss,'화면→서버 미연결 URL');}card(DB.classes.length,'클래스');card(DB.methods.length,'메서드');card(DB.entries.length-DB.nTop,'진입점(URL·화면·배치)');if(DB.nTop)card(DB.nTop,'호출자 없는 메서드(진입 후보)');if(DB.jobs.length)card(DB.jobs.length,'배치 작업 정의');card(DB.sqls.length,'SQL');card(DB.tables.size,'테이블');card(DB.unresolved,'해석 못한 호출');if(DB.sqlKeys&&DB.sqlKeys.length)card(DB.sqlMiss.length,'SQL ID 불일치 의심');
   view.appendChild(cards);
   view.appendChild(h('p',{class:'note',text:'왼쪽 목록에서 진입점(URL)이나 메서드를 고르면 호출 흐름이 그려집니다. 분석 시간 '+DB.ms+'ms.'}));
   const g=h('div',{class:'grid2'});view.appendChild(g);
   const rank=(title,rows,max)=>{const b=h('div',{class:'box'},h('h3',{text:title}));if(!rows.length)b.appendChild(h('div',{class:'note',text:'없음'}));
     for(const r of rows)b.appendChild(h('div',{class:'rk',onclick:r.go},r.bd,h('span',{class:'nm',text:r.nm,title:r.nm}),h('span',{style:'width:90px;flex:none'},h('div',{class:'bar',style:'width:'+Math.max(3,Math.round(r.v/max*100))+'%'})),h('span',{class:'v',text:String(r.v)})));g.appendChild(b);};
+  if(DB.projs.length>1){const pc={};for(const c of DB.classes)pc[c.proj]=(pc[c.proj]||0)+1;
+    const pr=DB.projs.map(p=>({bd:h('span',{class:'bd etc',text:'P'}),nm:p,v:pc[p]||0,go:()=>{S.proj=p;$('spj').value=p;S.stab='class';renderSideTabs();renderSide();}}));
+    rank('프로젝트별 클래스 수'+(DB.dupFqn?' · 이름이 겹치는 클래스 '+DB.dupFqn+'개는 같은 프로젝트 것으로 연결':''),pr,Math.max(1,...pr.map(r=>r.v)));}
   const lc={};for(const c of DB.classes)lc[c.layer]=(lc[c.layer]||0)+1;
   const lrows=Object.keys(lc).sort((a,b)=>lc[b]-lc[a]).map(k=>({bd:badge(k),nm:LAYER[k][1],v:lc[k],go:()=>{S.stab='class';renderSideTabs();renderSide();}}));
   rank('계층별 클래스 수',lrows,Math.max(1,...lrows.map(r=>r.v)));
@@ -1428,10 +1598,11 @@ function hiJava(code){
     last=re.lastIndex;}
   return out+esc(code.slice(last));
 }
+const hiPlain=code=>code.split('\n').map(x=>/^\s*(#|--|REM\b)/i.test(x)?'<span class="cm">'+esc(x)+'</span>':esc(x)).join('\n');
 function srcBlock(path,from,to,hl){
   const src=DB.srcs.get(path);if(!src)return h('div',{class:'empty',text:'소스를 찾을 수 없습니다.'});
   const lines=src.split('\n');from=Math.max(1,from);to=Math.min(lines.length,to);
-  const html=hiJava(lines.slice(from-1,to).join('\n').replace(/\r/g,'')).split('\n');
+  const html=(kindOf(path)==='etc'?hiPlain:hiJava)(lines.slice(from-1,to).join('\n').replace(/\r/g,'')).split('\n');
   const pre=h('pre',{class:'src'});
   pre.innerHTML=html.map((l,i)=>'<span class="l'+(hl===from+i?' hl':'')+'" data-n="'+(from+i)+'">'+(l||' ')+'</span>').join('');
   return pre;
@@ -1459,11 +1630,12 @@ function focusDetail(it){
   }else if(it.t==='sql'){
     const s=it.sql,sec=h('div',{class:'dsec'});
     sec.appendChild(h('h4',null,badge('sql'),' '+s.sid));
-    sec.appendChild(h('div',{class:'kv',text:(s.ns?'namespace: '+s.ns+'  ·  ':'')+CRUD[s.type]+(s.kind==='inline'?'  ·  Java 소스 내 문자열에서 추출(추정)':'')}));
+    sec.appendChild(h('div',{class:'kv',text:(s.ns?'namespace: '+s.ns+'  ·  ':'')+CRUD[s.type]+(s.kind==='inline'?'  ·  Java 소스 내 문자열에서 추출(추정)':s.kind==='ctl'?'  ·  SQL*Loader 제어파일':s.gen?'  ·  형식 미확인 XML에서 추출(추정)':'')}));
     sec.appendChild(h('div',{class:'kv',text:s.file+' : '+s.line+'행'}));
     if(s.sum)sec.appendChild(h('div',{class:'docbox',text:s.sum}));
     if(s.tables.length)sec.appendChild(h('div',{class:'kv',style:'margin-top:4px'},s.tables.map(t=>h('span',{class:'tag tb',text:t.name+' ('+t.ops+')',onclick:()=>select({t:'table',tb:DB.tables.get(t.name)})}))));
-    {const vs=sqlVariants(s);if(vs.length>1){const d=h('div',{class:'kv',style:'margin-top:4px'},'같은 ID의 다른 파일(DB별 등): ');vs.forEach(q=>d.appendChild(h('span',{class:'chip',onclick:()=>focusDetail({t:'sql',sql:q})},(q===s?'● ':'')+q.file.split('/').pop())));sec.appendChild(d);}}
+    {const vs=sqlVariants(s);if(vs.length>1){const d=h('div',{class:'kv',style:'margin-top:4px'},'같은 ID의 다른 파일(DB별 등): ');vs.slice(0,12).forEach(q=>d.appendChild(h('span',{class:'chip',title:q.file,onclick:()=>focusDetail({t:'sql',sql:q})},(q===s?'● ':'')+(DB.projs.length>1?q.proj+' / ':'')+q.file.split('/').pop())));if(vs.length>12)d.appendChild(h('span',{class:'tag',text:'외 '+(vs.length-12)}));sec.appendChild(d);}}
+    {const oc=s.fb&&s.kind!=='inline'?(DB.bySimple.get(s.fb)||[]).filter(c=>!c.ui&&(DB.projs.length<2||c.proj===s.proj)):[];if(oc.length){const d=h('div',{class:'kv',style:'margin-top:4px'},'파일명이 같은 클래스: ');oc.slice(0,4).forEach(c=>d.appendChild(h('span',{class:'chip',onclick:()=>select({t:'c',cls:c})},badge(c.layer),c.simple)));sec.appendChild(d);}}
     sec.appendChild(h('div',{class:'acts'},h('button',{onclick:()=>select({t:'sql',sql:s})},'이 SQL을 쓰는 곳 역추적')));
     box.appendChild(sec);box.appendChild(h('pre',{class:'sql',text:s.text.replace(/\n[ \t]{6,}/g,'\n    ')}));
   }else if(it.t==='file'){
@@ -1498,6 +1670,20 @@ $('btnOpen').onclick=$('btnOpen2').onclick=()=>$('dir').click();
 $('dir').onchange=e=>{if(e.target.files.length){showWelcome();fromInput(e.target.files).catch(err=>progress(0,'오류: '+err.message));}e.target.value='';};
 $('sq').oninput=renderSide;
 $('btnFind').onclick=()=>openSearch(S.sel&&S.sel.t==='q'?S.sel.o.q:'');
+$('spj').onchange=e=>{S.proj=e.target.value;renderSide();};
+function openCfg(){
+  const names={controller:'Controller (화면 요청을 받는 진입 클래스)',service:'Service (업무 로직)',dao:'DAO (DB 접근)',model:'VO / Model (데이터 묶음)',util:'Util (공통 기능)'},inp={};
+  const bg=h('div',{class:'modal',onclick:e=>{if(e.target===bg)bg.remove();}});
+  const bx=h('div',{class:'mbox'},h('h3',{text:'계층 분류 규칙 (클래스명 접미사)'}),
+    h('p',{class:'note',text:'클래스 이름이 아래 접미사로 끝나면 해당 계층으로 분류합니다. 쉼표로 구분하고 대소문자를 구분합니다. 위에서부터 먼저 맞는 계층이 적용되며, 이 PC의 브라우저에만 저장됩니다.'}));
+  for(const k in RULE_DEF){inp[k]=h('input',{type:'text',value:RULES[k],spellcheck:'false'});bx.appendChild(h('label',null,badge(k),' '+names[k],inp[k]));}
+  bx.appendChild(h('div',{class:'acts'},
+    h('button',{class:'pri',onclick:()=>{for(const k in inp)RULES[k]=inp[k].value;try{localStorage.setItem('jfe.rules',JSON.stringify(RULES));}catch(e){}loadRules();bg.remove();if(LAST)analyze(LAST.items,LAST.name).catch(err=>progress(0,'오류: '+err.message));}},LAST?'저장 후 다시 분석':'저장'),
+    h('button',{onclick:()=>{for(const k in inp)inp[k].value=RULE_DEF[k];}},'기본값으로'),
+    h('button',{onclick:()=>bg.remove()},'닫기')));
+  bg.appendChild(bx);document.body.appendChild(bg);
+}
+$('btnCfg').onclick=openCfg;
 document.addEventListener('keydown',e=>{if(DB&&(e.ctrlKey||e.metaKey)&&e.shiftKey&&(e.key==='F'||e.key==='f')){e.preventDefault();openSearch('');}});
 $('gq').oninput=e=>gsearch(e.target.value);
 $('gq').onblur=()=>setTimeout(()=>$('gres').style.display='none',150);
