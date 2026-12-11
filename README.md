@@ -1,5 +1,9 @@
 # Java Flow Explorer
 
+> 이 저장소에는 로컬 전용 코드 흐름 분석 페이지가 두 개 있습니다.
+> - `java-flow-explorer.html` — 레거시 Java 백엔드용 (아래 설명)
+> - `python-flow-explorer.html` — 학습 배치(쉘 + Python) · 추천 API(FastAPI) 프로젝트용 ([설명으로 이동](#python-flow-explorer))
+
 레거시 Java 백엔드(Spring / Anyframe / iBATIS / Struts)의 복잡한 호출 흐름을
 **URL → Controller → Service → DAO → SQL → 테이블**까지 한눈에 보여주는 로컬 전용 분석 페이지입니다.
 
@@ -72,3 +76,92 @@ SQL ID 불일치 의심 5건은 모두 실제 결함이었습니다. 분석 시�
 
 정적 분석이므로 리플렉션, 런타임에 조립되는 SQL ID, 외부 라이브러리(jar) 내부 흐름은 추적하지 못합니다.
 구현체가 여러 개인 인터페이스 호출은 후보를 모두 보여줍니다("구현체 후보" 표시).
+
+---
+
+# Python Flow Explorer
+
+**학습 서버의 배치(쉘 스크립트 → Python)** 와 **추천 서버의 FastAPI 서비스**로 이루어진 프로젝트를
+폴더만 고르면 분석해 주는 로컬 전용 페이지입니다.
+
+- 배치: **cron → 쉘 스크립트 → Python 스크립트 → 함수 → SQL · 테이블 · 파일 · 모델**
+- API: **URL → 라우터 함수 → 서비스 → 모델 · DB · Redis**
+- 연결: **학습 배치가 만든 산출물(모델 파일 · 테이블 · Redis 키)을 추천 API의 어느 코드가 읽는지**
+
+파일 하나(`python-flow-explorer.html`)가 전부이고, 설치 · 서버 · Python 실행 환경이 필요 없습니다.
+외부 통신이 전혀 없어 폐쇄망에서 그대로 동작하며, 소스는 브라우저 메모리에서만 분석됩니다.
+
+## 사용법
+
+1. `python-flow-explorer.html`을 Chrome 또는 Edge로 엽니다(더블클릭).
+2. **프로젝트 폴더 선택**을 누르거나 폴더를 끌어다 놓습니다.
+   - 브라우저는 보안상 "경로 문자열"만으로 폴더를 읽을 수 없어, 폴더 선택 창(또는 끌어다 놓기)을 사용합니다.
+   - **학습 서버 코드와 추천 서버 코드를 함께 담은 상위 폴더**를 고르면 둘 사이의 연결까지 보여줍니다.
+     (두 코드가 떨어져 있으면 한 폴더 아래에 나란히 복사해 두고 그 폴더를 고르세요)
+3. 왼쪽에서 배치 스크립트 · API URL · 코드 · 데이터를 고릅니다.
+
+**샘플 프로젝트로 체험** 버튼으로 내장 예제(일배치 + 추천 API)를 먼저 볼 수 있습니다.
+
+## 왼쪽 목록
+
+| 탭 | 내용 |
+|---|---|
+| 진입점 | 배치(쉘 · crontab · Dockerfile CMD 등), API 엔드포인트, 서버 기동 훅(lifespan · startup), 스케줄/태스크, 쉘에서 호출되지 않는 단독 실행 스크립트 |
+| 코드 | Python 파일 → 클래스 · 함수. 역할(API / 서비스 / 데이터 / 학습·모델 / 스키마 / 공통)을 경로와 이름으로 추정해 배지로 표시 |
+| 데이터 | 모델 · 산출물 파일, 데이터 파일, 테이블, Redis 키, 외부 HTTP 호출. 배치가 만들고 API가 읽는 자원에는 `배치→API` 표시 |
+| SQL | 소스 안 문자열 SQL, `.sql` 파일, 쉘의 `hive -e` / `psql -c` 등 |
+| 파일 | 분석한 모든 파일 |
+
+## 화면
+
+| 탭 | 용도 |
+|---|---|
+| 실행 흐름 / 호출 흐름 | 쉘 스크립트의 실행 단계(인자 포함) → Python 스크립트 → 함수 호출 → SQL · 테이블 · 파일까지 내려가는 트리. 텍스트로 복사 가능 |
+| 단계별 입출력 | 배치의 각 단계가 (하위 호출까지 포함해) **무엇을 읽고 무엇을 쓰는지** 표로 표시. 앞 단계의 출력이 뒤 단계의 입력으로 이어지는지 한눈에 확인 |
+| 시퀀스 다이어그램 | 같은 흐름을 모듈 · 클래스 간 실행 순서로 표시 |
+| 로직 개요 | 함수의 if / 반복 / try / with 구조와 그 안의 호출만 추려서 표시. 쉘 스크립트는 조건 · 반복과 명령을 변수 값을 풀어서 표시 |
+| 역추적 | 함수 · SQL · 테이블 · 파일 · Redis 키를 "누가 만들고 누가 쓰는지" 거슬러 올라가, 영향받는 배치와 URL 목록 제공 |
+
+- **요약 화면**의 "학습(배치) → 추천(API) 연결 고리"에서 모델 파일 · Redis 키 · 테이블이 어느 배치에서 만들어져 어느 API 코드에서 읽히는지 볼 수 있습니다.
+- **소스 검색**(`Ctrl+Shift+F` 또는 검색창에서 Enter): 문자열 · 정규식으로 모든 소스를 찾고, 결과 줄이 **어느 배치/URL에서 어떤 경로로 실행되는지** 보여줍니다.
+- 함수 · 클래스의 docstring과 주석, Pydantic 필드 설명이 흐름과 상세에 함께 표시되고 검색됩니다.
+
+## 인식 범위
+
+**쉘 배치**
+- 변수 대입과 치환(`$VAR`, `${VAR:-기본값}`, `$(dirname $0)`, 위치 인자 `$1` · `"$@"`), `source` / `.` 로 읽는 환경 파일, 쉘 함수(예: `run_step train.py --mode full`)
+- `python x.py` · `python -m pkg.mod` · `nohup` / `conda run` / `poetry run` 등 래퍼를 거친 실행, 다른 쉘 호출, `ssh 호스트 '명령'`
+- `uvicorn pkg.main:app` · `gunicorn` (API 서버 기동), `scp` / `rsync` / `hadoop fs` / `aws s3` (파일 전송), `hive` / `beeline` / `psql` / `mysql` / `sqlplus` (SQL 실행), `curl` (HTTP 호출 — 프로젝트의 API 엔드포인트와 자동 연결)
+- `crontab` 파일의 스케줄(예: "매일 02:30"), Dockerfile `CMD` / `ENTRYPOINT`, docker-compose `command`, systemd `ExecStart`, Procfile
+
+**Python**
+- import(절대 · 상대 · 패키지 `__init__` 재노출)를 따라 함수 · 메서드 · 생성자 호출 연결, 상속과 추상 메서드의 구현체 후보, `self.x = 클래스()` · 타입 힌트로 객체 타입 추정
+- `if __name__ == "__main__":` 진입, argparse 인자 기본값과 쉘에서 넘긴 인자 값을 경로 해석에 반영
+- 경로 조립 추적: `os.path.join`, `Path(...) / "x"`, f-string, `.format`, `%`, 모듈 상수, 설정 파일(yaml · json · ini · .env) 값, `os.environ`, Pydantic `BaseSettings` 필드
+- 파일 입출력: `open`, pandas `read_*` / `to_*`, `joblib` · `pickle` · `torch` · `numpy` 저장/로드, Spark `read` / `write`, 그리고 이를 감싼 **프로젝트 공통 함수**(예: `save_model(model, path)`)를 거친 호출
+- SQL: 문자열 SQL에서 테이블과 조회/등록/수정/삭제 구분, SQLAlchemy `__tablename__`
+- Redis `get` / `set` / `hset` … 의 키 패턴, `requests` / `httpx` 호출 URL
+
+**FastAPI**
+- `@app.get` / `@router.post` … 라우트, `APIRouter(prefix=...)` 와 `include_router(prefix=...)` 로 이어지는 URL 접두어, `Depends(...)` 의존성, `response_model`
+- `lifespan` · `@app.on_event("startup")` 에서 일어나는 모델 로딩, 미들웨어 · 예외 핸들러
+- Flask 스타일 라우트, Celery 태스크, APScheduler, Typer/Click 명령도 진입점으로 인식
+
+## 점검 지표 (요약 화면)
+
+- **배치가 만들지만 읽는 곳이 없는 산출물 / 읽기만 하는 파일 · 키**: 경로 불일치나 미사용 산출물 후보
+- **쉘에서 실행하지만 찾지 못한 대상**: 선택한 폴더 밖에 있거나 경로 변수를 풀지 못한 스크립트
+- **등록처 미확인 라우터**: `include_router` 로 앱에 붙는 곳을 찾지 못한 라우터(URL 접두어가 실제와 다를 수 있음)
+- **해석 못한 내부 참조**, 읽지 못한 파일
+
+## 검증
+
+내장 샘플(쉘 4개 · Python 23개) 외에 공개 프로젝트의 소스 배포본(FastAPI 기반 서버 2종, 추천 라이브러리 1종 — Python 파일 120~200개, 함수 900~1,900개)으로
+분석 실패 없이 0.3~0.4초에 분석되고 모든 화면이 오류 없이 그려지는 것을 확인했습니다.
+
+## 한계
+
+- 정적 분석입니다. 실행 시점에 조립되는 경로 · 테이블 이름은 `{변수}` 형태로 표시되고, `getattr` · 동적 import · 외부 라이브러리 내부는 추적하지 못합니다.
+- 수신 객체의 타입을 알 수 없는 메서드 호출은 이름이 유일할 때만 연결하며 "추정"으로 표시합니다(숨김 옵션 있음).
+- 역할(API / 서비스 / 데이터 / 학습 …) 분류는 폴더 · 파일 이름 기반 추정입니다.
+- `tests/`, 가상환경(`venv` 등), `node_modules`, 3MB 초과 파일은 분석에서 제외합니다.
