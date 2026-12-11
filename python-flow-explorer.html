@@ -171,6 +171,14 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 #gdlg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:50}
 #gdlg .in{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px;width:min(520px,92vw)}
 #gdlg textarea{width:100%;height:260px;font:12px/1.5 var(--mono);background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px;box-sizing:border-box}
+.bd.cfg{background:#5b7083;color:#fff}
+#legend{flex:none;border-top:1px solid var(--line);background:var(--panel);font-size:12px}
+#legend summary{cursor:pointer;padding:6px 10px;color:var(--mute);font-weight:600;user-select:none}
+#lgbody{max-height:42vh;overflow:auto;padding:0 10px 8px}
+#lgbody h5{margin:8px 0 3px;font-size:11px;color:var(--mute);font-weight:600}
+#lgbody .lg{display:flex;align-items:center;gap:6px;padding:1.5px 0;line-height:1.5}
+#lgbody .lg .k{flex:0 0 46px;text-align:center}
+#lgbody .lg .tag{white-space:nowrap}
 .vo{margin-top:8px}
 .vo summary{cursor:pointer;font:600 12px var(--mono);padding:2px 0}
 .vo .scroll{max-height:220px;overflow:auto;margin-top:4px}
@@ -258,6 +266,7 @@ svg text{font-family:var(--mono);font-size:11.5px;fill:var(--text)}
     <div class="tabs" id="stabs"></div>
     <div class="filter"><input type="text" id="sq" placeholder="목록 필터" autocomplete="off"></div>
     <div class="list" id="slist"></div>
+    <details id="legend"><summary>아이콘 설명</summary><div id="lgbody"></div></details>
   </aside>
   <section id="main">
     <div id="mhead"></div>
@@ -2501,13 +2510,26 @@ function confBox(u){
   }
   return h('details',{class:'vo',open:''},h('summary',{text:'참조하는 설정 값 '+refs.length+'개'+(DB.envSel?'  ·  환경 '+DB.envSel:'')}),h('div',{class:'scroll'},tb));
 }
+/* ---------- 아이콘 설명 (왼쪽 아래) ---------- */
+function renderLegend(){
+  const b=$('lgbody');b.innerHTML='';
+  const sec=(t,rows)=>{b.appendChild(h('h5',{text:t}));for(const [k,d] of rows)b.appendChild(h('div',{class:'lg'},h('span',{class:'k'},k),h('span',{text:d})));};
+  const L=k=>[badge(k),LAYER[k][1]];
+  sec('코드 (파일 · 함수의 역할 — 폴더 · 파일 이름으로 추정)',[L('sh'),L('api'),L('svc'),L('data'),L('ml'),L('schema'),L('util'),L('etc')]);
+  sec('데이터 · 자원',[L('art'),L('file'),L('table'),L('sql'),L('kv'),L('http'),L('cfg'),L('cmd'),[badge('cmd','⇄'),'파일 복사 · 전송 (cp · scp · rsync …)']]);
+  const T=(c,t)=>h('span',{class:'tag '+c,text:t});
+  sec('표시',[[T('rd','읽기'),'이 자원을 읽음 (테이블은 조회)'],[T('wr','쓰기'),'이 자원을 만들거나 바꿈 (등록 · 수정 · 삭제)'],[T('job','⏱'),'cron 스케줄'],[T('url','URL'),'API 엔드포인트 · API 서버 기동'],[T('','하위'),'다른 쉘이 부르는 쉘'],[T('warn','추정'),'타입을 몰라 이름으로 이은 호출'],[T('warn','원격'),'ssh 로 다른 서버에서 실행'],[T('ml','RF'),'알고리즘 · 챔피언 선정 코드'],[T('gl','뜻'),'이름의 약어를 풀어 쓴 것 (상단 "용어")']]);
+  if(DB.projs.length>1)sec('서버',DB.projs.map((p,i)=>[h('span',{class:'ptag p'+(i%4),text:short(p.name,6)}),p.name+' 폴더의 코드']));
+  b.appendChild(h('div',{style:'color:var(--mute);margin-top:6px',text:'화면의 아이콘에 마우스를 올려도 설명이 나옵니다.'}));
+}
 function showWelcome(){$('welcome').classList.remove('hide');$('app').classList.add('hide');}
 function startUI(){
   $('welcome').classList.add('hide');$('app').classList.remove('hide');$('swrap').classList.remove('hide');$('btnFind').classList.remove('hide');$('btnAdd').classList.remove('hide');$('btnGloss').classList.remove('hide');
   $('proj').textContent=DB.name?'📁 '+DB.name:'';$('proj').title=DB.name;
   {const w=$('envWrap'),s=$('envSel');s.innerHTML='';for(const x of DB.envs)s.appendChild(h('option',Object.assign({value:x,text:x},x===DB.envSel?{selected:''}:{})));w.classList.toggle('hide',DB.envs.length<1);}
   S.sel=null;S.hist=[];S.stab=DB.entries.length?'entry':'code';S.openFile=null;S.hl=null;
-  renderSideTabs();renderSide();render();
+  renderSideTabs();renderSide();render();renderLegend();
+  {const lg=$('legend');let o='1';try{o=localStorage.getItem('pfe.legend')||'1';}catch(e){}lg.open=o==='1';lg.ontoggle=()=>{try{localStorage.setItem('pfe.legend',lg.open?'1':'0');}catch(e){}};}
   $('dbody').innerHTML='';$('dbody').appendChild(h('div',{class:'empty',text:'흐름에서 항목을 클릭하면 소스가 여기에 표시됩니다.'}));
 }
 /* ---------- 좌측 목록 ---------- */
