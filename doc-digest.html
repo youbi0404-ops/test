@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gJvLtI7K6FVm1igl7O46N6IITaGbS/6HKb3LaqOvdek=' 'sha256-Qda65KWlxejFIAF1fIqRO/BvXt0/plzurB1mViQpjPw='; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-aiL5yyKWxI8YsIGKFyHwzgKRFUlrTLnwVCqxFOf0rvM=' 'sha256-Qda65KWlxejFIAF1fIqRO/BvXt0/plzurB1mViQpjPw='; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Doc Digest — 로컬 문서 검색·취합 요약</title>
 <style>
@@ -1374,6 +1374,14 @@ function collectImages(kind,src,r){
   return out;
 }
 const extOf=name=>((name.match(/\.([^.\\/]+)$/)||[0,''])[1]).toLowerCase();
+const NOT_DOC='문서 형식이 아닙니다. 파일이 손상됐거나 문서보안(DRM)으로 암호화된 파일일 수 있습니다';
+/* 앞부분에 제어 문자가 많으면 글자 파일이 아니라고 본다(UTF-16 제외) */
+function binLike(b){
+  if((b[0]===0xFF&&b[1]===0xFE)||(b[0]===0xFE&&b[1]===0xFF)||(b[0]===9&&b.length>8&&u16(b,2)<=16))return false;
+  const n=Math.min(b.length,512);let c=0,z0=0,z1=0;for(let i=0;i<n;i++){const v=b[i];if(v===0){if(i&1)z1++;else z0++;}else if(v<9||(v>13&&v<32&&v!==27))c++;}
+  if((z1>n/8&&z0<n/40)||(z0>n/8&&z1<n/40))return false;
+  return c+z0+z1>n*0.04;
+}
 /* 1단계: 형식별로 글자를 꺼낸다. img가 참이면 문서에 든 그림 목록(r.images)도 함께 만든다 */
 function parseRaw(name,b,img){
   const ext=extOf(name);let r;
@@ -1408,11 +1416,14 @@ function parseRaw(name,b,img){
     if(r._err&&!(r.images&&r.images.length))throw r._err;
   }
   else if(head.indexOf('HWP Document File V')===0)throw new Error('한글 3.x 이하 구형 문서는 지원하지 않습니다');
+  /* 문서보안(DRM) 제품이 암호화한 파일: 앞머리에 제품 표식이 있다 */
+  else if(/DRMONE|NASCA DRM FILE|Fasoo DRM|SCDSA0\d|DOCUMENT SAFER/i.test(head.slice(0,96))&&(!TEXT_EXT.has(ext)||binLike(b.subarray(Math.min(b.length,128)))))throw new Error('문서보안(DRM)으로 암호화된 파일입니다. 허가된 프로그램에서만 열리며 이 도구로는 읽을 수 없습니다');
+  else if(XL_EXT.has(ext)&&ext!=='xls'&&ext!=='xlt'||(XL_EXT.has(ext)&&binLike(b)))throw new Error(NOT_DOC);
   else if(XL_EXT.has(ext))r=b.length>8&&b[0]===9&&(b[1]===8||b[1]===4||b[1]===2||b[1]===0)&&u16(b,2)<=16?parseXls(null,b):parseSheetText(b);
   else if(ext==='htm'||ext==='html')r={text:parseHtml(b)};
   else if(ext==='csv'||ext==='tsv')r={text:parseCsv(parseTxt(b))};
   else if(TEXT_EXT.has(ext))r={text:parseTxt(b)};
-  else throw new Error('지원하지 않는 형식입니다');
+  else throw new Error(SUPPORTED.has(ext)?NOT_DOC:'지원하지 않는 형식입니다');
   return r;
 }
 /* 2단계: 글자를 다듬고 쪽 시작 위치를 계산한다 */
