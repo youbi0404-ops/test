@@ -173,9 +173,9 @@ svg text{font-family:var(--mono);font-size:11.5px;fill:var(--text)}
 .pt td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .pt tr.cl{cursor:pointer}.pt tr.cl:hover td{background:var(--hover)}
 .pt td.no{color:var(--mute);width:34px;text-align:right}
-.pt td.st{font-family:var(--mono);white-space:nowrap;min-width:300px;max-width:440px}
-.pt{width:100%}
-.pt .tag{margin:1px 3px 1px 0;font-family:var(--mono)}
+.pt td.st{font-family:var(--mono);white-space:normal;word-break:break-all}
+.pt{width:100%;table-layout:fixed;border-collapse:collapse}
+.pt .tag{margin:1px 3px 1px 0;font-family:var(--mono);max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
 .br{display:flex;gap:8px;align-items:flex-start;padding:6px 4px;border-bottom:1px solid var(--line)}
 .br:last-child{border-bottom:0}
 .br .mid{flex:none;min-width:150px;max-width:38%;font:600 12.5px var(--mono);cursor:pointer;word-break:break-all;display:flex;gap:6px;align-items:center}
@@ -185,6 +185,14 @@ svg text{font-family:var(--mono);font-size:11.5px;fill:var(--text)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
 .seg button{border:0;border-radius:0;padding:2px 8px;font-size:12px;background:none;color:var(--mute)}
 .seg button.on{background:var(--accent-bg);color:var(--accent);font-weight:600}
+.ptag{display:inline-block;font-size:10.5px;line-height:15px;padding:0 5px;border-radius:3px;border:1px solid currentColor;white-space:nowrap;font-family:var(--sans);opacity:.9}
+.ptag.p0{color:var(--c-data)} .ptag.p1{color:var(--c-api)} .ptag.p2{color:var(--c-ml)} .ptag.p3{color:var(--c-svc)}
+.lin{border-left:2px solid var(--line);margin:0 0 0 8px;padding:2px 0 10px 14px;position:relative}
+.lin:last-child{padding-bottom:2px}
+.lin .pth{font:600 12.5px var(--mono);word-break:break-all;display:flex;gap:6px;align-items:center;cursor:pointer}
+.lin .pth:hover{color:var(--accent)}
+.lin .ln1{display:flex;flex-wrap:wrap;gap:3px;align-items:center;color:var(--mute);font-size:12px;margin-top:3px}
+.lin::before{content:"";position:absolute;left:-6px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--panel);border:2px solid var(--c-art)}
 .sh1{padding:4px 10px;font-size:11.5px;color:var(--mute);background:var(--panel2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1}
 .stepno{color:var(--mute);font-size:11px;min-width:16px;text-align:right;flex:none}
 </style>
@@ -202,6 +210,7 @@ svg text{font-family:var(--mono);font-size:11.5px;fill:var(--text)}
     <select id="enc"><option value="auto">자동</option><option value="utf-8">UTF-8</option><option value="euc-kr">EUC-KR/CP949</option></select>
   </label>
   <button id="btnFind" class="hide" title="모든 소스에서 문자열 찾기 (Ctrl+Shift+F)">소스 검색</button>
+  <button id="btnAdd" class="hide" title="다른 위치의 폴더(예: 추천 서버 프로젝트)를 지금 분석에 합칩니다">폴더 추가</button>
   <button id="btnOpen" class="pri">프로젝트 폴더 선택</button>
   <input type="file" id="dir" webkitdirectory multiple class="hide">
 </header>
@@ -221,7 +230,8 @@ svg text{font-family:var(--mono);font-size:11.5px;fill:var(--text)}
       <li>브라우저가 "파일 N개를 업로드하시겠습니까?"라고 묻는 것은 로컬 파일 읽기 허용 확인이며 실제 전송은 없습니다.</li>
       <li><b>배치</b>: 쉘 스크립트(.sh)·crontab이 어떤 Python 스크립트를 어떤 순서·인자로 실행하는지, 각 단계가 읽고 쓰는 테이블·파일·모델을 보여줍니다.</li>
       <li><b>API</b>: FastAPI 엔드포인트(URL) → 함수 → 서비스 → 모델/DB/Redis 흐름과 기동 시(startup/lifespan) 로딩을 보여줍니다.</li>
-      <li><b>연결</b>: 학습 배치가 만든 산출물(모델 파일·테이블·Redis 키)을 추천 API의 어느 코드가 읽는지 이어서 보여줍니다.</li>
+      <li><b>연결</b>: 학습 서버가 만든 산출물(모델 파일·테이블·Redis 키)이 NAS·배포 스크립트를 거쳐 추천 API의 어느 코드에서 읽히는지 이어서 보여줍니다.</li>
+      <li>학습 서버와 추천 서버 프로젝트가 서로 다른 위치에 있으면, 하나를 먼저 분석한 뒤 상단의 <b>폴더 추가</b>로 다른 하나를 합치세요. (두 폴더를 한꺼번에 끌어다 놓아도 됩니다)</li>
       <li>함수·클래스의 docstring과 주석을 흐름에 함께 표시하고, "소스 검색"으로 찾은 줄이 어느 배치/URL에서 실행되는지 확인할 수 있습니다.</li>
     </ul>
   </div>
@@ -1028,12 +1038,21 @@ function joinPath(parts){
   for(const p of parts){if(p==null||p==='')continue;if(p[0]==='/'||/^[a-z][\w+.-]*:\/\//i.test(p))out=p;else out=out?(out.replace(/\/+$/,'')+'/'+p):p;}
   return out;
 }
+/* 같은 키가 여러 곳(예: 학습서버 · 추천서버의 config.yaml)에 있으면, 지금 해석 중인 파일과 가장 가까운 폴더의 값을 쓴다 */
+let CTX_PATH='';
+function nearest(list){
+  if(!list||list.length<2||!CTX_PATH)return list||[];
+  const fd=dirOf(CTX_PATH);let best=-1,out=[];
+  for(const x of list){const sc=x.file?commonLen(dirOf(x.file),fd):0;if(sc>best){best=sc;out=[x];}else if(sc===best)out.push(x);}
+  return out;
+}
+function envVals(key){const e=DB.env.get(key);return e?[...new Set(nearest(e).map(x=>x.v))]:[];}
 function confLookup(key){
   const e=DB.conf.get(String(key).toLowerCase());if(!e)return null;
-  const vs=[...new Set(e.map(x=>x.v))];return vs.length===1&&vs[0]!==''?mk(vs[0]):null;
+  const vs=[...new Set(nearest(e).map(x=>x.v))];return vs.length===1&&vs[0]!==''?mk(vs[0]):null;
 }
 function envLookup(key,def){
-  const e=DB.env.get(key);if(e){const vs=[...new Set(e)];if(vs.length===1)return mk(vs[0]);}
+  {const vs=envVals(key);if(vs.length===1)return mk(vs[0]);}
   if(def&&def.s&&def.s!=='{None}'&&def.lit)return def;
   return confLookup(key)||{s:'{'+key+'}',lit:false,param:null};
 }
@@ -1041,7 +1060,7 @@ function argLookup(f,name){
   let d=f.argDefs&&f.argDefs.get(name),src=f;
   if(!d){let hit=null,n=0;for(const g of DB.py){const x=g.argDefs.get(name);if(x){hit=[g,x];n++;}}if(n===1){src=hit[0];d=hit[1];}}
   const cli=DB.cli.get(src.path),vs=cli&&cli.get(name);
-  if(vs&&vs.size===1)return mk([...vs][0]);
+  if(vs){const lits=[...vs].filter(v=>!/\{\$[\d@*]+\}/.test(v));if(lits.length===1)return mk(lits[0]);if(vs.size===1)return mk([...vs][0]);}
   if(d&&d.defB>d.defA){const r=evalStr({f:src,u:d.u||src.modU},d.defA,d.defB,4);if(r&&r.lit)return r;}
   return d||vs?{s:'{'+name+'}',lit:false,param:null}:null;
 }
@@ -1095,7 +1114,7 @@ function evalChain(cx,parts,depth){
   if(r&&r.k==='field'){
     const fl=r.fl,key='c'+r.c.id+':'+r.name;if(EVAL_BUSY.has(key))return fail();EVAL_BUSY.add(key);
     try{
-      const e=DB.env.get(r.name);if(e&&new Set(e).size===1&&r.c.schema)return mk(e[0]);
+      const e=envVals(r.name);if(e.length===1&&r.c.schema)return mk(e[0]);
       if(!(fl.vb>fl.va))return fail();
       const v=evalStr({f:r.c.file,u:fl.u||r.c.file.modU},fl.va,fl.vb,depth+1);
       if(v&&!v.lit&&v.param&&v.pu&&v.pu.cls===r.c&&v.pu.name==='__init__'){
@@ -1110,7 +1129,7 @@ function evalChain(cx,parts,depth){
   if(parts.length>=2){
     const a=argLookup(cx.f,last);if(a&&(a.lit||/^(args?|opts?|options|flags|FLAGS|parsed|namespace|ns)$/.test(parts[parts.length-2])))return a;
     const c=confLookup(last);if(c)return c;
-    const e=DB.env.get(last);if(e&&new Set(e).size===1)return mk(e[0]);
+    const e=envVals(last);if(e.length===1)return mk(e[0]);
     if(a)return a;
   }
   return fail();
@@ -1134,7 +1153,8 @@ function evalCall(cx,names,pi,depth){
     if(base&&base.lit){if(last==='joinpath')return mk(joinPath([base.s].concat(pos.map(ev))));if(last==='format')return mk(fmtFill(base.s,as,cx,depth));return base;}}
   return null;
 }
-function evalStr(cx,a,b,depth){
+function evalStr(cx,a,b,depth){const sv=CTX_PATH;CTX_PATH=cx.f.path;try{return evalStr0(cx,a,b,depth);}finally{CTX_PATH=sv;}}
+function evalStr0(cx,a,b,depth){
   depth=depth||0;const T=cx.f.T,M=cx.f.M;
   if(depth>9||a>=b||!T[a])return null;
   while(T[a].v==='('&&M[a]===b-1){a++;b--;if(a>=b)return null;}
@@ -1198,7 +1218,7 @@ function shVar(name,env){
   if(env.vars.has(name))return env.vars.get(name);
   if(name==='BASH_SOURCE')return env.script;
   if(name==='PWD')return env.vars.get('__cwd')||'{PWD}';
-  const g=DB.env.get(name);if(g){const vs=[...new Set(g)];if(vs.length===1)return vs[0];}
+  {const vs=envVals(name);if(vs.length===1)return vs[0];}
   return '{'+name+'}';
 }
 function shParam(expr,env){
@@ -1272,7 +1292,19 @@ function shCliArgs(file,args){
     else if(/^--?[A-Za-z]/.test(a)){if(k+1<args.length&&!/^-/.test(args[k+1])){put(a,args[k+1]);k++;}else put(a,'true');}
     else{if(!m.has('#'+p))m.set('#'+p,new Set());m.get('#'+p).add(a);p++;}}
 }
-function runShell(file,lines,env,out,cd){
+const mkShEnv=(f,collect)=>({vars:new Map(),pos:[],script:f.path,file:f,funcs:new Map([...(f.funcs||new Map())].map(([k,v])=>[k,Object.assign({file:f},v)])),depth:0,stack:new Set([f.path]),collect});
+/* 다른 쉘을 인자와 함께 부를 때: 그 인자를 대입해 호출된 쉘을 다시 해석해 둔다 (step.exp) */
+function shExpand(step,tf,env){
+  if(env.collect||env.stack.has(tf.path)||env.stack.size>=5)return;
+  const e2=mkShEnv(tf,false);e2.pos=(step.args||[]).slice();e2.stack=new Set([...env.stack,tf.path]);
+  const out=[];try{runShell(tf,tf.lines,e2,out,0);step.exp=out;}catch(e){}
+}
+function linkExp(exp,target){
+  const idx=new Map();for(const t of flatSteps(target.steps))idx.set(t.l+':'+t.kind,t);
+  (function walk(list){for(const x of list){const m=idx.get(x.l+':'+x.kind);if(m){if(m.res)x.res=m.res;if(m.sql)x.sql=m.sql;}if(x.sub)walk(x.sub);if(x.exp&&x.target)linkExp(x.exp,x.target);}})(exp);
+}
+function runShell(file,lines,env,out,cd){const sv=CTX_PATH;CTX_PATH=file.path;try{return runShell0(file,lines,env,out,cd);}finally{CTX_PATH=sv;}}
+function runShell0(file,lines,env,out,cd){
   cd=cd||0;
   for(const ln of lines){
     if(ln.cmt!==undefined){out.push({kind:'cmt',l:ln.l,text:ln.cmt,depth:cd});continue;}
@@ -1311,11 +1343,11 @@ function shCommand(file,c,ln,env,out,cd,heredoc){
     W.push(shWord(w,env));RAW.push(r);WS.push(w);}
   if(!W.length)return cd;
   const setVar=(s,exp)=>{const e=s.indexOf('=');let name=s.slice(0,e),val=s.slice(e+1);if(name.endsWith('+')){name=name.slice(0,-1);val=(env.vars.get(name)||'')+val;}
-    env.vars.set(name,val);if(exp&&env.collect&&val.indexOf('{')<0)mapPush(DB.env,name,val);};
+    env.vars.set(name,val);if(exp&&env.collect&&val.indexOf('{')<0)mapPush(DB.env,name,{v:val,file:file.path});};
   let na=0;while(na<W.length&&/^[A-Za-z_]\w*\+?=/.test(RAW[na])&&!WS[na][0].q)na++;
   if(na===W.length){for(let k=0;k<na;k++)setVar(W[k],false);return cd;}
   W=W.slice(na);RAW=RAW.slice(na);
-  if(/^(export|declare|typeset|local|readonly)$/.test(W[0])){for(let k=1;k<W.length;k++){if(/^[A-Za-z_]\w*=/.test(W[k]))setVar(W[k],W[0]==='export');else if(W[0]==='export'&&env.collect&&env.vars.has(W[k])&&env.vars.get(W[k]).indexOf('{')<0)mapPush(DB.env,W[k],env.vars.get(W[k]));}return cd;}
+  if(/^(export|declare|typeset|local|readonly)$/.test(W[0])){for(let k=1;k<W.length;k++){if(/^[A-Za-z_]\w*=/.test(W[k]))setVar(W[k],W[0]==='export');else if(W[0]==='export'&&env.collect&&env.vars.has(W[k])&&env.vars.get(W[k]).indexOf('{')<0)mapPush(DB.env,W[k],{v:env.vars.get(W[k]),file:file.path});}return cd;}
   if(W[0]==='cd'){if(W[1]&&W[1]!=='-')env.vars.set('__cwd',W[1][0]==='/'||/^\{/.test(W[1])||DB.pyDirs.has(normPath(W[1]))||!env.vars.get('__cwd')?normPath(W[1]):normPath(env.vars.get('__cwd')+'/'+W[1]));return cd;}
   const cwd=env.vars.get('__cwd');
   if(W[0]==='source'||W[0]==='.'){
@@ -1370,9 +1402,9 @@ function shCommand(file,c,ln,env,out,cd,heredoc){
   else if(/^(sh|bash|ksh|zsh|dash)$/.test(cmd)){
     let k=1,inline=null;while(k<W.length&&/^-/.test(W[k])){if(W[k]==='-c'){inline=W[k+1];break;}k++;}
     if(inline!=null){const sub=[];runShell(file,[{l:ln.l,el:ln.el,text:inline}],env,sub,0);for(const s of sub){s.depth+=cd;out.push(s);}return cd;}
-    if(k<W.length){const tf=findFile(W[k],file.path,cwd);step.kind='sh';step.minor=false;step.script=W[k];step.args=W.slice(k+1);if(tf&&tf.kind==='sh')step.target=tf.unit;else miss(W[k],'쉘 스크립트 없음');}
+    if(k<W.length){const tf=findFile(W[k],file.path,cwd);step.kind='sh';step.minor=false;step.script=W[k];step.args=W.slice(k+1);if(tf&&tf.kind==='sh'){step.target=tf.unit;shExpand(step,tf,env);}else miss(W[k],'쉘 스크립트 없음');}
   }
-  else if(/\.(sh|bash|ksh)$/.test(W[0])){const tf=findFile(W[0],file.path,cwd);step.kind='sh';step.minor=false;step.script=W[0];step.args=W.slice(1);if(tf&&tf.kind==='sh')step.target=tf.unit;else miss(W[0],'쉘 스크립트 없음');}
+  else if(/\.(sh|bash|ksh)$/.test(W[0])){const tf=findFile(W[0],file.path,cwd);step.kind='sh';step.minor=false;step.script=W[0];step.args=W.slice(1);if(tf&&tf.kind==='sh'){step.target=tf.unit;shExpand(step,tf,env);}else miss(W[0],'쉘 스크립트 없음');}
   else if(env.funcs.has(W[0])){
     const fn=env.funcs.get(W[0]);step.kind='fn';step.fn=W[0];step.sub=[];
     if(env.depth<5){const sp=env.pos;env.pos=W.slice(1);env.depth++;runShell(fn.file||file,fn.body,env,step.sub,0);env.depth--;env.pos=sp;}
@@ -1760,9 +1792,9 @@ const LAYER_RE=[
   ['api',/^(routers?|routes?|apis?|endpoints?|views?|controllers?|handlers?)$/],
   ['util',/^(utils?|common|helpers?|config|configs|settings|conf|logger|logging|log|const|constants|core|exceptions?|errors?|middleware|deps|dependencies|lib|libs)$/],
   ['schema',/^(schemas?|dto|dtos|vo|entity|entities|types)$/],
-  ['data',/^(dao|repo|repos|repository|repositories|db|database|query|queries|sql|loaders?|reader|writer|io|storage|crud|datasource|connectors?|clients?|redis|cache|hive|hdfs|s3|kafka|extract|export|load|dump|ingest|etl)$/],
+  ['data',/^(data|l0|l1|l2|l3|mart|marts|dw|ods|backup|erasure|validation|dao|repo|repos|repository|repositories|db|database|query|queries|sql|loaders?|reader|writer|io|storage|crud|datasource|connectors?|clients?|redis|cache|hive|hdfs|s3|kafka|extract|export|load|dump|ingest|etl)$/],
   ['ml',/^(train|trainer|training|fit|models?|predict|predictor|infer|inference|recommend|recommender|recsys|rec|rank|ranker|ranking|embeddings?|features?|preprocess|preprocessing|eval|evaluate|evaluation|metrics?|als|cf|ncf|candidates?|retrieval|scoring|score|algo|algorithms?|ml|nn|net|networks?|loss|losses|datasets?|sampler|tuning)$/],
-  ['svc',/^(services?|usecases?|manager|pipelines?|jobs?|tasks?|batch|main|run|runner|app|application|workflow|scheduler)$/]];
+  ['svc',/^(services?|usecases?|manager|deploy|rollback|serving|trigger|pipelines?|jobs?|tasks?|batch|main|run|runner|app|application|workflow|scheduler)$/]];
 function layerOfName(name){
   const toks=name.toLowerCase().split(/[_\-.]/).filter(Boolean);
   for(const [layer,re] of LAYER_RE)if(re.test(name.toLowerCase())||toks.some(t=>re.test(t)))return layer;
@@ -1782,11 +1814,31 @@ function mkShUnit(f,name,o){
   DB.units.push(u);(f.units=f.units||[]).push(u);return u;
 }
 function flatSteps(steps,out){out=out||[];for(const s of steps){out.push(s);if(s.sub)flatSteps(s.sub,out);}return out;}
+/* 최상위 폴더가 각각 쉘 + Python 을 가진 경우 서버(프로젝트) 단위로 묶는다 */
+function buildProjs(){
+  DB.projs=[];for(const f of DB.files)f.proj='';
+  if(!DB.files.length)return;
+  let pre=dirOf(DB.files[0].path).split('/').filter(Boolean);
+  for(const f of DB.files){const d=dirOf(f.path).split('/').filter(Boolean);let n=0;while(n<pre.length&&n<d.length&&pre[n]===d[n])n++;pre.length=n;}
+  const groups=new Map();
+  for(const f of DB.files){const segs=f.path.split('/');if(segs.length-1>pre.length)mapPush(groups,segs[pre.length],f);}
+  const real=[...groups.entries()].filter(([g,fs])=>fs.some(f=>f.kind==='py')&&fs.some(f=>f.kind==='sh'));
+  if(real.length<2)return;
+  for(const [g,fs] of real){for(const f of fs)f.proj=g;DB.projs.push({name:g,files:fs,nPy:fs.filter(f=>f.kind==='py').length,nSh:fs.filter(f=>f.kind==='sh').length});}
+}
+const shLabel=p=>{const g=p.split('/');return /^(shell|shells|sh|bin|scripts?|batch|jobs?)$/i.test(g[g.length-2]||'')?g[g.length-1]:g.slice(-2).join('/');};
+function rootApps(r,seen){
+  seen=seen||new Set();if(seen.has(r))return [];seen.add(r);
+  if(!r.parents.length)return r.isApp?[r]:[];
+  let out=[];for(const p of r.parents)for(const x of rootApps(p.r,seen))if(!out.includes(x))out.push(x);
+  return out;
+}
 function buildModel(){
+  buildProjs();
   buildModIndex();
   // 설정 값 · 환경 변수
   for(const f of DB.confs){
-    for(const e of f.conf||[]){mapPush(DB.conf,e.key.toLowerCase(),{v:e.v,file:f.path,l:e.l,full:e.full});if(/(^|\/)\.env[^\/]*$|\.env$/.test(f.path)&&e.v.indexOf('$')<0)mapPush(DB.env,e.key,e.v);}
+    for(const e of f.conf||[]){mapPush(DB.conf,e.key.toLowerCase(),{v:e.v,file:f.path,l:e.l,full:e.full});if(/(^|\/)\.env[^\/]*$|\.env$/.test(f.path)&&e.v.indexOf('$')<0)mapPush(DB.env,e.key,{v:e.v,file:f.path});}
   }
   // 클래스 관계
   for(const c of DB.classes)for(const b of basesOf(c))b.subs.push(c);
@@ -1796,7 +1848,7 @@ function buildModel(){
   for(const f of DB.files)if(f.kind==='sql'){const q=newSql(f.src,baseName(f.path),f.path,1,'file');q.isConst=true;f.sql=q;if(!DB.sqlByBase.has(baseName(f.path).toLowerCase()))DB.sqlByBase.set(baseName(f.path).toLowerCase(),q);}
   // 쉘: 유닛 생성 → 변수 수집 → 실제 해석
   for(const f of DB.sh)f.unit=mkShUnit(f,baseName(f.path));
-  const mkEnv=(f,collect)=>({vars:new Map(),pos:[],script:f.path,file:f,funcs:new Map([...(f.funcs||new Map())].map(([k,v])=>[k,Object.assign({file:f},v)])),depth:0,stack:new Set([f.path]),collect});
+  const mkEnv=mkShEnv;
   for(const f of DB.sh){try{runShell(f,f.lines,mkEnv(f,true),[],0);}catch(e){}}
   DB.shMiss=[];
   for(const f of DB.sh){const out=[];try{runShell(f,f.lines,mkEnv(f,false),out,0);}catch(e){DB.fails.push(f.path+' (쉘 해석 실패: '+e.message+')');}f.unit.steps=out;}
@@ -1835,6 +1887,8 @@ function buildModel(){
       }
     }
   }
+  for(const u of DB.units)if(u.kind==='sh')for(const s of flatSteps(u.steps))if(s.exp&&s.target)linkExp(s.exp,s.target);
+  {const seen=new Set();DB.shMiss=DB.shMiss.filter(m=>{const k=m.file.path+':'+m.l+':'+m.what;if(seen.has(k))return false;seen.add(k);return true;});}
   for(const u of DB.units)if(u.kind!=='sh'){scanUnitData(u);}
   for(const u of DB.units)if(u.kind!=='sh'){scanUnitRefs(u);for(const rec of u.recs)detectIO(u,rec);}
   propagateIO();
@@ -1851,7 +1905,9 @@ function buildModel(){
     const pxs=rt.router?routerPrefixes(rt.router):[''];
     for(const px of pxs)for(const m of rt.methods){
       const url=(px||'')+(rt.path||'')||'/';
-      const e={kind:'api',http:m,url,label:m+' '+url,u:rt.u,line:rt.line,loose:rt.router&&!rt.router.isApp&&!rt.router.parents.length,resp:rt.resp};
+      if(rt.u.entries.some(x=>x.kind==='api'&&x.http===m&&x.url===url))continue;
+      const apps=rt.router?rootApps(rt.router).map(r=>r.f.path):[];
+      const e={kind:'api',http:m,url,label:m+' '+url,u:rt.u,line:rt.line,loose:rt.router&&!rt.router.isApp&&!rt.router.parents.length,resp:rt.resp,apps,app:apps[0]||rt.u.file.path};
       DB.entries.push(e);rt.u.entries.push(e);}
   }
   for(const hk of DB.hooks){const e={kind:hk.kind==='task'?'task':hk.kind==='cli'?'cli':'hook',http:'',url:'',label:(hk.kind==='task'?'스케줄/태스크 ':hk.kind==='cli'?'':'⚡ ')+hk.label,u:hk.u,line:hk.line};DB.entries.push(e);hk.u.entries.push(e);}
@@ -1862,7 +1918,7 @@ function buildModel(){
     if(!real.length&&callers.length)continue;
     if(!real.length&&!u.sched)continue;
     const serve=real.length&&real.every(s=>s.kind==='serve'||(s.kind==='src'));
-    const e={kind:'batch',http:'',url:'',label:u.pseudo?u.name:u.file.path.split('/').slice(-2).join('/'),u,line:u.line,sub:callers.length>0&&!u.sched,serve:real.some(s=>s.kind==='serve'),sched:u.sched||null};
+    const e={kind:'batch',http:'',url:'',label:u.pseudo?u.name:shLabel(u.file.path),u,line:u.line,sub:callers.length>0&&!u.sched,serve:real.some(s=>s.kind==='serve'),sched:u.sched||null};
     DB.entries.push(e);u.entries.push(e);
   }
   for(const f of DB.py){
@@ -1870,7 +1926,14 @@ function buildModel(){
     if((f.hasMain||f.serves)&&!execd&&u.out.length+u.res.length>0){const e={kind:'main',http:'',url:'',label:f.path.split('/').slice(-2).join('/'),u,line:f.mainLine||1};DB.entries.push(e);u.entries.push(e);}
   }
   const ord={batch:0,api:1,hook:2,task:3,cli:4,main:5};
-  DB.entries.sort((a,b)=>ord[a.kind]-ord[b.kind]||(a.sub?1:0)-(b.sub?1:0)||(a.kind==='api'?(a.url<b.url?-1:a.url>b.url?1:0):(a.label<b.label?-1:1)));
+  const cmp=(x,y)=>x<y?-1:x>y?1:0;
+  // 서버 순서: API 가 없는 쪽(학습 · 배치)을 먼저
+  {const apiP=new Set(DB.entries.filter(e=>e.kind==='api').map(e=>e.u.file.proj));DB.projs.sort((a,b)=>(apiP.has(a.name)?1:0)-(apiP.has(b.name)?1:0)||cmp(a.name,b.name));}
+  const pIdx=p=>{const i=DB.projs.findIndex(x=>x.name===p);return i<0?99:i;};
+  // 쉘에서 uvicorn 등으로 실제 기동하는 앱 파일
+  DB.served=new Set();for(const u of DB.units)if(u.kind==='module'&&u.inn.some(e=>e.kind==='serve'))DB.served.add(u.file.path);
+  DB.apps=[...new Set(DB.entries.filter(e=>e.kind==='api'&&!e.loose).map(e=>e.app))].sort((a,b)=>(DB.served.has(b)?1:0)-(DB.served.has(a)?1:0)||cmp(a,b));
+  DB.entries.sort((a,b)=>ord[a.kind]-ord[b.kind]||(a.kind==='batch'||a.kind==='main'?pIdx(a.u.file.proj)-pIdx(b.u.file.proj):0)||(a.sub?1:0)-(b.sub?1:0)||(a.kind==='api'?(DB.apps.indexOf(a.app)-DB.apps.indexOf(b.app))||cmp(a.url,b.url)||cmp(a.http,b.http):cmp(a.label,b.label)));
   for(const f of DB.files){DB.srcs.set(f.path,f.src);}
   buildBridges();
 }
@@ -1908,14 +1971,17 @@ function buildBridges(){
     const w=g.w.filter(x=>batchSide(x.u)&&!apiSide(x.u)),rd=g.rd.filter(x=>apiSide(x.u));
     const w2=w.length?w:g.w.filter(x=>batchSide(x.u));
     g.art=g.res.some(r=>r.art);
-    if(w2.length&&rd.length&&w2.some(x=>rd.every(y=>y.u!==x.u)))DB.bridges.push({g,w:w2,rd});
+    const P=x=>x.u.file.proj||'',wp=new Set(g.w.map(P)),rp=new Set(g.rd.map(P));
+    const cw=g.w.filter(x=>P(x)&&[...rp].some(q=>q&&q!==P(x))),cr=g.rd.filter(x=>P(x)&&[...wp].some(q=>q&&q!==P(x)));
+    const isApi=w2.length&&rd.length&&w2.some(x=>rd.every(y=>y.u!==x.u)),isCross=cw.length>0&&cr.length>0;
+    if(isApi||isCross){const uniq=a=>[...new Set(a)];DB.bridges.push({g,w:uniq((isApi?w2:[]).concat(isCross?cw:[])),rd:uniq((isApi?rd:[]).concat(isCross?cr:[])),api:!!isApi,cross:isCross});}
     g.orphanW=g.w.length>0&&!g.rd.length;g.orphanR=g.rd.length>0&&!g.w.length;
   }
   DB.resGroups=groups;
   const apis=DB.entries.filter(e=>e.kind==='api').map(e=>({e,re:new RegExp('^'+e.url.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{[^{}\/]*\}/g,'[^/]+')+'/?$')}));
   for(const r of DB.res.values()){if(r.kind!=='http')continue;const p=r.name.replace(/^[a-z]+:\/\/[^\/]*/i,'').replace(/^\{[^{}]*\}/,'').split(/[?#]/)[0]||'/';
     const how=new Set(r.uses.map(x=>x.how));const c=apis.filter(a=>a.re.test(p));r.api=(c.find(a=>how.has(a.e.http))||(r.uses.some(x=>x.how==='curl'||x.how==='wget')?c[0]:null)||{}).e||null;}
-  DB.bridges.sort((a,b)=>(b.g.art?1:0)-(a.g.art?1:0)||(a.g.name<b.g.name?-1:1));
+  DB.bridges.sort((a,b)=>(b.g.art?1:0)-(a.g.art?1:0)||(b.cross?1:0)-(a.cross?1:0)||(a.g.name<b.g.name?-1:1));
 }
 
 /* =====================================================================
@@ -1957,17 +2023,31 @@ function decode(buf,mode){
 }
 const tick=()=>new Promise(r=>setTimeout(r,0));
 function progress(r,msg){const p=$('prog');p.style.display='block';p.firstElementChild.style.width=Math.round(r*100)+'%';$('pmsg').textContent=msg||'';}
-async function analyze(items,name){
+let RAW=new Map(),RAW_NAMES=[],APPEND=false;
+async function analyze(items,name,append){
   const t0=performance.now();
-  DB=newDB();DB.name=name;
   const use=items.filter(f=>wantFile(f.path)&&!(f.size>3e6)&&!(f.size>4e5&&baseName(f.path).indexOf('.')<0));
-  if(!use.some(f=>/\.(py|sh|bash|ksh)$/i.test(f.path))){progress(0,'분석할 .py / .sh 파일을 찾지 못했습니다.');DB=null;return;}
+  if(!use.some(f=>/\.(py|sh|bash|ksh)$/i.test(f.path))){
+    if(append&&DB){$('proj').textContent='⚠ 추가한 폴더에서 .py / .sh 파일을 찾지 못했습니다';setTimeout(()=>{$('proj').textContent='📁 '+DB.name;},4000);return;}
+    progress(0,'분석할 .py / .sh 파일을 찾지 못했습니다.');DB=null;RAW=new Map();RAW_NAMES=[];return;}
   showWelcome();
+  if(!append){RAW=new Map();RAW_NAMES=[];}
+  // 추가한 폴더의 최상위 이름이 기존과 같으면 구분되도록 이름을 바꾼다
+  const roots=new Set([...RAW.keys()].map(p=>p.split('/')[0])),ren=new Map();
+  const fix=p=>{const i=p.indexOf('/'),r=i<0?'':p.slice(0,i);if(!append||!roots.has(r))return p;if(!ren.has(r))ren.set(r,r+'('+(RAW_NAMES.length+1)+')');return ren.get(r)+p.slice(i);};
+  const fails=[];
   for(let i=0;i<use.length;i++){
     const f=use[i];
-    try{const text=await f.read();if(text.length>3e6){DB.fails.push(f.path+' (3MB 초과, 건너뜀)');continue;}if(text.indexOf('\u0000')>=0)continue;addFile(f.path,text);}
-    catch(e){DB.fails.push(f.path+' ('+e.message+')');}
-    if(i%40===0){progress(i/use.length*0.85,'파일 분석 중… '+(i+1)+' / '+use.length);await tick();}
+    try{const text=await f.read();if(text.length>3e6){fails.push(f.path+' (3MB 초과, 건너뜀)');continue;}if(text.indexOf('\u0000')>=0)continue;RAW.set(fix(f.path),text);}
+    catch(e){fails.push(f.path+' ('+e.message+')');}
+    if(i%40===0){progress(i/use.length*0.6,'파일 읽는 중… '+(i+1)+' / '+use.length);await tick();}
+  }
+  RAW_NAMES.push(name);
+  DB=newDB();DB.name=RAW_NAMES.join(' + ');DB.fails=fails;
+  let n=0;
+  for(const [p,text] of RAW){
+    try{addFile(p,text);}catch(e){DB.fails.push(p+' ('+e.message+')');}
+    if(++n%60===0){progress(0.6+n/RAW.size*0.25,'파일 분석 중… '+n+' / '+RAW.size);await tick();}
   }
   progress(0.9,'호출 관계 · 데이터 흐름 구성 중…');await tick();
   buildModel();
@@ -1978,7 +2058,8 @@ async function analyze(items,name){
 async function fromInput(files){
   const mode=$('enc').value;
   const items=Array.from(files).map(f=>({path:(f.webkitRelativePath||f.name).replace(/\\/g,'/'),size:f.size,read:async()=>decode(await f.arrayBuffer(),mode)}));
-  await analyze(items,items.length?items[0].path.split('/')[0]:'');
+  const ap=APPEND&&!!DB;APPEND=false;
+  await analyze(items,items.length?items[0].path.split('/')[0]:'',ap);
 }
 async function fromDrop(dt){
   const mode=$('enc').value,items=[];
@@ -1989,7 +2070,7 @@ async function fromDrop(dt){
     else if(en.isDirectory&&!SKIP_DIR.test('/'+en.name+'/')){const rd=en.createReader();for(;;){const batch=await new Promise((res,rej)=>rd.readEntries(res,rej));if(!batch.length)break;for(const c of batch)await walk(c);}}
   }
   for(const r of roots)await walk(r);
-  await analyze(items,roots[0]?roots[0].name:'');
+  await analyze(items,roots.map(r=>r.name).join(' + '));
 }
 
 /* =====================================================================
@@ -2017,12 +2098,14 @@ const opText=op=>op==='R'?'읽기':op==='W'?'쓰기':[...op].map(o=>CRUD[o]||o).
 const isW=op=>/[WCUDM]/.test(op);
 const EK={ctor:['생성','객체 생성 (__init__ 호출)'],ref:['콜백','함수를 인자로 넘김 (콜백 · 스레드 · 스케줄 등록)'],dep:['Depends','FastAPI 의존성 주입'],guess:['추정','수신 객체의 타입을 알 수 없어 메서드 이름으로 추정한 호출'],exec:['실행','스크립트 실행'],src:['source','쉘 source'],serve:['API 서버 기동','ASGI 서버가 이 모듈의 app 을 띄움'],hook:['기동 시','startup / lifespan'],route:['라우트','']};
 const S={sel:null,tab:'flow',stab:'entry',hist:[],depth:4,hideUtil:false,hideGuess:false,showMinor:false,showAll:false,showDoc:true,focusEl:null,openFile:null,hl:null};
+const projIdx=p=>DB.projs.findIndex(x=>x.name===p);
+const projTag=u=>{const p=u&&u.file&&u.file.proj;return p&&DB.projs.length>1?h('span',{class:'ptag p'+(projIdx(p)%4),title:'서버(최상위 폴더): '+p,text:p}):null;};
 const docSpan=x=>x&&S.showDoc?h('span',{class:'doc',text:'— '+x,title:x}):null;
 const short=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 
 function showWelcome(){$('welcome').classList.remove('hide');$('app').classList.add('hide');}
 function startUI(){
-  $('welcome').classList.add('hide');$('app').classList.remove('hide');$('swrap').classList.remove('hide');$('btnFind').classList.remove('hide');
+  $('welcome').classList.add('hide');$('app').classList.remove('hide');$('swrap').classList.remove('hide');$('btnFind').classList.remove('hide');$('btnAdd').classList.remove('hide');
   $('proj').textContent=DB.name?'📁 '+DB.name:'';$('proj').title=DB.name;
   S.sel=null;S.hist=[];S.stab=DB.entries.length?'entry':'code';S.openFile=null;S.hl=null;
   renderSideTabs();renderSide();render();
@@ -2052,16 +2135,25 @@ function renderSide(){
   const selU=S.sel&&S.sel.t==='u'?S.sel.u:null;
   if(S.stab==='entry'){
     let last='';
+    const multiApp=DB.apps.length>1;
     for(const e of DB.entries){
       if(!hit(e.label+' '+uLabel(e.u)+' '+(e.u.sum||'')))continue;
-      if(e.kind!==last){last=e.kind;sec(ENTRY_SEC[e.kind]);}
+      const pj=e.u.file.proj||'';
+      const sk=e.kind+'|'+(e.kind==='api'?(e.loose?'?':multiApp?e.app:''):e.kind==='batch'||e.kind==='main'?pj:'');
+      if(sk!==last){last=sk;
+        if(e.kind==='api'&&e.loose&&multiApp)sec('API 엔드포인트 — 앱 등록처 미확인');
+        else if(e.kind==='api'&&multiApp){const el=h('div',{class:'sh1',title:e.app},'API 엔드포인트 — '+baseName(e.app)+' ',DB.served.has(e.app)?h('span',{class:'tag url',title:'쉘 스크립트(uvicorn 등)가 실제로 기동하는 앱입니다',text:'기동 대상'}):null);if(n<LIM)box.appendChild(el);}
+        else sec(ENTRY_SEC[e.kind]+(pj&&DB.projs.length>1?' — '+pj:''));}
       add(h('div',{class:'li'+(selU===e.u?' on':''),onclick:()=>select({t:'u',u:e.u})},
         h('div',{class:'t1'},badge(e.u.layer),e.http?h('span',{class:'tag url',text:e.http}):null,h('span',{text:e.kind==='api'?e.url:e.label,title:e.label}),entryTags(e)),
         h('div',{class:'t2',text:[e.u.sum,e.kind==='batch'?e.u.file.path:uLabel(e.u)+'  ·  '+e.u.file.path].filter(Boolean).join('  ·  ')})));}
   }else if(S.stab==='code'){
     const order={api:0,svc:1,ml:2,data:3,util:4,schema:5,etc:6};
-    const list=DB.py.filter(f=>hit(f.path+' '+(f.modU.sum||'')+' '+f.units.map(u=>u.name).join(' ')+' '+f.classes.map(c=>c.name).join(' '))).sort((a,b)=>order[a.layer]-order[b.layer]||(a.path<b.path?-1:1));
+    const mp=DB.projs.length>1;
+    const list=DB.py.filter(f=>hit(f.path+' '+(f.modU.sum||'')+' '+f.units.map(u=>u.name).join(' ')+' '+f.classes.map(c=>c.name).join(' '))).sort((a,b)=>(mp?(a.proj<b.proj?-1:a.proj>b.proj?1:0):0)||order[a.layer]-order[b.layer]||(a.path<b.path?-1:1));
+    let lastP=null;
     for(const f of list){
+      if(mp&&f.proj!==lastP){lastP=f.proj;sec(f.proj||'(공통)');}
       const open=S.openFile===f.path||(q&&q.length>=2&&list.length<=12),i=f.path.lastIndexOf('/');
       add(h('div',{class:'li'+(S.sel&&S.sel.path===f.path?' on':''),onclick:()=>{S.openFile=S.openFile===f.path?null:f.path;select({t:'f',path:f.path});}},
         h('div',{class:'t1'},badge(f.layer),h('span',{text:f.path.slice(i+1)}),h('span',{class:'tag',text:(f.units.length-1)+' 함수'}),f.classes.length?h('span',{class:'tag',text:f.classes.length+' 클래스'}):null),
@@ -2171,7 +2263,7 @@ function kidsDown(it){
     return [];}
   if(it.t!=='u'||it.kind==='src')return [];
   const u=it.u;
-  if(u.kind==='sh')return stepItems(u.steps);
+  if(u.kind==='sh')return stepItems(it.step&&it.step.exp?it.step.exp:u.steps);
   const evs=[],out=[],seen=new Map();
   for(const e of u.out)evs.push({i:e.i,line:e.line,e});
   for(const r of u.res)evs.push({i:r.i,line:r.line,r});
@@ -2222,6 +2314,7 @@ function rowOf(it,dir){
   if(it.t==='u'){
     const u=it.u;
     row.append(badge(u.layer),u.kind==='func'?h('span',null,h('span',{class:'cn',text:ownerOf(u)+'.'}),u.name+'()'):h('span',{text:u.name}));
+    if(u.file.proj&&it._pp!==undefined&&u.file.proj!==it._pp){const pt=projTag(u);if(pt)row.appendChild(pt);}
     if(it.n>1)row.appendChild(h('span',{class:'dim',text:'×'+it.n}));
     if(it.kind&&EK[it.kind]&&it.kind!=='exec'&&it.kind!=='route'&&!it.root)tag(it.kind==='guess'?'warn':it.kind==='serve'?'url':'',EK[it.kind][0],EK[it.kind][1]);
     if(it.kind==='http')tag('url','HTTP 호출 대상','이 URL 을 처리하는 API 엔드포인트');
@@ -2272,7 +2365,7 @@ function buildTree(rootIt,dir,box){
     const expand=(auto,d)=>{
       if(open)return;open=true;tw.textContent='▾';
       if(!kbox){kbox=h('div',{class:'kids'});el.appendChild(kbox);const np=new Set(path);np.add(key);
-        for(const k of ks){budget--;kbox.appendChild(node(k,np,auto?d+1:999));}}
+        for(const k of ks){budget--;k._pp=it.t==='u'?(it.u.file.proj||''):(it._pp||'');kbox.appendChild(node(k,np,auto?d+1:999));}}
       kbox.classList.remove('hide');
     };
     if(ks.length){tw.textContent='▸';
@@ -2325,8 +2418,8 @@ function ioSummary(u){
   }
   return u._io=[...m.values()];
 }
-function resTag(x,noOp){
-  const r=x.r,nm=r.kind==='file'?baseName(r.name):r.name;
+function resTag(x,noOp,dup){
+  const r=x.r,nm=r.kind==='file'?(dup&&dup.has(baseName(r.name))?r.name.split('/').slice(-2).join('/'):baseName(r.name)):r.name;
   return h('span',{class:'tag go2 '+(x.w?'wr':'rd'),title:r.name+'\n'+[...x.via].slice(0,6).map(uLabel).join(', ')+'\n클릭: 이 자원을 만들고 쓰는 곳',onclick:e=>{e.stopPropagation();select({t:'r',r});}},(r.kind==='table'?'T ':r.kind==='kv'?'K ':r.kind==='http'?'H ':r.art?'M ':'F ')+short(nm,44)+(noOp||r.kind!=='table'?'':' ('+[...x.ops].map(o=>CRUD[o]||o).join('·')+')'));
 }
 function renderPipe(view,u){
@@ -2351,7 +2444,7 @@ function renderPipe(view,u){
     }
   })(u.steps,'');
   if(!rows.length){view.appendChild(h('div',{class:'empty',text:'실행 단계를 찾지 못했습니다.'}));return;}
-  const tb=h('table',{class:'pt'},h('tr',null,h('th',{text:'#'}),h('th',{text:'단계'}),h('th',{text:'읽음 (입력)'}),h('th',{text:'씀 (출력)'})));
+  const tb=h('table',{class:'pt'},h('tr',null,h('th',{style:'width:34px',text:'#'}),h('th',{style:'width:36%',text:'단계'}),h('th',{text:'읽음 (입력)'}),h('th',{text:'씀 (출력)'})));
   let no=0,lastCtx=null;
   for(const {s,ctx} of rows){
     no++;
@@ -2360,33 +2453,63 @@ function renderPipe(view,u){
     else if(s.res)io=s.res.map(x=>({r:x.r,w:isW(x.op),ops:new Set([x.op]),via:new Set([u])}));
     else if(s.sql)io=s.sql.tables.map(t=>({r:t.r,w:isW(t.ops),ops:new Set(t.ops),via:new Set([u])}));
     const name=s.target?uLabel(s.target):cmdLabel(s);
+    const dup=new Set();{const c=new Map();for(const x of io)if(x.r.kind==='file'){const k=baseName(x.r.name);if(!c.has(k))c.set(k,new Set());c.get(k).add(x.r.id);}for(const [k,v] of c)if(v.size>1)dup.add(k);}
     const tr=h('tr',{class:'cl',onclick:()=>{focusDetail(s.target?{t:'u',u:s.target}:{t:'cmd',step:s},new Set(['u'+u.id]));},ondblclick:()=>{if(s.target)select({t:'u',u:s.target});}},
       h('td',{class:'no',text:String(no)}),
       h('td',{class:'st'},h('div',null,badge(s.target?s.target.layer:s.kind==='sql'?'sql':s.kind==='http'?'http':'cmd',s.target?undefined:s.kind==='xfer'?'⇄':undefined),' ',h('b',{text:short(name,60)}),s.kind==='serve'?h('span',{class:'tag url',style:'margin-left:6px',text:'API 서버 기동'}):null,s.remote?h('span',{class:'tag warn',style:'margin-left:6px',text:'원격 '+s.remote}):null),
         s.args&&s.args.length?h('div',{class:'dim',style:'color:var(--mute);font-size:11.5px;white-space:normal;word-break:break-all',text:argText(s)}):null,
         s.target&&s.target.sum?h('div',{class:'doc',style:'white-space:normal',text:s.target.sum}):null,
         ctx&&ctx!==lastCtx?h('div',{style:'color:var(--warn);font-size:11.5px;white-space:normal',text:'조건: '+short(ctx,80)}):null),
-      h('td',null,io.filter(x=>!x.w&&!isCfg(x.r)).map(x=>resTag(x))),
-      h('td',null,io.filter(x=>x.w).map(x=>resTag(x))));
+      h('td',null,io.filter(x=>!x.w&&!isCfg(x.r)).map(x=>resTag(x,false,dup))),
+      h('td',null,io.filter(x=>x.w).map(x=>resTag(x,false,dup))));
     lastCtx=ctx;tb.appendChild(tr);
   }
   view.appendChild(h('p',{class:'note',text:'위에서 아래로 실행 순서입니다. 행 클릭: 소스 보기 / 더블클릭: 그 스크립트의 흐름으로 이동 / 자원 태그 클릭: 그 자원을 만들고 쓰는 곳.'}));
   view.appendChild(tb);
+}
+/* ---------- 파일 이동 경로 (복사 · 전송으로 이어지는 같은 이름의 파일) ---------- */
+function lineage(g){
+  const byUL=new Map(),edges=[],seen=new Set();
+  for(const r of g.res)for(const x of r.uses){if(x.sql)continue;const k=x.u.id+':'+x.line;let e=byUL.get(k);if(!e){e={u:x.u,line:x.line,R:[],W:[]};byUL.set(k,e);}(isW(x.op)?e.W:e.R).push(r);}
+  const copyUse=new Set();
+  for(const e of byUL.values())for(const a of e.R)for(const b of e.W)if(a!==b){const k=a.id+'>'+b.id+':'+e.u.id;copyUse.add(a.id+'R'+e.u.id+':'+e.line);copyUse.add(b.id+'W'+e.u.id+':'+e.line);if(!seen.has(k)){seen.add(k);edges.push({a,b,u:e.u,line:e.line});}}
+  if(!edges.length)return null;
+  const info=new Map();for(const r of g.res)info.set(r,{r,made:[],read:[],from:[],to:[],d:1e9});
+  for(const r of g.res)for(const x of r.uses){if(x.sql)continue;const k=r.id+(isW(x.op)?'W':'R')+x.u.id+':'+x.line;if(copyUse.has(k))continue;const a=isW(x.op)?info.get(r).made:info.get(r).read;if(!a.includes(x.u))a.push(x.u);}
+  for(const e of edges){info.get(e.a).to.push(e);info.get(e.b).from.push(e);}
+  // 순서: 직접 만들어지는 경로에서 출발해 복사를 따라간다
+  let q=[...info.values()].filter(x=>x.made.length);if(!q.length)q=[...info.values()].filter(x=>!x.from.length);if(!q.length)q=[info.get(g.res[0])];
+  q.forEach(x=>x.d=0);
+  while(q.length){const x=q.shift();for(const e of x.to){const y=info.get(e.b);if(y.d>x.d+1){y.d=x.d+1;q.push(y);}}}
+  return [...info.values()].filter(x=>x.d<1e9||x.read.length||x.made.length).sort((a,b)=>a.d-b.d);
+}
+function lineageBox(g){
+  const ln=g&&g.res.length>1?lineage(g):null;if(!ln)return null;
+  const b=h('div',{class:'box',style:'margin-bottom:12px'},h('h3',{text:'파일 이동 경로 (만들어진 뒤 복사 · 전송되어 쓰이는 곳까지)'}),h('div',{class:'note',style:'margin-bottom:8px',text:'같은 이름의 파일이 어느 코드에서 만들어져 어디로 복사되고, 각 위치에서 누가 읽는지입니다. 경로를 누르면 오른쪽에 그 경로의 사용처가 표시됩니다.'}));
+  for(const x of ln){
+    const el=h('div',{class:'lin'},h('div',{class:'pth',onclick:()=>focusDetail({t:'r',r:x.r})},rBadge(x.r),h('span',{text:x.r.name})));
+    if(x.made.length)el.appendChild(h('div',{class:'ln1'},h('span',{class:'tag wr',text:'생성'}),x.made.slice(0,6).map(u=>unitChip(u))));
+    for(const e of x.from.slice(0,6))el.appendChild(h('div',{class:'ln1'},h('span',{class:'tag wr',text:'복사해 옴'}),unitChip(e.u),h('span',{text:'← '+e.a.name})));
+    if(x.read.length)el.appendChild(h('div',{class:'ln1'},h('span',{class:'tag rd',text:'읽음'}),x.read.slice(0,8).map(u=>unitChip(u))));
+    b.appendChild(el);
+  }
+  return b;
 }
 /* ---------- 역추적 ---------- */
 function reachEntries(units){
   const out=new Map();for(const u of units)for(const e of entriesReaching(u))out.set(e.label+'|'+e.u.id,e);
   return [...out.values()];
 }
-function entryRow(e){return h('div',{class:'rk',onclick:()=>select({t:'u',u:e.u})},badge(e.u.layer),h('span',{class:'nm',text:e.label}),(e.sched||[]).map(s=>h('span',{class:'tag job',text:'⏱ '+s})),h('span',{class:'v',text:e.kind==='batch'?'':uLabel(e.u)}));}
+function entryRow(e){return h('div',{class:'rk',onclick:()=>select({t:'u',u:e.u})},projTag(e.u),badge(e.u.layer),h('span',{class:'nm',text:e.label}),(e.sched||[]).map(s=>h('span',{class:'tag job',text:'⏱ '+s})),h('span',{class:'v',text:e.kind==='batch'?'':uLabel(e.u)}));}
 function renderRev(view,sel){
   if(sel.t==='r'){
     const g=resGroupOf(sel.r),all=g?g.res:[sel.r];
+    {const lb=lineageBox(g);if(lb)view.appendChild(lb);}
     if(all.length>1){const b=h('div',{class:'box',style:'margin-bottom:12px'},h('h3',{text:'같은 이름으로 쓰이는 경로 '+all.length+'개 (함께 표시)'}));for(const r of all)b.appendChild(h('div',{class:'rk',onclick:()=>focusDetail({t:'r',r})},rBadge(r),h('span',{class:'nm',text:r.name}),h('span',{class:'v',text:'사용 '+r.uses.length})));view.appendChild(b);}
     if(sel.r.api)view.appendChild(h('div',{class:'box',style:'margin-bottom:12px'},h('h3',{text:'이 URL 을 처리하는 API 엔드포인트'}),entryRow(sel.r.api)));
-    {const br=DB.bridges.find(b=>b.g===g);if(br){const ws=[...new Set(br.w.map(x=>x.u))],rd=[...new Set(br.rd.map(x=>x.u))];
-      view.appendChild(h('div',{class:'box',style:'margin-bottom:12px'},h('h3',{text:'학습(배치) → 추천(API) 연결 고리'}),h('div',{class:'note',style:'margin-bottom:6px',text:'배치 쪽 코드가 만들고 API 서버 쪽 코드가 읽는 자원입니다. 형식 · 경로 · 키 이름을 바꾸면 양쪽을 함께 고쳐야 합니다.'}),
-        h('div',{class:'br'},h('div',{class:'sd',style:'justify-content:flex-end'},ws.slice(0,5).map(unitChip)),h('span',{class:'ar',text:'→'}),h('div',{class:'mid'},rBadge(sel.r),h('span',{text:g.name})),h('span',{class:'ar',text:'→'}),h('div',{class:'sd'},rd.slice(0,5).map(unitChip)))));}}
+    {const br=DB.bridges.find(b=>b.g===g);if(br){const sd=bridgeSides(br),ws=sd.ws,rd=sd.rd;
+      view.appendChild(h('div',{class:'box',style:'margin-bottom:12px'},h('h3',{text:br.cross?'서버 간 연결 고리':'학습(배치) → 추천(API) 연결 고리'}),h('div',{class:'note',style:'margin-bottom:6px',text:(br.cross?'한 서버의 코드가 만들고 다른 서버의 코드가 읽는 자원입니다.':'배치 쪽 코드가 만들고 API 서버 쪽 코드가 읽는 자원입니다.')+' 형식 · 경로 · 이름을 바꾸면 양쪽을 함께 고쳐야 합니다.'}),
+        h('div',{class:'br'},h('div',{class:'sd',style:'justify-content:flex-end'},ws.slice(0,5).map(x=>unitChip(x))),h('span',{class:'ar',text:'→'}),h('div',{class:'mid'},rBadge(sel.r),h('span',{text:g.name})),h('span',{class:'ar',text:'→'}),h('div',{class:'sd'},rd.slice(0,5).map(x=>unitChip(x))))));}}
     for(const [side,title,none] of [['W','만드는 곳 (쓰기 · 적재)','프로젝트 안에서 이 자원을 쓰는 코드를 찾지 못했습니다. 외부 시스템이 만들거나 경로가 실행 시점에 조립될 수 있습니다.'],['R','쓰는 곳 (읽기 · 조회)','프로젝트 안에서 이 자원을 읽는 코드를 찾지 못했습니다.']]){
       const uses=[];for(const r of all)for(const x of r.uses)if(side==='W'?isW(x.op):/R/.test(x.op))uses.push(x);
       const b=h('div',{class:'box',style:'margin-bottom:12px'},h('h3',{text:title+' '+new Set(uses.map(x=>x.u)).size+'곳'}));
@@ -2723,8 +2846,20 @@ function renderClass(view,c){
     for(const m of c.methods)b3.appendChild(h('div',{class:'rk',onclick:()=>select({t:'u',u:m})},h('span',{class:'nm'},uSig(m).replace(/^(async )?def /,'$1'),m.sum?h('span',{class:'doc',text:'  — '+m.sum}):null),h('span',{class:'v',text:'호출 '+m.out.length+' · 피호출 '+m.inn.length})));
     view.appendChild(b3);}
 }
+/* 연결 고리의 양 끝: 처음 만드는 코드(복사 제외) → 마지막에 읽는 코드(복사 제외, API 쪽 우선) */
+function bridgeSides(br){
+  const ln=br.g.res.length>1?lineage(br.g):null;
+  const uniq=a=>[...new Set(a)];
+  let ws,rd,hops=0;
+  if(ln){ws=uniq([].concat(...ln.map(x=>x.made)));rd=uniq([].concat(...ln.map(x=>x.read)));hops=new Set([].concat(...ln.map(x=>x.from.map(e=>e.a.id+'>'+e.b.id)))).size;}
+  if(!ln||!ws.length)ws=uniq(br.w.map(x=>x.u));
+  if(!ln||!rd.length)rd=uniq(br.rd.map(x=>x.u));
+  const wset=new Set(ws);rd=rd.filter(x=>!wset.has(x)||rd.length===1);
+  rd.sort((a,b)=>(apiSide(b)?1:0)-(apiSide(a)?1:0));
+  return {ws,rd,hops};
+}
 /* ---------- 요약 ---------- */
-function unitChip(u){return h('span',{class:'chip',title:(u.sum?u.sum+'\n':'')+u.file.path,onclick:e=>{e.stopPropagation();select({t:'u',u});}},badge(u.layer),uLabel(u));}
+function unitChip(u,noProj){return h('span',{class:'chip',title:(u.sum?u.sum+'\n':'')+u.file.path,onclick:e=>{e.stopPropagation();select({t:'u',u});}},noProj?null:projTag(u),badge(u.layer),uLabel(u));}
 function renderDash(view){
   const cards=h('div',{class:'cards'});
   const card=(n,l,go)=>cards.appendChild(h('div',{class:'card',style:go?'cursor:pointer':'',onclick:go},h('div',{class:'n',text:String(n)}),h('div',{class:'l',text:l})));
@@ -2735,27 +2870,34 @@ function renderDash(view){
   card(DB.units.filter(u=>u.kind==='func').length,'함수 · 메서드',tab('code'));card(DB.classes.length,'클래스',tab('code'));
   card(nb,'배치 진입점',tab('entry'));card(na,'API 엔드포인트',tab('entry'));card(DB.sqls.length,'SQL',tab('sql'));
   card(rs.filter(r=>r.kind==='table').length,'테이블',tab('data'));card(rs.filter(r=>r.kind==='file').length,'파일 · 모델',tab('data'));card(rs.filter(r=>r.kind==='kv').length,'Redis 키',tab('data'));
-  card(DB.bridges.length,'배치→API 연결');
+  card(DB.bridges.length,DB.projs.length>1?'서버 간 · 배치→API 연결':'배치→API 연결');
   view.appendChild(cards);
   view.appendChild(h('p',{class:'note',text:'왼쪽 목록에서 배치 스크립트나 API URL 을 고르면 실행/호출 흐름이 그려집니다. 분석 시간 '+DB.ms+'ms.'}));
   // 배치 → API 연결
-  {const b=h('div',{class:'box',style:'margin-bottom:14px'},h('h3',{text:'학습(배치) → 추천(API) 연결 고리 '+DB.bridges.length+'건'}));
-    b.appendChild(h('div',{class:'note',style:'margin-bottom:6px',text:'배치 쪽 코드가 만들고(왼쪽) API 서버 쪽 코드가 읽는(오른쪽) 모델 파일 · 테이블 · Redis 키입니다. 가운데 이름을 누르면 양쪽 경로를 모두 볼 수 있습니다.'}));
+  if(DB.projs.length>1){const b=h('div',{class:'box',style:'margin-bottom:14px'},h('h3',{text:'서버(최상위 폴더)별 구성'}));
+    for(const p of DB.projs){
+      const es=DB.entries.filter(e=>e.u.file.proj===p.name),top=es.filter(e=>e.kind==='batch'&&!e.sub),api=es.filter(e=>e.kind==='api');
+      b.appendChild(h('div',{class:'rk',style:'cursor:default;align-items:flex-start'},h('span',{class:'ptag p'+(projIdx(p.name)%4),text:p.name}),
+        h('span',{class:'nm',style:'white-space:normal'},'쉘 '+p.nSh+' · Python '+p.nPy+' · 최상위 배치 '+top.length+(api.length?' · API '+api.length:''),
+          h('div',{style:'margin-top:3px'},top.slice(0,12).map(e=>h('span',{class:'chip',title:e.u.sum||'',onclick:()=>select({t:'u',u:e.u})},badge('sh'),e.u.name,(e.sched||[]).map(s=>h('span',{class:'tag job',text:'⏱ '+s})))),top.length>12?h('span',{class:'tag',text:'외 '+(top.length-12)}):null))));}
+    view.appendChild(b);}
+  {const mp=DB.projs.length>1,b=h('div',{class:'box',style:'margin-bottom:14px'},h('h3',{text:(mp?'서버 간 · 학습(배치) → 추천(API) 연결 고리 ':'학습(배치) → 추천(API) 연결 고리 ')+DB.bridges.length+'건'}));
+    b.appendChild(h('div',{class:'note',style:'margin-bottom:6px',text:(mp?'한 서버의 코드가 만들고(왼쪽) 다른 서버나 API 코드가 읽는(오른쪽)':'배치 쪽 코드가 만들고(왼쪽) API 서버 쪽 코드가 읽는(오른쪽)')+' 모델 파일 · 데이터 파일 · 테이블 · Redis 키입니다. 가운데 이름을 누르면 만들어진 뒤 복사되어 쓰이는 경로를 모두 볼 수 있습니다.'}));
     if(!DB.bridges.length)b.appendChild(h('div',{class:'note',text:'찾지 못했습니다. 학습 서버 코드와 추천 서버 코드를 함께 담은 상위 폴더를 선택했는지 확인하세요. 경로가 설정 파일 · 환경 변수로만 정해지는 경우 "데이터" 탭에서 {변수} 형태로 보일 수 있습니다.'}));
     for(const br of DB.bridges.slice(0,60)){
-      const ws=[...new Set(br.w.map(x=>x.u))],rd=[...new Set(br.rd.map(x=>x.u))];
+      const sides=bridgeSides(br),ws=sides.ws,rd=sides.rd;
       b.appendChild(h('div',{class:'br'},
-        h('div',{class:'sd',style:'justify-content:flex-end'},ws.slice(0,4).map(unitChip),ws.length>4?h('span',{class:'tag',text:'외 '+(ws.length-4)}):null),
+        h('div',{class:'sd',style:'justify-content:flex-end'},ws.slice(0,4).map(x=>unitChip(x)),ws.length>4?h('span',{class:'tag',text:'외 '+(ws.length-4)}):null),
         h('span',{class:'ar',text:'→'}),
-        h('div',{class:'mid',title:br.g.res.map(r=>r.name).join('\n'),onclick:()=>select({t:'r',r:br.g.res[0]})},rBadge(br.g.res[0]),h('span',{text:br.g.name})),
+        h('div',{class:'mid',title:br.g.res.map(r=>r.name).join('\n'),onclick:()=>select({t:'r',r:br.g.res[0]})},rBadge(br.g.res[0]),h('span',null,br.g.name,sides.hops?h('div',{style:'font:400 11px var(--sans);color:var(--mute)',text:'복사 · 전송 '+sides.hops+'회 경유'}):null)),
         h('span',{class:'ar',text:'→'}),
-        h('div',{class:'sd'},rd.slice(0,4).map(unitChip),rd.length>4?h('span',{class:'tag',text:'외 '+(rd.length-4)}):null)));}
+        h('div',{class:'sd'},rd.slice(0,4).map(x=>unitChip(x)),rd.length>4?h('span',{class:'tag',text:'외 '+(rd.length-4)}):null)));}
     view.appendChild(b);}
   const g=h('div',{class:'grid2'});view.appendChild(g);
   const rank=(title,rows,note)=>{const max=Math.max(1,...rows.map(r=>r.v));const b=h('div',{class:'box'},h('h3',{text:title}));if(note)b.appendChild(h('div',{class:'note',style:'margin-bottom:6px',text:note}));if(!rows.length)b.appendChild(h('div',{class:'note',text:'없음'}));
     for(const r of rows)b.appendChild(h('div',{class:'rk',onclick:r.go},r.bd,h('span',{class:'nm',text:r.nm,title:r.nm}),r.tags||null,h('span',{style:'width:80px;flex:none'},h('div',{class:'bar',style:'width:'+Math.max(3,Math.round(r.v/max*100))+'%'})),h('span',{class:'v',text:String(r.v)})));g.appendChild(b);};
   const reach=u=>{const seen=new Set([u]),q=[u];while(q.length&&seen.size<3000){const x=q.pop();for(const e of x.out)if(!seen.has(e.to)){seen.add(e.to);q.push(e.to);}}return seen.size-1;};
-  rank('배치 스크립트 (실행 단계 수)',DB.entries.filter(e=>e.kind==='batch'&&!e.sub).map(e=>({bd:badge('sh'),nm:e.label,v:flatSteps(e.u.steps).filter(s=>!s.minor&&s.kind!=='ctl'&&s.kind!=='cmt'&&s.kind!=='fn'&&s.kind!=='src').length,tags:(e.sched||[]).map(s=>h('span',{class:'tag job',text:'⏱ '+s})),go:()=>select({t:'u',u:e.u})})).slice(0,14));
+  rank('배치 스크립트 (실행 단계 수)',DB.entries.filter(e=>e.kind==='batch'&&!e.sub).map(e=>({bd:badge('sh'),nm:e.label,v:flatSteps(e.u.steps).filter(s=>!s.minor&&s.kind!=='ctl'&&s.kind!=='cmt'&&s.kind!=='fn'&&s.kind!=='src').length,go:()=>select({t:'u',u:e.u})})).slice(0,14));
   rank('흐름이 복잡한 API (도달 함수 수)',DB.entries.filter(e=>e.kind==='api').map(e=>({bd:badge('api'),nm:e.label,v:reach(e.u),go:()=>select({t:'u',u:e.u})})).sort((a,b)=>b.v-a.v).slice(0,12));
   const tcnt=r=>new Set(r.uses.map(x=>x.u)).size;
   rank('많이 쓰이는 테이블 (사용 함수 수)',rs.filter(r=>r.kind==='table').map(r=>({bd:badge('table'),nm:r.name,v:tcnt(r),tags:h('span',{class:'tag',text:[...new Set(r.uses.map(x=>x.op).join(''))].map(o=>CRUD[o]||o).join('·')}),go:()=>select({t:'r',r})})).sort((a,b)=>b.v-a.v).slice(0,12));
@@ -2829,7 +2971,7 @@ function focusDetail(it,path){
     sec.appendChild(h('div',{class:'kv',text:CRUD[s.type]+(s.kind==='inline'?'  ·  소스 안의 문자열에서 추출':s.kind==='sh'?'  ·  쉘 명령에서 추출':'  ·  SQL 파일')}));
     sec.appendChild(h('div',{class:'kv',text:s.file+' : '+s.line+'행'}));
     if(s.tables.length)sec.appendChild(h('div',{class:'kv',style:'margin-top:4px'},s.tables.map(t=>h('span',{class:'tag tb',text:t.name+' ('+opText(t.ops)+')',onclick:()=>select({t:'r',r:t.r})}))));
-    if(s.users.length)sec.appendChild(h('div',{class:'kv',style:'margin-top:4px'},'사용: ',s.users.slice(0,8).map(unitChip)));
+    if(s.users.length)sec.appendChild(h('div',{class:'kv',style:'margin-top:4px'},'사용: ',s.users.slice(0,8).map(x=>unitChip(x))));
     sec.appendChild(h('div',{class:'acts'},h('button',{onclick:()=>select({t:'sql',sql:s})},'이 SQL을 쓰는 곳 역추적'),h('button',{onclick:()=>focusDetail({t:'file',path:s.file,line:s.line})},'소스 위치')));
     box.appendChild(sec);
     const pre=h('pre',{class:'sql'});pre.innerHTML=hiCode(s.text.replace(/^\s*\n/,'').replace(/\n[ \t]{6,}/g,'\n    '),'sql');box.appendChild(pre);
@@ -2884,7 +3026,8 @@ function gsearch(q){
   box.style.display='block';
 }
 /* ---------- 이벤트 ---------- */
-$('btnOpen').onclick=$('btnOpen2').onclick=()=>$('dir').click();
+$('btnOpen').onclick=$('btnOpen2').onclick=()=>{APPEND=false;$('dir').click();};
+$('btnAdd').onclick=()=>{APPEND=true;$('dir').click();};
 $('dir').onchange=e=>{if(e.target.files.length){showWelcome();fromInput(e.target.files).catch(err=>progress(0,'오류: '+err.message));}e.target.value='';};
 $('sq').oninput=renderSide;
 $('btnFind').onclick=()=>openSearch(S.sel&&S.sel.t==='q'?S.sel.o.q:'');
@@ -2898,12 +3041,12 @@ const drop=$('drop');
 document.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
 document.addEventListener('dragleave',()=>drop.classList.remove('over'));
 document.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');if(e.dataTransfer&&e.dataTransfer.items.length){showWelcome();fromDrop(e.dataTransfer).catch(err=>progress(0,'오류: '+err.message));}});
-$('btnSample').onclick=()=>analyze(Object.keys(SAMPLE).map(p=>({path:p,read:async()=>SAMPLE[p]})),'rec-system (내장 샘플)');
+$('btnSample').onclick=()=>analyze(Object.keys(SAMPLE).map(p=>({path:p,read:async()=>SAMPLE[p]})),'내장 샘플 (학습서버 + 추천서버)');
 
 /* =====================================================================
  *  9. 내장 샘플 프로젝트
  * ===================================================================== */
-const SAMPLE={"rec-system/batch/crontab.txt":"# 추천 시스템 배치 스케줄\n30 2 * * * /app/rec-system/batch/run_daily.sh >> /app/rec-system/logs/cron.log 2>&1\n*/10 * * * * /opt/conda/envs/rec/bin/python /app/rec-system/train/refresh_popular.py\n","rec-system/batch/deploy_model.sh":"#!/bin/bash\n# 학습된 모델을 추천 서버로 전송하고 무중단 리로드\nSCRIPT_DIR=$(cd \"$(dirname \"$0\")\" && pwd)\n. ${SCRIPT_DIR}/env.sh\nBASE_DT=$1\n\nscp ${MODEL_DIR}/als_model.pkl ${REC_SERVER}:/data/rec/models/als_model.pkl\nscp ${MODEL_DIR}/item_index.json ${REC_SERVER}:/data/rec/models/item_index.json\n\n# 추천 서버에 모델 리로드 요청\ncurl -s -X POST http://${REC_SERVER}:8000/admin/reload\n","rec-system/batch/env.sh":"#!/bin/bash\n# 배치 공통 환경 변수\nexport BASE_DIR=/app/rec-system\nexport PYTHON_BIN=/opt/conda/envs/rec/bin/python\nexport DATA_DIR=/data/rec\nexport MODEL_DIR=/data/rec/models\nexport REDIS_HOST=10.10.1.21\nexport REC_SERVER=rec-api01\n","rec-system/batch/run_daily.sh":"#!/bin/bash\n# 추천 모델 일배치: 로그 추출 → 피처 생성 → 학습 → 후보 적재 → 추천 서버 배포\nSCRIPT_DIR=$(cd \"$(dirname \"$0\")\" && pwd)\nsource ${SCRIPT_DIR}/env.sh\n\nBASE_DT=${1:-$(date -d \"1 day ago\" +%Y%m%d)}\nLOG_FILE=${BASE_DIR}/logs/daily_${BASE_DT}.log\n\n# 단계 실행 공통 함수: 실패하면 배치 중단\nrun_step() {\n    echo \"[$(date)] START $1\" >> ${LOG_FILE}\n    ${PYTHON_BIN} ${BASE_DIR}/train/$1 --base-dt ${BASE_DT} \"${@:2}\" >> ${LOG_FILE} 2>&1\n    if [ $? -ne 0 ]; then\n        echo \"[$(date)] FAIL $1\" >> ${LOG_FILE}\n        exit 1\n    fi\n}\n\ncd ${BASE_DIR}\n\n# 1. 클릭/구매 로그 추출\nrun_step extract_logs.py --days 30\n\n# 2. 사용자·상품 피처 생성\nrun_step build_features.py\n\n# 3. 모델 학습 (평일은 증분, 일요일은 전체 재학습)\nif [ \"$(date +%u)\" -eq 7 ]; then\n    run_step train_model.py --mode full --model-dir ${MODEL_DIR}\nelse\n    run_step train_model.py --mode incremental --model-dir ${MODEL_DIR}\nfi\n\n# 4. 사용자별 추천 후보를 Redis에 적재\nrun_step export_candidates.py --top-k 200\n\n# 5. 모델 파일을 추천 서버로 복사하고 리로드\nsh ${SCRIPT_DIR}/deploy_model.sh ${BASE_DT}\n","rec-system/serving/__init__.py":"","rec-system/serving/core/__init__.py":"","rec-system/serving/core/config.py":"\"\"\"추천 서버 설정\"\"\"\nfrom pydantic_settings import BaseSettings\n\n\nclass Settings(BaseSettings):\n    MODEL_PATH: str = \"/data/rec/models/als_model.pkl\"   # 학습 배치가 배포하는 모델 파일\n    ITEM_INDEX_PATH: str = \"/data/rec/models/item_index.json\"\n    REDIS_HOST: str = \"localhost\"\n    DEFAULT_TOP_N: int = 20\n\n\nsettings = Settings()\n","rec-system/serving/core/model_store.py":"\"\"\"모델 로딩/보관 (프로세스당 1개)\"\"\"\nimport json\n\nimport joblib\n\nfrom serving.core.config import settings\n\n\nclass ModelStore:\n    \"\"\"학습 배치가 만든 ALS 모델과 상품 인덱스를 메모리에 보관\"\"\"\n\n    def __init__(self):\n        self.model = None\n        self.item_index = {}\n\n    def load(self):\n        \"\"\"모델 파일과 상품 인덱스를 다시 읽는다 (기동 시, 리로드 요청 시)\"\"\"\n        self.model = joblib.load(settings.MODEL_PATH)\n        with open(settings.ITEM_INDEX_PATH, encoding=\"utf-8\") as f:\n            self.item_index = json.load(f)\n\n    def is_loaded(self):\n        return self.model is not None\n\n\nmodel_store = ModelStore()\n","rec-system/serving/main.py":"\"\"\"추천 API 서버 (FastAPI)\"\"\"\nfrom contextlib import asynccontextmanager\n\nfrom fastapi import FastAPI\n\nfrom serving.core.model_store import model_store\nfrom serving.routers import admin, recommend\n\n\n@asynccontextmanager\nasync def lifespan(app: FastAPI):\n    # 서버 기동 시 모델을 메모리에 올린다\n    model_store.load()\n    yield\n\n\napp = FastAPI(title=\"Recommendation API\", lifespan=lifespan)\napp.include_router(recommend.router, prefix=\"/api/v1\")\napp.include_router(admin.router)\n\n\n@app.get(\"/health\")\ndef health():\n    \"\"\"헬스 체크\"\"\"\n    return {\"status\": \"ok\", \"model_loaded\": model_store.is_loaded()}\n","rec-system/serving/routers/__init__.py":"","rec-system/serving/routers/admin.py":"\"\"\"운영용 API\"\"\"\nfrom fastapi import APIRouter\n\nfrom serving.core.model_store import model_store\n\nrouter = APIRouter(prefix=\"/admin\")\n\n\n@router.post(\"/reload\")\ndef reload_model():\n    \"\"\"배치가 새 모델을 배포한 뒤 호출: 모델을 다시 읽는다\"\"\"\n    model_store.load()\n    return {\"reloaded\": True}\n","rec-system/serving/routers/recommend.py":"\"\"\"추천 조회 API\"\"\"\nfrom fastapi import APIRouter, Depends, Query\n\nfrom serving.core.config import settings\nfrom serving.schemas import RecResponse, SimilarRequest\nfrom serving.services.recommender import RecommendService, get_recommend_service\n\nrouter = APIRouter(prefix=\"/recommend\", tags=[\"recommend\"])\n\n\n@router.get(\"/users/{user_id}\", response_model=RecResponse)\ndef recommend_for_user(\n    user_id: int,\n    top_n: int = Query(settings.DEFAULT_TOP_N, le=100),\n    svc: RecommendService = Depends(get_recommend_service),\n):\n    \"\"\"사용자 맞춤 추천\"\"\"\n    items, fallback = svc.recommend(user_id, top_n)\n    return RecResponse(user_id=user_id, items=items, fallback=fallback)\n\n\n@router.post(\"/similar\")\ndef similar_items(req: SimilarRequest, svc: RecommendService = Depends(get_recommend_service)):\n    \"\"\"상품 기준 유사 상품 추천\"\"\"\n    return svc.similar(req.item_ids, req.top_n)\n","rec-system/serving/run_server.sh":"#!/bin/bash\n# 추천 API 서버 기동\ncd /app/rec-system\nexport MODEL_PATH=/data/rec/models/als_model.pkl\nnohup uvicorn serving.main:app --host 0.0.0.0 --port 8000 --workers 4 >> logs/api.log 2>&1 &\n","rec-system/serving/schemas.py":"\"\"\"요청/응답 스키마\"\"\"\nfrom typing import List\n\nfrom pydantic import BaseModel, Field\n\n\nclass RecItem(BaseModel):\n    item_id: int = Field(..., description=\"상품 ID\")\n    score: float  # 추천 점수\n    reason: str = \"cf\"  # 추천 사유(cf: 협업필터링, popular: 인기)\n\n\nclass RecResponse(BaseModel):\n    user_id: int\n    items: List[RecItem]\n    fallback: bool = False  # 인기 상품으로 대체했는지 여부\n\n\nclass SimilarRequest(BaseModel):\n    item_ids: List[int] = Field(..., description=\"기준 상품 ID 목록\")\n    top_n: int = 10\n","rec-system/serving/services/__init__.py":"","rec-system/serving/services/recommender.py":"\"\"\"추천 비즈니스 로직\"\"\"\nimport json\n\nimport redis\n\nfrom serving.core.config import settings\nfrom serving.core.model_store import ModelStore, model_store\nfrom serving.schemas import RecItem\n\n\nclass CandidateRepository:\n    \"\"\"배치가 Redis 에 적재한 추천 후보 조회\"\"\"\n\n    def __init__(self):\n        self.redis = redis.Redis(host=settings.REDIS_HOST, port=6379)\n\n    def get_candidates(self, user_id):\n        raw = self.redis.get(f\"rec:cand:{user_id}\")\n        return json.loads(raw) if raw else []\n\n    def get_popular(self):\n        \"\"\"인기 상품 (후보가 없는 사용자용)\"\"\"\n        raw = self.redis.get(\"rec:popular\")\n        return json.loads(raw) if raw else []\n\n\nclass RecommendService:\n    def __init__(self, store: ModelStore, repo: CandidateRepository):\n        self.store = store\n        self.repo = repo\n\n    def recommend(self, user_id, top_n):\n        \"\"\"후보가 있으면 모델 점수로 재정렬, 없으면 인기 상품으로 대체\"\"\"\n        cands = self.repo.get_candidates(user_id)\n        if not cands:\n            # 신규/비활성 사용자\n            popular = self.repo.get_popular()\n            return [RecItem(item_id=i, score=0.0, reason=\"popular\") for i in popular[:top_n]], True\n        scored = self._rerank(user_id, cands)\n        return scored[:top_n], False\n\n    def _rerank(self, user_id, cands):\n        scores = self.store.model.rank_items(user_id, None, cands)\n        return [RecItem(item_id=i, score=float(s)) for i, s in scores]\n\n    def similar(self, item_ids, top_n):\n        out = []\n        for item_id in item_ids:\n            ids, scores = self.store.model.similar_items(item_id, N=top_n)\n            out.append({\"item_id\": item_id, \"similar\": ids.tolist()})\n        return out\n\n\ndef get_recommend_service() -> RecommendService:\n    \"\"\"FastAPI 의존성: 요청마다 서비스 객체 생성\"\"\"\n    return RecommendService(model_store, CandidateRepository())\n","rec-system/train/build_features.py":"\"\"\"2단계: 로그에서 사용자-상품 상호작용 행렬과 피처를 만든다.\"\"\"\nimport argparse\nimport os\n\nimport pandas as pd\n\nfrom common.config import load_config\nfrom common.io_utils import load_parquet, save_parquet\n\nEVENT_WEIGHT = {\"click\": 1.0, \"cart\": 3.0, \"purchase\": 5.0}\n\n\ndef build_interactions(logs: pd.DataFrame) -> pd.DataFrame:\n    \"\"\"이벤트 종류별 가중치를 적용해 (user, item, score) 로 집계\"\"\"\n    logs[\"score\"] = logs[\"event_type\"].map(EVENT_WEIGHT).fillna(0.0)\n    return logs.groupby([\"user_id\", \"item_id\"], as_index=False)[\"score\"].sum()\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--base-dt\", required=True)\n    args = parser.parse_args()\n    cfg = load_config()\n    feature_dir = cfg[\"path\"][\"feature_dir\"]\n\n    logs = load_parquet(cfg[\"path\"][\"log_parquet\"])\n    inter = build_interactions(logs)\n    save_parquet(inter, os.path.join(feature_dir, \"interactions.parquet\"))\n\n\nif __name__ == \"__main__\":\n    main()\n","rec-system/train/common/__init__.py":"","rec-system/train/common/config.py":"\"\"\"학습 배치 설정 로더\"\"\"\nimport os\nimport yaml\n\nCONFIG_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), \"config.yaml\")\n\n\ndef load_config():\n    \"\"\"config.yaml 을 읽어 dict 로 반환한다.\"\"\"\n    with open(CONFIG_PATH, encoding=\"utf-8\") as f:\n        return yaml.safe_load(f)\n","rec-system/train/common/db.py":"\"\"\"DB 접속 공통 모듈\"\"\"\nimport pandas as pd\nimport pymysql\n\nfrom common.config import load_config\n\n\nclass DbClient:\n    \"\"\"MySQL 조회/적재 래퍼\"\"\"\n\n    def __init__(self):\n        cfg = load_config()[\"db\"]\n        self.conn = pymysql.connect(host=cfg[\"host\"], port=cfg[\"port\"], db=cfg[\"schema\"])\n\n    def query(self, sql, params=None):\n        \"\"\"SELECT 결과를 DataFrame 으로 반환\"\"\"\n        return pd.read_sql(sql, self.conn, params=params)\n\n    def execute(self, sql, params=None):\n        \"\"\"INSERT/UPDATE/DELETE 실행\"\"\"\n        with self.conn.cursor() as cur:\n            cur.execute(sql, params)\n        self.conn.commit()\n\n    def close(self):\n        self.conn.close()\n","rec-system/train/common/io_utils.py":"\"\"\"파일 입출력 공통 함수\"\"\"\nimport json\nimport joblib\nimport pandas as pd\n\n\ndef save_parquet(df, path):\n    # DataFrame 을 parquet 로 저장\n    df.to_parquet(path, index=False)\n\n\ndef load_parquet(path):\n    return pd.read_parquet(path)\n\n\ndef save_model(model, path):\n    \"\"\"학습된 모델을 pickle 로 저장\"\"\"\n    joblib.dump(model, path)\n\n\ndef save_json(obj, path):\n    with open(path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(obj, f, ensure_ascii=False)\n","rec-system/train/config.yaml":"# 학습 배치 설정\ndb:\n  host: 10.10.1.11\n  port: 3306\n  schema: recdb\npath:\n  log_parquet: /data/rec/raw/user_logs.parquet\n  feature_dir: /data/rec/features\ntrain:\n  factors: 64\n  iterations: 20\n","rec-system/train/export_candidates.py":"\"\"\"4단계: 사용자별 추천 후보 Top-K 를 계산해 Redis 에 적재한다.\"\"\"\nimport argparse\nimport json\nimport os\n\nimport joblib\nimport redis\n\nfrom common.db import DbClient\n\nMODEL_DIR = os.environ.get(\"MODEL_DIR\", \"/data/rec/models\")\n\n\ndef load_active_users(db):\n    \"\"\"최근 활동 사용자 목록\"\"\"\n    return db.query(\"SELECT user_id FROM TB_USER WHERE last_login_dt >= DATE_SUB(NOW(), INTERVAL 90 DAY)\")\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--base-dt\", required=True)\n    parser.add_argument(\"--top-k\", type=int, default=100)\n    args = parser.parse_args()\n\n    model = joblib.load(os.path.join(MODEL_DIR, \"als_model.pkl\"))\n    db = DbClient()\n    users = load_active_users(db)\n\n    r = redis.Redis(host=os.environ[\"REDIS_HOST\"], port=6379)\n    pipe = r.pipeline()\n    for user_id in users[\"user_id\"]:\n        ids, scores = model.recommend(user_id, None, N=args.top_k)\n        # 추천 서버가 읽는 키\n        pipe.set(f\"rec:cand:{user_id}\", json.dumps(ids.tolist()), ex=86400 * 2)\n    pipe.execute()\n\n    db.execute(\"DELETE FROM TB_REC_CANDIDATE_STAT WHERE base_dt = %s\", (args.base_dt,))\n    db.execute(\"INSERT INTO TB_REC_CANDIDATE_STAT (base_dt, user_cnt) VALUES (%s, %s)\", (args.base_dt, len(users)))\n    db.close()\n\n\nif __name__ == \"__main__\":\n    main()\n","rec-system/train/extract_logs.py":"\"\"\"1단계: 최근 N일 클릭/구매 로그를 DB에서 추출해 parquet 로 저장한다.\"\"\"\nimport argparse\n\nfrom common.config import load_config\nfrom common.db import DbClient\nfrom common.io_utils import save_parquet\n\n# 사용자 행동 로그 조회\nSQL_USER_LOG = \"\"\"\n    SELECT l.user_id, l.item_id, l.event_type, l.event_dt\n      FROM TB_USER_EVENT_LOG l\n      JOIN TB_ITEM i ON i.item_id = l.item_id\n     WHERE l.event_dt >= DATE_SUB(%(base_dt)s, INTERVAL %(days)s DAY)\n       AND i.use_yn = 'Y'\n\"\"\"\n\n\ndef parse_args():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--base-dt\", required=True, help=\"기준일자(YYYYMMDD)\")\n    parser.add_argument(\"--days\", type=int, default=30)\n    return parser.parse_args()\n\n\ndef main():\n    args = parse_args()\n    cfg = load_config()\n    db = DbClient()\n    try:\n        # 로그 추출\n        df = db.query(SQL_USER_LOG, {\"base_dt\": args.base_dt, \"days\": args.days})\n        if df.empty:\n            raise RuntimeError(\"추출된 로그가 없습니다\")\n        save_parquet(df, cfg[\"path\"][\"log_parquet\"])\n        # 추출 이력 기록\n        db.execute(\n            \"INSERT INTO TB_BATCH_HIST (job_nm, base_dt, row_cnt) VALUES ('extract_logs', %s, %s)\",\n            (args.base_dt, len(df)),\n        )\n    finally:\n        db.close()\n\n\nif __name__ == \"__main__\":\n    main()\n","rec-system/train/models/__init__.py":"","rec-system/train/models/als.py":"\"\"\"ALS(Alternating Least Squares) 학습기\"\"\"\nimport joblib\nimport numpy as np\nfrom implicit.als import AlternatingLeastSquares\nfrom scipy.sparse import csr_matrix\n\nfrom models.base import BaseTrainer\n\n\nclass AlsTrainer(BaseTrainer):\n    def __init__(self, factors=64, iterations=20):\n        self.factors = factors\n        self.iterations = iterations\n        self.prev_model = None\n        self.item_index = {}\n\n    def warm_start(self, model_path):\n        \"\"\"이전 모델을 읽어 초기값으로 사용\"\"\"\n        self.prev_model = joblib.load(model_path)\n\n    def _to_matrix(self, interactions):\n        # 사용자/상품 ID 를 행렬 인덱스로 변환\n        users = interactions[\"user_id\"].astype(\"category\")\n        items = interactions[\"item_id\"].astype(\"category\")\n        self.item_index = dict(enumerate(items.cat.categories))\n        return csr_matrix((interactions[\"score\"], (users.cat.codes, items.cat.codes)))\n\n    def fit(self, interactions):\n        \"\"\"ALS 학습\"\"\"\n        matrix = self._to_matrix(interactions)\n        model = AlternatingLeastSquares(factors=self.factors, iterations=self.iterations)\n        if self.prev_model is not None:\n            model.item_factors = self.prev_model.item_factors\n        model.fit(matrix)\n        return model\n","rec-system/train/models/base.py":"\"\"\"학습기 공통 인터페이스\"\"\"\nfrom abc import ABC, abstractmethod\n\n\nclass BaseTrainer(ABC):\n    \"\"\"모든 추천 모델 학습기의 부모 클래스\"\"\"\n\n    @abstractmethod\n    def fit(self, interactions):\n        \"\"\"상호작용 데이터로 모델을 학습해 반환\"\"\"\n        raise NotImplementedError\n\n    def warm_start(self, model_path):\n        \"\"\"이전 모델 로드 (증분 학습용)\"\"\"\n        pass\n","rec-system/train/refresh_popular.py":"\"\"\"10분 주기: 실시간 인기 상품 목록 갱신 (비로그인/신규 사용자용 대체 추천)\"\"\"\nimport json\nimport os\n\nimport redis\n\nfrom common.db import DbClient\n\n\ndef main():\n    db = DbClient()\n    df = db.query(\n        \"\"\"\n        SELECT item_id, COUNT(*) AS cnt\n          FROM TB_USER_EVENT_LOG\n         WHERE event_dt >= DATE_SUB(NOW(), INTERVAL 1 HOUR)\n         GROUP BY item_id\n         ORDER BY cnt DESC\n         LIMIT 100\n        \"\"\"\n    )\n    r = redis.Redis(host=os.environ[\"REDIS_HOST\"])\n    r.set(\"rec:popular\", json.dumps(df[\"item_id\"].tolist()))\n    db.close()\n\n\nif __name__ == \"__main__\":\n    main()\n","rec-system/train/train_model.py":"\"\"\"3단계: ALS 협업 필터링 모델 학습\"\"\"\nimport argparse\nimport os\n\nfrom common.config import load_config\nfrom common.io_utils import load_parquet, save_json, save_model\nfrom models.als import AlsTrainer\n\n\ndef parse_args():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--base-dt\", required=True)\n    parser.add_argument(\"--mode\", choices=[\"full\", \"incremental\"], default=\"full\")\n    parser.add_argument(\"--model-dir\", default=\"/data/rec/models\")\n    return parser.parse_args()\n\n\ndef main():\n    args = parse_args()\n    cfg = load_config()\n    inter = load_parquet(os.path.join(cfg[\"path\"][\"feature_dir\"], \"interactions.parquet\"))\n\n    trainer = AlsTrainer(factors=cfg[\"train\"][\"factors\"], iterations=cfg[\"train\"][\"iterations\"])\n    if args.mode == \"incremental\":\n        # 증분 학습: 이전 모델에서 이어서 학습\n        trainer.warm_start(os.path.join(args.model_dir, \"als_model.pkl\"))\n    model = trainer.fit(inter)\n\n    save_model(model, os.path.join(args.model_dir, \"als_model.pkl\"))\n    save_json(trainer.item_index, os.path.join(args.model_dir, \"item_index.json\"))\n\n\nif __name__ == \"__main__\":\n    main()\n"};
+const SAMPLE={"rec/추천서버/infer/shell/env.sh":"#!/bin/bash\n# 추천 서버 공통 환경 변수\nexport INFER_HOME=/app/infer\nexport PYTHON_BIN=/opt/conda/envs/infer/bin/python\nexport PYTHONPATH=${INFER_HOME}/src\nexport LOG_DIR=/logs/infer\n","rec/추천서버/infer/shell/run_deploy.sh":"#!/bin/bash\n# NAS 의 새 모델을 서빙 폴더로 배포하고 API 에 리로드 요청\nsource $(dirname \"$0\")/env.sh\nTARGET=$1\n${PYTHON_BIN} ${INFER_HOME}/src/serving/deploy_main.py --target ${TARGET}\nif [ $? -ne 0 ]; then\n    echo \"deploy failed: ${TARGET}\"\n    exit 1\nfi\ncurl -s -X POST http://localhost:8000/admin/reload\n","rec/추천서버/infer/shell/run_rollback.sh":"#!/bin/bash\n# 직전 모델로 되돌린다\nsource $(dirname \"$0\")/env.sh\nTARGET=$1\n${PYTHON_BIN} ${INFER_HOME}/src/serving/rollback_main.py --target ${TARGET}\ncurl -s -X POST http://localhost:8000/admin/reload\n","rec/추천서버/infer/shell/run_rollback_prod.sh":"#!/bin/bash\n# 상품 추천 모델 롤백\nsh $(dirname \"$0\")/run_rollback.sh prod\n","rec/추천서버/infer/shell/run_server.sh":"#!/bin/bash\n# 추천 API 서버 기동\nsource $(dirname \"$0\")/env.sh\ncd ${INFER_HOME}/src\nnohup uvicorn fastapi_configuration.main_original:app --host 0.0.0.0 --port 8000 --workers 4 >> ${LOG_DIR}/api.log 2>&1 &\n","rec/추천서버/infer/shell/trigger_deploy.sh":"#!/bin/bash\n# 배포 트리거: 학습 서버가 ssh 로 호출한다\nSHELL_DIR=$(cd \"$(dirname \"$0\")\" && pwd)\nTARGET=${1:-prod}\nsh ${SHELL_DIR}/run_deploy.sh ${TARGET} >> /logs/infer/deploy.log 2>&1\n","rec/추천서버/infer/src/__init__.py":"","rec/추천서버/infer/src/common.py":"\"\"\"공통 함수\"\"\"\nimport logging\n\n\ndef get_logger(name):\n    \"\"\"모듈별 로거\"\"\"\n    logging.basicConfig(level=logging.INFO)\n    return logging.getLogger(name)\n","rec/추천서버/infer/src/config/__init__.py":"","rec/추천서버/infer/src/config/config.yaml":"# 추천 서버 설정\npath:\n  nas_dir: /nas/rec/deploy\n  model_dir: /data/infer/model\n  backup_dir: /data/infer/model_backup\nserving:\n  default_top_n: 10\n","rec/추천서버/infer/src/config/set_config.py":"\"\"\"설정 로더: config 폴더의 yaml 을 읽는다\"\"\"\nimport os\nimport yaml\n\nCONFIG_DIR = os.path.dirname(os.path.abspath(__file__))\n\n\ndef load_yaml(name):\n    with open(os.path.join(CONFIG_DIR, name), encoding=\"utf-8\") as f:\n        return yaml.safe_load(f)\n\n\nconfig = load_yaml(\"config.yaml\")\n","rec/추천서버/infer/src/fastapi_configuration/main_for_error1024.py":"\"\"\"추천 API 서버 - 장애(1024) 대응용: 추천 실패 시 빈 목록으로 응답\"\"\"\nfrom fastapi import FastAPI\n\nfrom infer.infer_prod import ProdInferencer\nfrom infer.resource_manager import ResourceManager\n\nresources = ResourceManager()\nprod_inferencer = ProdInferencer(resources)\napp = FastAPI(title=\"rec-api-error1024\")\n\n\n@app.on_event(\"startup\")\ndef startup():\n    resources.load()\n\n\n@app.get(\"/recommend/prod/{cust_no}\")\ndef recommend_prod(cust_no: str, top_n: int = 10):\n    \"\"\"고객별 상품 추천 (실패해도 200 + 빈 목록)\"\"\"\n    try:\n        return {\"cust_no\": cust_no, \"items\": prod_inferencer.recommend(cust_no, top_n)}\n    except Exception:\n        return {\"cust_no\": cust_no, \"items\": []}\n","rec/추천서버/infer/src/fastapi_configuration/main_original.py":"\"\"\"추천 API 서버 (FastAPI)\"\"\"\nfrom contextlib import asynccontextmanager\nfrom typing import List\n\nfrom fastapi import FastAPI, HTTPException\nfrom pydantic import BaseModel, Field\n\nfrom config.set_config import config\nfrom infer.infer_prod import ProdInferencer\nfrom infer.resource_manager import ResourceManager\n\nresources = ResourceManager()\nprod_inferencer = ProdInferencer(resources)\n\n\nclass RecItem(BaseModel):\n    prod_cd: str = Field(..., description=\"상품 코드\")\n    score: float = Field(..., description=\"추천 점수\")\n\n\nclass RecResponse(BaseModel):\n    cust_no: str  # 고객 번호\n    items: List[RecItem]  # 추천 상품 목록\n    model_hash: str  # 응답에 사용된 모델의 해시\n\n\n@asynccontextmanager\nasync def lifespan(app: FastAPI):\n    # 기동 시 모델을 메모리에 올린다\n    resources.load()\n    yield\n\n\napp = FastAPI(title=\"rec-api\", lifespan=lifespan)\n\n\n@app.get(\"/health\")\ndef health():\n    \"\"\"헬스 체크\"\"\"\n    return {\"status\": \"ok\", \"model_hash\": resources.model_hash}\n\n\n@app.get(\"/recommend/prod/{cust_no}\", response_model=RecResponse)\ndef recommend_prod(cust_no: str, top_n: int = config[\"serving\"][\"default_top_n\"]):\n    \"\"\"고객별 상품 추천\"\"\"\n    items = prod_inferencer.recommend(cust_no, top_n)\n    if not items:\n        raise HTTPException(status_code=404, detail=\"no recommendation\")\n    return RecResponse(cust_no=cust_no, items=items, model_hash=resources.model_hash)\n\n\n@app.post(\"/admin/reload\")\ndef reload_model():\n    \"\"\"배포 후 호출: 모델을 다시 읽는다\"\"\"\n    resources.load()\n    return {\"model_hash\": resources.model_hash}\n","rec/추천서버/infer/src/infer/infer_prod.py":"\"\"\"상품 추천 추론\"\"\"\n\n\nclass ProdInferencer:\n    \"\"\"메모리에 올라온 모델로 고객별 추천 상품을 계산한다\"\"\"\n\n    def __init__(self, resources):\n        self.resources = resources\n\n    def recommend(self, cust_no, top_n):\n        \"\"\"고객 번호로 추천 상품 top_n 개를 반환\"\"\"\n        scores = self.resources.model.score(cust_no)\n        if scores is None:\n            # 신규 고객: 추천 불가\n            return []\n        return self._to_items(scores, top_n)\n\n    def _to_items(self, scores, top_n):\n        meta = self.resources.item_meta\n        return [{\"prod_cd\": meta[\"PROD_CD\"][i], \"score\": float(s)} for i, s in scores[:top_n]]\n","rec/추천서버/infer/src/infer/resource_manager.py":"\"\"\"추론에 필요한 자원(모델 · 상품 메타) 관리\"\"\"\nimport os\n\nimport joblib\nimport pandas as pd\n\nfrom config.set_config import config\n\n\nclass ResourceManager:\n    \"\"\"모델과 상품 메타를 메모리에 올려 두고, 리로드 요청 시 다시 읽는다\"\"\"\n\n    def __init__(self):\n        self.model = None\n        self.item_meta = None\n        self.model_hash = \"\"\n\n    def load(self):\n        \"\"\"서빙 폴더의 모델 · 메타 · 해시를 읽는다 (기동 시, 리로드 시)\"\"\"\n        model_dir = config[\"path\"][\"model_dir\"]\n        self.model = joblib.load(os.path.join(model_dir, \"prod_model.pkl\"))\n        self.item_meta = pd.read_parquet(os.path.join(model_dir, \"prod_item_meta.parquet\"))\n        with open(os.path.join(model_dir, \"prod_model.hash\")) as f:\n            self.model_hash = f.read().strip()\n","rec/추천서버/infer/src/serving/__init__.py":"","rec/추천서버/infer/src/serving/check_target_file_to_deploy.py":"\"\"\"NAS 에 배포 대상 파일이 모두 도착했는지 확인\"\"\"\nimport os\n\nfrom config.set_config import config\nfrom serving.target_file_to_deploy import get_target_files\n\n\ndef check_target_files(target):\n    \"\"\"하나라도 없으면 배포를 중단한다\"\"\"\n    for name in get_target_files(target):\n        path = os.path.join(config[\"path\"][\"nas_dir\"], name)\n        if not os.path.exists(path):\n            raise FileNotFoundError(path)\n    return True\n","rec/추천서버/infer/src/serving/copy_file.py":"\"\"\"NAS → 서빙 폴더 복사 (기존 파일은 백업)\"\"\"\nimport os\nimport shutil\n\nfrom config.set_config import config\n\n\ndef backup_current():\n    \"\"\"현재 서빙 중인 모델을 백업 폴더로 옮겨 둔다 (롤백용)\"\"\"\n    shutil.copy(os.path.join(config[\"path\"][\"model_dir\"], \"prod_model.pkl\"),\n                os.path.join(config[\"path\"][\"backup_dir\"], \"prod_model.pkl\"))\n    shutil.copy(os.path.join(config[\"path\"][\"model_dir\"], \"prod_item_meta.parquet\"),\n                os.path.join(config[\"path\"][\"backup_dir\"], \"prod_item_meta.parquet\"))\n\n\ndef copy_from_nas():\n    \"\"\"NAS 의 새 모델을 서빙 폴더로 복사한다\"\"\"\n    shutil.copy(os.path.join(config[\"path\"][\"nas_dir\"], \"prod_model.pkl\"),\n                os.path.join(config[\"path\"][\"model_dir\"], \"prod_model.pkl\"))\n    shutil.copy(os.path.join(config[\"path\"][\"nas_dir\"], \"prod_item_meta.parquet\"),\n                os.path.join(config[\"path\"][\"model_dir\"], \"prod_item_meta.parquet\"))\n\n\ndef restore_backup():\n    \"\"\"백업해 둔 직전 모델을 서빙 폴더로 되돌린다\"\"\"\n    shutil.copy(os.path.join(config[\"path\"][\"backup_dir\"], \"prod_model.pkl\"),\n                os.path.join(config[\"path\"][\"model_dir\"], \"prod_model.pkl\"))\n    shutil.copy(os.path.join(config[\"path\"][\"backup_dir\"], \"prod_item_meta.parquet\"),\n                os.path.join(config[\"path\"][\"model_dir\"], \"prod_item_meta.parquet\"))\n","rec/추천서버/infer/src/serving/create_hash_file.py":"\"\"\"배포한 모델의 해시 파일 생성 (API 가 변경 여부를 확인하는 데 쓴다)\"\"\"\nimport hashlib\nimport os\n\nfrom config.set_config import config\n\n\ndef create_hash_file():\n    \"\"\"모델 파일의 md5 를 model.hash 에 기록한다\"\"\"\n    with open(os.path.join(config[\"path\"][\"model_dir\"], \"prod_model.pkl\"), \"rb\") as f:\n        digest = hashlib.md5(f.read()).hexdigest()\n    with open(os.path.join(config[\"path\"][\"model_dir\"], \"prod_model.hash\"), \"w\") as f:\n        f.write(digest)\n    return digest\n","rec/추천서버/infer/src/serving/deploy_main.py":"\"\"\"모델 배포: 대상 확인 → 백업 → 복사 → 해시 생성 → 샘플 검증\"\"\"\nimport argparse\nimport sys\n\nfrom common import get_logger\nfrom serving.check_target_file_to_deploy import check_target_files\nfrom serving.copy_file import backup_current, copy_from_nas, restore_backup\nfrom serving.create_hash_file import create_hash_file\nfrom serving.verify_sample_result import verify_sample_result\n\nlogger = get_logger(\"deploy\")\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--target\", default=\"prod\")\n    args = parser.parse_args()\n\n    check_target_files(args.target)\n    backup_current()\n    copy_from_nas()\n    create_hash_file()\n\n    if not verify_sample_result():\n        # 검증 실패 시 직전 모델로 되돌린다\n        logger.error(\"sample verification failed, rollback\")\n        restore_backup()\n        create_hash_file()\n        sys.exit(1)\n    logger.info(\"deploy done: %s\", args.target)\n\n\nif __name__ == \"__main__\":\n    main()\n","rec/추천서버/infer/src/serving/rollback_main.py":"\"\"\"모델 롤백: 백업해 둔 직전 모델로 되돌린다\"\"\"\nimport argparse\n\nfrom serving.copy_file import restore_backup\nfrom serving.create_hash_file import create_hash_file\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--target\", default=\"prod\")\n    parser.parse_args()\n    restore_backup()\n    create_hash_file()\n\n\nif __name__ == \"__main__\":\n    main()\n","rec/추천서버/infer/src/serving/target_file_to_deploy.py":"\"\"\"배포 대상 파일 목록\"\"\"\n\nTARGET_FILES = {\n    \"prod\": [\"prod_model.pkl\", \"prod_item_meta.parquet\"],\n}\n\n\ndef get_target_files(target):\n    \"\"\"배포 대상(prod 등)에 필요한 파일 이름 목록\"\"\"\n    return TARGET_FILES[target]\n","rec/추천서버/infer/src/serving/verify_sample_result.py":"\"\"\"배포 직후 샘플 고객으로 추천 결과를 검증\"\"\"\nfrom infer.infer_prod import ProdInferencer\nfrom infer.resource_manager import ResourceManager\n\nSAMPLE_CUSTOMERS = [\"C0001\", \"C0002\"]\n\n\ndef verify_sample_result():\n    \"\"\"샘플 고객 모두 추천 결과가 나와야 통과\"\"\"\n    resources = ResourceManager()\n    resources.load()\n    inferencer = ProdInferencer(resources)\n    for cust_no in SAMPLE_CUSTOMERS:\n        if not inferencer.recommend(cust_no, 5):\n            return False\n    return True\n","rec/학습서버/train/shell/crontab.txt":"# 학습 서버 배치 스케줄\n0 1 * * * /app/train/shell/trigger_daily_data_create.sh >> /logs/train/cron.log 2>&1\n0 4 * * 0 /app/train/shell/trigger_train.sh >> /logs/train/cron.log 2>&1\n30 5 * * * /app/train/shell/run_delete_old_data.sh 90\n","rec/학습서버/train/shell/env.sh":"#!/bin/bash\n# 학습 서버 공통 환경 변수\nexport TRAIN_HOME=/app/train\nexport PYTHON_BIN=/opt/conda/envs/train/bin/python\nexport PYTHONPATH=${TRAIN_HOME}/src\nexport LOG_DIR=/logs/train\nexport MODEL_DIR=/data/train/model\nexport NAS_DIR=/nas/rec/deploy\nexport INFER_HOST=rec-infer01\n","rec/학습서버/train/shell/run_delete_old_data.sh":"#!/bin/bash\n# 보관 기간이 지난 데이터 삭제\nsource $(dirname \"$0\")/env.sh\nKEEP_DAYS=${1:-90}\n${PYTHON_BIN} ${TRAIN_HOME}/src/data/data_erasure.py --keep-days ${KEEP_DAYS}\n","rec/학습서버/train/shell/run_go_to_nas.sh":"#!/bin/bash\n# 학습 산출물을 NAS 로 복사 (추천 서버가 여기서 가져간다)\nsource $(dirname \"$0\")/env.sh\ncp ${MODEL_DIR}/prod_model.pkl ${NAS_DIR}/prod_model.pkl\ncp ${MODEL_DIR}/prod_item_meta.parquet ${NAS_DIR}/prod_item_meta.parquet\n","rec/학습서버/train/shell/run_l0_data_load.sh":"#!/bin/bash\n# L0: 원천 테이블을 그대로 내려받는다\nsource $(dirname \"$0\")/env.sh\nBASE_DT=$1\n${PYTHON_BIN} ${TRAIN_HOME}/src/data/l0/load_source.py --base-dt ${BASE_DT} >> ${LOG_DIR}/l0_${BASE_DT}.log 2>&1\n","rec/학습서버/train/shell/run_l1_data_preprocess.sh":"#!/bin/bash\n# L1: 정제 · 결측 처리\nsource $(dirname \"$0\")/env.sh\nBASE_DT=$1\n${PYTHON_BIN} ${TRAIN_HOME}/src/data/l1/preprocess.py --base-dt ${BASE_DT} >> ${LOG_DIR}/l1_${BASE_DT}.log 2>&1\n","rec/학습서버/train/shell/run_l2_train_mart.sh":"#!/bin/bash\n# L2: 학습용 마트 생성\nsource $(dirname \"$0\")/env.sh\nBASE_DT=$1\n${PYTHON_BIN} ${TRAIN_HOME}/src/data/l2/build_train_mart.py --base-dt ${BASE_DT} >> ${LOG_DIR}/l2_${BASE_DT}.log 2>&1\n","rec/학습서버/train/shell/run_train_prod.sh":"#!/bin/bash\n# 상품 추천 모델 학습\nsource $(dirname \"$0\")/env.sh\n${PYTHON_BIN} ${TRAIN_HOME}/src/train/train_prod.py --model-dir ${MODEL_DIR} >> ${LOG_DIR}/train_prod.log 2>&1\n","rec/학습서버/train/shell/trigger_daily_data_create.sh":"#!/bin/bash\n# 일별 데이터 생성: L0 적재 → L1 전처리 → L2 학습 마트\nSHELL_DIR=$(cd \"$(dirname \"$0\")\" && pwd)\nsource ${SHELL_DIR}/env.sh\nBASE_DT=${1:-$(date -d \"1 day ago\" +%Y%m%d)}\n\nsh ${SHELL_DIR}/run_l0_data_load.sh ${BASE_DT} || exit 1\nsh ${SHELL_DIR}/run_l1_data_preprocess.sh ${BASE_DT} || exit 1\nsh ${SHELL_DIR}/run_l2_train_mart.sh ${BASE_DT} || exit 1\n","rec/학습서버/train/shell/trigger_train.sh":"#!/bin/bash\n# 주간 학습: 모델 학습 → NAS 전달 → 추천 서버 배포 요청\nSHELL_DIR=$(cd \"$(dirname \"$0\")\" && pwd)\nsource ${SHELL_DIR}/env.sh\n\nsh ${SHELL_DIR}/run_train_prod.sh || exit 1\nsh ${SHELL_DIR}/run_go_to_nas.sh || exit 1\n# 추천 서버에서 배포 실행\nssh ${INFER_HOST} \"sh /app/infer/shell/trigger_deploy.sh prod\"\n","rec/학습서버/train/src/config/config.yaml":"# 학습 서버 설정\npath:\n  l0_dir: /data/train/l0\n  l1_dir: /data/train/l1\n  l2_dir: /data/train/l2\n  model_dir: /data/train/model\ndb:\n  dsn: recdb-prod\ntrain:\n  factors: 64\n  iterations: 20\n","rec/학습서버/train/src/config/set_config.py":"\"\"\"설정 로더: config 폴더의 yaml 을 읽는다\"\"\"\nimport os\nimport yaml\n\nCONFIG_DIR = os.path.dirname(os.path.abspath(__file__))\n\n\ndef load_yaml(name):\n    \"\"\"config 폴더의 yaml 파일을 dict 로 읽는다\"\"\"\n    with open(os.path.join(CONFIG_DIR, name), encoding=\"utf-8\") as f:\n        return yaml.safe_load(f)\n\n\nconfig = load_yaml(\"config.yaml\")\nsource_tables = load_yaml(\"source_tables.yaml\")\n","rec/학습서버/train/src/config/source_tables.yaml":"# L0 에서 내려받는 원천 테이블\norder_table: TB_ORDER_HIST\nproduct_table: TB_PRODUCT\ncustomer_table: TB_CUSTOMER\n","rec/학습서버/train/src/data/data_erasure.py":"\"\"\"보관 기간이 지난 L0 / L1 파일 삭제\"\"\"\nimport argparse\nimport os\nimport shutil\n\nfrom config.set_config import config\n\n\ndef erase_old(base_dir, keep_days):\n    \"\"\"기준일 폴더(yyyymmdd) 중 오래된 것을 지운다\"\"\"\n    for name in sorted(os.listdir(base_dir))[:-keep_days]:\n        shutil.rmtree(os.path.join(base_dir, name))\n\n\nif __name__ == \"__main__\":\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--keep-days\", type=int, default=90)\n    args = parser.parse_args()\n    erase_old(config[\"path\"][\"l0_dir\"], args.keep_days)\n    erase_old(config[\"path\"][\"l1_dir\"], args.keep_days)\n","rec/학습서버/train/src/data/data_proc_log.py":"\"\"\"배치 처리 이력 기록\"\"\"\n\nSQL_INSERT_LOG = \"\"\"\nINSERT INTO TB_BATCH_PROC_LOG (JOB_NAME, BASE_DT, ROW_CNT, REG_DTM)\nVALUES (:job_name, :base_dt, :row_cnt, SYSDATE)\n\"\"\"\n\n\ndef write_proc_log(db, job_name, base_dt, row_cnt):\n    \"\"\"단계별 처리 건수를 이력 테이블에 남긴다\"\"\"\n    db.execute(SQL_INSERT_LOG, {\"job_name\": job_name, \"base_dt\": base_dt, \"row_cnt\": row_cnt})\n","rec/학습서버/train/src/data/l0/load_source.py":"\"\"\"L0: 원천 테이블 적재 (Oracle → parquet)\"\"\"\nimport argparse\nimport os\n\nfrom config.set_config import config, source_tables\nfrom data.data_proc_log import write_proc_log\nfrom utils.db import OracleClient\nfrom utils.io import save_parquet\n\nSQL_ORDER = \"\"\"\nSELECT CUST_NO, PROD_CD, ORDER_DT, ORDER_AMT\n  FROM TB_ORDER_HIST\n WHERE ORDER_DT = :base_dt\n\"\"\"\n\nSQL_PRODUCT = \"\"\"\nSELECT PROD_CD, PROD_NM, CATE_CD, SALE_YN\n  FROM TB_PRODUCT\n\"\"\"\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--base-dt\", required=True)\n    args = parser.parse_args()\n\n    db = OracleClient()\n    out_dir = os.path.join(config[\"path\"][\"l0_dir\"], args.base_dt)\n\n    orders = db.query(SQL_ORDER, {\"base_dt\": args.base_dt})\n    save_parquet(orders, os.path.join(out_dir, \"order_hist.parquet\"))\n\n    products = db.query(SQL_PRODUCT)\n    save_parquet(products, os.path.join(out_dir, \"product.parquet\"))\n\n    write_proc_log(db, \"l0_load\", args.base_dt, len(orders))\n    db.close()\n\n\nif __name__ == \"__main__\":\n    main()\n","rec/학습서버/train/src/data/l1/preprocess.py":"\"\"\"L1: 정제 (판매 중지 상품 제외, 결측 제거)\"\"\"\nimport argparse\nimport os\n\nfrom config.set_config import config\nfrom utils.io import load_parquet, save_parquet\n\n\ndef clean_orders(orders, products):\n    \"\"\"판매 중인 상품의 주문만 남긴다\"\"\"\n    on_sale = products[products[\"SALE_YN\"] == \"Y\"][\"PROD_CD\"]\n    orders = orders.dropna(subset=[\"CUST_NO\", \"PROD_CD\"])\n    return orders[orders[\"PROD_CD\"].isin(on_sale)]\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--base-dt\", required=True)\n    args = parser.parse_args()\n\n    l0_dir = os.path.join(config[\"path\"][\"l0_dir\"], args.base_dt)\n    l1_dir = os.path.join(config[\"path\"][\"l1_dir\"], args.base_dt)\n\n    orders = load_parquet(os.path.join(l0_dir, \"order_hist.parquet\"))\n    products = load_parquet(os.path.join(l0_dir, \"product.parquet\"))\n    if orders.empty:\n        raise ValueError(\"L0 주문 데이터가 비어 있습니다\")\n\n    save_parquet(clean_orders(orders, products), os.path.join(l1_dir, \"order_clean.parquet\"))\n\n\nif __name__ == \"__main__\":\n    main()\n","rec/학습서버/train/src/data/l2/build_train_mart.py":"\"\"\"L2: 학습 마트 (고객 x 상품 구매 점수)\"\"\"\nimport argparse\nimport os\n\nfrom config.set_config import config\nfrom utils.io import load_parquet, save_parquet\n\n\ndef build_mart(orders):\n    \"\"\"고객-상품별 구매 횟수와 금액을 점수로 합친다\"\"\"\n    grp = orders.groupby([\"CUST_NO\", \"PROD_CD\"]).agg(cnt=(\"ORDER_DT\", \"count\"), amt=(\"ORDER_AMT\", \"sum\"))\n    grp[\"score\"] = grp[\"cnt\"] * 1.0 + grp[\"amt\"] / 100000\n    return grp.reset_index()\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--base-dt\", required=True)\n    args = parser.parse_args()\n\n    orders = load_parquet(os.path.join(config[\"path\"][\"l1_dir\"], args.base_dt, \"order_clean.parquet\"))\n    mart = build_mart(orders)\n    # 학습은 항상 최신 마트 하나만 본다\n    save_parquet(mart, os.path.join(config[\"path\"][\"l2_dir\"], \"train_mart.parquet\"))\n\n\nif __name__ == \"__main__\":\n    main()\n","rec/학습서버/train/src/train/model.py":"\"\"\"상품 추천 모델 (ALS 협업 필터링)\"\"\"\n\n\nclass ProdRecModel:\n    \"\"\"고객-상품 점수 행렬을 분해해 추천 점수를 만든다\"\"\"\n\n    def __init__(self, factors=64, iterations=20):\n        self.factors = factors\n        self.iterations = iterations\n        self.item_ids = []\n\n    def fit(self, mart):\n        \"\"\"학습 마트로 모델을 학습한다\"\"\"\n        self.item_ids = sorted(mart[\"PROD_CD\"].unique())\n        for _ in range(self.iterations):\n            self._step(mart)\n        return self\n\n    def _step(self, mart):\n        pass\n\n    def item_meta(self):\n        \"\"\"추천 서버가 쓰는 상품 메타(상품 코드 ↔ 인덱스)\"\"\"\n        import pandas as pd\n        return pd.DataFrame({\"PROD_CD\": self.item_ids, \"IDX\": range(len(self.item_ids))})\n","rec/학습서버/train/src/train/train_prod.py":"\"\"\"상품 추천 모델 학습\"\"\"\nimport argparse\nimport os\n\nfrom config.set_config import config\nfrom train.model import ProdRecModel\nfrom utils.io import load_parquet, save_model, save_parquet\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--model-dir\", default=config[\"path\"][\"model_dir\"])\n    args = parser.parse_args()\n\n    mart = load_parquet(os.path.join(config[\"path\"][\"l2_dir\"], \"train_mart.parquet\"))\n\n    model = ProdRecModel(factors=config[\"train\"][\"factors\"], iterations=config[\"train\"][\"iterations\"])\n    model.fit(mart)\n\n    save_model(model, os.path.join(args.model_dir, \"prod_model.pkl\"))\n    save_parquet(model.item_meta(), os.path.join(args.model_dir, \"prod_item_meta.parquet\"))\n\n\nif __name__ == \"__main__\":\n    main()\n","rec/학습서버/train/src/utils/__init__.py":"","rec/학습서버/train/src/utils/db.py":"\"\"\"Oracle 접속 공통\"\"\"\nimport oracledb\nimport pandas as pd\n\nfrom config.set_config import config\n\n\nclass OracleClient:\n    \"\"\"조회 · 실행을 감싼 얇은 래퍼\"\"\"\n\n    def __init__(self):\n        self.conn = oracledb.connect(dsn=config[\"db\"][\"dsn\"])\n\n    def query(self, sql, params=None):\n        \"\"\"SELECT 결과를 DataFrame 으로 반환\"\"\"\n        return pd.read_sql(sql, self.conn, params=params)\n\n    def execute(self, sql, params=None):\n        \"\"\"INSERT / UPDATE / DELETE 실행\"\"\"\n        cur = self.conn.cursor()\n        cur.execute(sql, params or {})\n        self.conn.commit()\n\n    def close(self):\n        self.conn.close()\n","rec/학습서버/train/src/utils/io.py":"\"\"\"파일 입출력 공통\"\"\"\nimport joblib\nimport pandas as pd\n\n\ndef save_parquet(df, path):\n    df.to_parquet(path, index=False)\n\n\ndef load_parquet(path):\n    return pd.read_parquet(path)\n\n\ndef save_model(model, path):\n    \"\"\"학습된 모델을 pickle 로 저장\"\"\"\n    joblib.dump(model, path)\n"};
 </script>
 </body>
 </html>
