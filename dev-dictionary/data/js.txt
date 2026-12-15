@@ -1,0 +1,409 @@
+!meta js|JavaScript|js
+# 변수 / 문법
+@@ let / const / var 차이 :: let const var 변수선언 스코프 호이스팅
+- `const`: 재할당 불가 (객체 내부 값은 변경 가능) → 기본으로 사용
+- `let`: 재할당 가능, 블록 스코프
+- `var`: 함수 스코프, 호이스팅 → 새 코드에서는 쓰지 않음
+```js
+const user = { name: 'kim' };
+user.name = 'lee';   // OK (내용 변경)
+// user = {};        // TypeError (재할당)
+```
+
+@@ 템플릿 리터럴 :: template literal 백틱 문자열보간 여러줄 ${}
+```js
+const msg = `${name}님, 주문 ${count}건이 완료되었습니다.`;
+const html = `
+  <li class="item">${item.title}</li>
+`;
+```
+
+@@ 구조 분해 할당 :: destructuring 구조분해 객체 배열 기본값 rename
+```js
+const { id, name: userName, age = 0 } = user;         // 이름 변경, 기본값
+const { address: { city } = {} } = user;              // 중첩
+const [first, second, ...rest] = [1, 2, 3, 4];
+[a, b] = [b, a];                                      // swap
+function f({ page = 1, size = 10 } = {}) { }          // 파라미터 구조분해
+```
+
+@@ 스프레드 / 나머지 연산자 :: spread rest ... 복사 병합 객체합치기
+```js
+const merged = { ...defaults, ...options };           // 뒤가 우선
+const copy = [...arr];
+const all = [...arr1, ...arr2];
+const updated = { ...user, name: 'lee' };             // 불변 업데이트
+function sum(...nums) { return nums.reduce((a, b) => a + b, 0); }
+Math.max(...nums);
+```
+
+@@ 옵셔널 체이닝 / null 병합 :: optional chaining ?. ?? nullish null체크 undefined
+```js
+const city = user?.address?.city;         // 중간이 null/undefined면 undefined
+const first = list?.[0];
+obj.callback?.();
+const size = input.size ?? 10;            // null/undefined일 때만 기본값 (0, '' 유지)
+const name = input.name || '익명';        // falsy(0, '', false) 전부 기본값
+opts.retry ??= 3;                          // 없을 때만 할당
+```
+
+@@ 동등 비교 (== vs ===) / falsy 값 :: === == 비교 falsy truthy 형변환
+항상 `===` / `!==`를 씁니다. falsy 값: `false 0 -0 '' null undefined NaN`
+```js
+0 == '';         // true  (형변환 비교 → 위험)
+0 === '';        // false
+null == undefined;   // true  ← 둘 다 체크할 때만 예외적으로 사용
+Number.isNaN(x);     // NaN 체크 (x === NaN 은 항상 false)
+```
+
+@@ 화살표 함수와 this :: arrow function 화살표함수 this bind 콜백
+화살표 함수는 자신의 `this`가 없고 바깥 `this`를 그대로 씁니다.
+```js
+const add = (a, b) => a + b;
+const toObj = (id) => ({ id });          // 객체 반환은 괄호로 감싸기
+class Timer {
+  start() { setInterval(() => this.tick(), 1000); }   // this 유지
+}
+```
+
+# 배열
+@@ map / filter / reduce :: map filter reduce 배열 변환 합계 함수형
+```js
+const names = users.map(u => u.name);
+const adults = users.filter(u => u.age >= 20);
+const total = items.reduce((sum, it) => sum + it.price * it.qty, 0);
+const byId = users.reduce((acc, u) => { acc[u.id] = u; return acc; }, {});
+```
+
+@@ find / some / every / includes :: find findindex some every includes 찾기 존재여부 indexof
+```js
+const u = users.find(u => u.id === 3);          // 없으면 undefined
+const idx = users.findIndex(u => u.id === 3);   // 없으면 -1
+users.some(u => u.admin);                        // 하나라도
+users.every(u => u.active);                      // 전부
+[1, 2, 3].includes(2);                           // true
+arr.at(-1);                                      // 마지막 요소
+```
+
+@@ 배열 정렬 (숫자 / 문자 / 다중) :: sort 정렬 localecompare 내림차순 숫자정렬 tosorted
+기본 `sort()`는 **문자열 기준**이라 `[10, 9, 1].sort()` → `[1, 10, 9]`. 비교 함수를 꼭 넣으세요. `sort`는 원본을 바꿉니다.
+```js
+nums.sort((a, b) => a - b);                              // 숫자 오름차순
+users.sort((a, b) => b.age - a.age);                     // 내림차순
+users.sort((a, b) => a.name.localeCompare(b.name, 'ko')); // 한글 이름순
+users.sort((a, b) => a.dept.localeCompare(b.dept) || a.age - b.age);  // 다중
+const sorted = users.toSorted((a, b) => a.age - b.age);  // 원본 유지 (ES2023)
+```
+
+@@ 배열 중복 제거 / 그룹핑 :: 중복제거 set unique groupby 그룹 object.groupby
+```js
+const uniq = [...new Set(arr)];
+const uniqById = [...new Map(users.map(u => [u.id, u])).values()];
+
+const byDept = Object.groupBy(users, u => u.dept);           // ES2024
+// 구버전 호환
+const g = users.reduce((acc, u) => ((acc[u.dept] ??= []).push(u), acc), {});
+```
+
+@@ 배열 추가 / 삭제 / 자르기 :: push pop shift unshift splice slice concat 배열조작
+```js
+arr.push(x); arr.pop();            // 뒤에 추가 / 제거
+arr.unshift(x); arr.shift();       // 앞에 추가 / 제거
+arr.slice(1, 3);                   // 복사본 [1, 3) — 원본 유지
+arr.splice(2, 1);                  // index 2에서 1개 삭제 — 원본 변경
+arr.splice(2, 0, 'a', 'b');        // index 2에 삽입
+const without = arr.filter(x => x.id !== id);   // 불변 삭제
+arr.flat(); arr.flatMap(x => x.tags);
+Array.from({ length: 5 }, (_, i) => i + 1);     // [1,2,3,4,5]
+```
+
+@@ 반복문 종류 :: for of for in foreach entries 반복 루프 break
+```js
+for (const item of arr) { if (done) break; }        // 값 순회 (break 가능)
+for (const [i, item] of arr.entries()) { }          // 인덱스 + 값
+arr.forEach((item, i) => { });                      // break 불가
+for (const key in obj) { }                          // 객체 키 (배열엔 쓰지 말 것)
+for (const [k, v] of Object.entries(obj)) { }
+```
+
+# 객체 / 문자열 / 숫자
+@@ 객체 키·값 다루기 :: object keys values entries fromentries assign hasown 객체순회
+```js
+Object.keys(obj); Object.values(obj); Object.entries(obj);
+const filtered = Object.fromEntries(
+  Object.entries(obj).filter(([k, v]) => v != null)
+);                                          // null 값 제거
+Object.hasOwn(obj, 'id');                  // 'id' in obj 보다 안전
+delete obj.temp;
+const { password, ...safe } = user;        // 특정 키 제외
+```
+
+@@ 깊은 복사 :: deep copy 깊은복사 structuredclone json clone 얕은복사
+```js
+const shallow = { ...obj };                         // 1단계만 복사
+const deep = structuredClone(obj);                  // 깊은 복사 (Date, Map 지원)
+const deep2 = JSON.parse(JSON.stringify(obj));      // 구버전 (Date→문자열, 함수 소실)
+```
+
+@@ JSON 변환 :: json stringify parse 직렬화 pretty print
+```js
+const s = JSON.stringify(obj);
+const pretty = JSON.stringify(obj, null, 2);           // 들여쓰기 2칸
+const o = JSON.parse(s);
+try { JSON.parse(text); } catch (e) { console.error('잘못된 JSON', e); }
+```
+
+@@ 문자열 메서드 :: string split join trim padstart includes replaceall slice substring 문자열
+```js
+s.trim(); s.toUpperCase(); s.toLowerCase();
+s.includes('ab'); s.startsWith('ab'); s.endsWith('.js');
+s.split(',').map(x => x.trim());
+s.replaceAll('-', '');                 // 전부 치환
+s.replace(/\s+/g, ' ');                // 정규식 치환
+s.slice(0, 10); s.slice(-3);           // 뒤에서 3글자
+String(n).padStart(5, '0');            // '00042'
+'abc'.repeat(3);
+```
+
+@@ 숫자 변환 / 포맷 :: number parseint parsefloat tofixed tolocalestring 콤마 천단위 숫자포맷
+```js
+Number('12.5');           // 12.5  ('12a' → NaN)
+parseInt('12px', 10);     // 12
+(3.14159).toFixed(2);     // '3.14' (문자열)
+(1234567).toLocaleString('ko-KR');            // '1,234,567'
+new Intl.NumberFormat('ko-KR', { style: 'currency', currency: 'KRW' }).format(5000); // '₩5,000'
+Math.round(x * 100) / 100;                    // 소수 2자리 반올림 (숫자)
+Number.isInteger(x);
+```
+
+@@ 정규식 :: regex regexp 정규식 test match matchall replace 이메일 전화번호
+```js
+/^\d{3}-\d{3,4}-\d{4}$/.test('010-1234-5678');      // true
+const m = '2026-12-15'.match(/(\d{4})-(\d{2})-(\d{2})/);   // m[1] = '2026'
+const { groups } = 'kim@a.com'.match(/(?<id>[^@]+)@(?<host>.+)/);
+for (const x of text.matchAll(/#(\w+)/g)) console.log(x[1]);  // 해시태그 전부
+'010-1234-5678'.replace(/\D/g, '');                 // 숫자만
+```
+
+# 날짜
+@@ 현재 날짜 / 포맷 (yyyy-MM-dd) :: date 날짜 포맷 yyyy-mm-dd 현재시간 tolocaledatestring
+```js
+const d = new Date();
+const pad = n => String(n).padStart(2, '0');
+const ymd = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;   // 월은 0부터!
+const hms = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+d.toLocaleDateString('ko-KR');           // '2026. 12. 15.'
+d.toISOString();                         // UTC 기준 '2026-12-15T05:30:00.000Z'
+Date.now();                              // epoch ms
+```
+
+@@ 날짜 계산 / 파싱 :: 날짜계산 날짜차이 setdate 며칠후 parse 일수
+```js
+const d = new Date('2026-12-15T09:00:00');   // 'YYYY-MM-DD'만 주면 UTC로 해석되니 시간까지 쓰기
+const next = new Date(d); next.setDate(d.getDate() + 7);      // 7일 후 (월 넘어가도 자동)
+const lastDay = new Date(2026, 12, 0).getDate();               // 2026년 12월 말일 → 31
+const diffDays = Math.floor((d2 - d1) / 86400000);              // 일 수 차이
+```
+
+# 비동기
+@@ Promise / async-await :: promise async await then catch 비동기 에러처리
+```js
+async function load() {
+  try {
+    const user = await getUser(id);
+    const orders = await getOrders(user.id);
+    return { user, orders };
+  } catch (e) {
+    console.error('조회 실패', e);
+    throw e;
+  } finally {
+    hideSpinner();
+  }
+}
+load().then(r => render(r)).catch(showError);
+```
+
+@@ 병렬 실행 (Promise.all / allSettled) :: promise.all allsettled race any 병렬 동시
+```js
+const [user, orders] = await Promise.all([getUser(id), getOrders(id)]);   // 하나라도 실패하면 reject
+const results = await Promise.allSettled(urls.map(u => fetch(u)));
+results.filter(r => r.status === 'fulfilled').map(r => r.value);
+```
+
+@@ fetch (HTTP 요청) :: fetch ajax http get post json api 호출 headers
+`fetch`는 404·500에서도 reject 되지 않으므로 `res.ok`를 확인해야 합니다.
+```js
+const res = await fetch('/api/users?page=1');
+if (!res.ok) throw new Error(`HTTP ${res.status}`);
+const data = await res.json();
+
+await fetch('/api/users', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ name: 'kim' }),
+});
+
+const q = new URLSearchParams({ page: 1, kw: '검색어' }).toString();   // 쿼리스트링 생성
+```
+
+@@ 요청 타임아웃 / 취소 (AbortController) :: abortcontroller timeout 취소 abort signal
+```js
+const ctrl = new AbortController();
+const timer = setTimeout(() => ctrl.abort(), 5000);
+try {
+  const res = await fetch(url, { signal: ctrl.signal });
+} catch (e) {
+  if (e.name === 'AbortError') console.warn('타임아웃');
+} finally { clearTimeout(timer); }
+// 최신 브라우저: fetch(url, { signal: AbortSignal.timeout(5000) })
+```
+
+@@ setTimeout / setInterval / sleep :: settimeout setinterval sleep delay 지연 타이머
+```js
+const t = setTimeout(() => save(), 1000);  clearTimeout(t);
+const iv = setInterval(poll, 5000);         clearInterval(iv);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+await sleep(500);
+```
+
+@@ debounce / throttle :: debounce throttle 디바운스 쓰로틀 검색 입력 스크롤
+- debounce: 입력이 멈춘 뒤 한 번 실행 (검색창 자동완성)
+- throttle: 일정 간격마다 최대 한 번 실행 (스크롤, 리사이즈)
+```js
+function debounce(fn, ms = 300) {
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
+function throttle(fn, ms = 200) {
+  let last = 0;
+  return (...args) => { const now = Date.now(); if (now - last >= ms) { last = now; fn(...args); } };
+}
+input.addEventListener('input', debounce(e => search(e.target.value), 300));
+```
+
+# DOM / 브라우저
+@@ 요소 선택 / 생성 / 삭제 :: queryselector queryselectorall createelement append remove dom 요소
+```js
+const el = document.querySelector('#list .item');
+const all = document.querySelectorAll('.item');            // NodeList → forEach 가능
+const li = document.createElement('li');
+li.textContent = '항목';                                    // XSS 안전 (innerHTML 대신)
+li.dataset.id = 3;                                           // data-id="3"
+list.append(li);  li.remove();
+el.closest('.card');                                         // 가장 가까운 조상
+```
+
+@@ 클래스 / 스타일 / 속성 :: classlist add remove toggle style setattribute dataset 속성
+```js
+el.classList.add('on'); el.classList.remove('on'); el.classList.toggle('on', isOn);
+el.classList.contains('on');
+el.style.display = 'none';
+el.setAttribute('aria-expanded', 'true'); el.getAttribute('href');
+el.hidden = true;
+el.dataset.userId;           // data-user-id
+```
+
+@@ 이벤트 / 이벤트 위임 :: addeventlistener event delegation 이벤트위임 click preventdefault 동적요소
+동적으로 추가되는 요소는 부모에 한 번만 리스너를 걸고 `closest`로 대상을 찾습니다.
+```js
+list.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-id]');
+  if (!btn) return;
+  remove(btn.dataset.id);
+});
+form.addEventListener('submit', (e) => { e.preventDefault(); save(new FormData(form)); });
+document.addEventListener('DOMContentLoaded', init);
+```
+
+@@ 폼 값 읽기 (FormData) :: formdata form input value 폼 체크박스 select
+```js
+const data = Object.fromEntries(new FormData(form));     // { name: '...', email: '...' }
+const checked = [...form.querySelectorAll('input[name=tag]:checked')].map(c => c.value);
+document.querySelector('#age').valueAsNumber;
+select.value; select.selectedOptions[0].text;
+```
+
+@@ localStorage / sessionStorage :: localstorage sessionstorage 저장 브라우저저장소 getitem setitem
+문자열만 저장되므로 객체는 JSON으로 변환합니다. `sessionStorage`는 탭을 닫으면 사라집니다.
+```js
+localStorage.setItem('settings', JSON.stringify(settings));
+const s = JSON.parse(localStorage.getItem('settings') ?? '{}');
+localStorage.removeItem('settings');
+```
+
+@@ URL / 쿼리스트링 파싱 :: url urlsearchparams 쿼리스트링 query string location 파라미터
+```js
+const params = new URLSearchParams(location.search);
+params.get('page');                    // ?page=2 → '2'
+params.set('page', 3);
+history.replaceState(null, '', `?${params}`);   // 새로고침 없이 주소 변경
+const u = new URL('https://a.com/p?x=1');  u.hostname; u.pathname; u.searchParams.get('x');
+```
+
+@@ 클립보드 복사 :: clipboard 복사 copy writetext navigator
+```js
+await navigator.clipboard.writeText(text);     // https 또는 localhost에서 동작
+// 구형 브라우저 대체
+const ta = document.createElement('textarea');
+ta.value = text; document.body.append(ta); ta.select();
+document.execCommand('copy'); ta.remove();
+```
+
+@@ 파일 다운로드 (Blob) :: blob download 다운로드 csv 파일저장 createobjecturl
+```js
+function download(text, filename, type = 'text/plain;charset=utf-8') {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+  a.click();
+  URL.revokeObjectURL(url);
+}
+download('﻿' + csv, 'list.csv', 'text/csv;charset=utf-8');   // BOM: 엑셀 한글 깨짐 방지
+```
+
+# 클래스 / 모듈
+@@ class 문법 :: class constructor extends static private getter 클래스 상속
+```js
+class Animal {
+  #secret = 1;                       // private 필드
+  static count = 0;
+  constructor(name) { this.name = name; Animal.count++; }
+  get label() { return `[${this.name}]`; }
+  speak() { return `${this.name} 소리`; }
+}
+class Dog extends Animal {
+  speak() { return `${super.speak()} 멍멍`; }
+}
+```
+
+@@ ES 모듈 import / export :: import export module default named 모듈
+```js
+// util.js
+export const sum = (a, b) => a + b;
+export default function format(v) { }
+// main.js
+import format, { sum } from './util.js';
+import * as util from './util.js';
+const mod = await import('./heavy.js');       // 동적 import
+```
+HTML에서는 `<script type="module" src="main.js">`로 불러옵니다. (file:// 에서는 모듈 로딩이 막힐 수 있음)
+
+@@ 콘솔 디버깅 팁 :: console log table time debug 디버깅 group
+```js
+console.table(users);                 // 표로 출력
+console.time('load'); /* ... */ console.timeEnd('load');
+console.group('주문'); console.log(o); console.groupEnd();
+console.log({ user, orders });        // 변수명과 함께 출력
+debugger;                             // 개발자도구 열려 있으면 여기서 멈춤
+```
+
+@@ npm / node 기본 명령 :: npm node npx install run package.json 노드
+```bash
+node -v && npm -v
+npm init -y
+npm install express          # dependencies 추가
+npm install -D eslint        # devDependencies
+npm ci                       # lock 파일 기준 정확히 설치 (CI용)
+npm run build                # package.json scripts 실행
+npx 패키지명                  # 설치 없이 실행
+npm config set registry http://내부넥서스/repository/npm/   # 폐쇄망 사설 저장소
+```

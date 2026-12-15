@@ -1,0 +1,4091 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 외부 통신 차단: 스크립트·스타일은 이 파일 안의 것만, 네트워크 요청(fetch/이미지/폰트 등)은 모두 금지 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>개발 사전 · Dev Dictionary</title>
+<style>
+:root{
+  --bg:#f5f6f8; --panel:#fff; --panel2:#f9fafb; --line:#e1e5ea; --text:#1d2530; --mute:#677284; --faint:#98a2b0;
+  --accent:#2457d6; --accent-bg:#e8eefc; --hover:#eef1f5; --sel:#dde7fd; --mark:#ffe27a; --ok:#0d8a5f;
+  --code-bg:#f6f8fa; --code-line:#e4e8ee; --ic-bg:#eef1f5;
+  --t-kw:#8a3fc4; --t-str:#0b7a3e; --t-cm:#8b95a3; --t-num:#b3530b; --t-fn:#1f5fbf; --t-type:#0e7c86; --t-var:#c2304a; --t-at:#9a6700;
+  --c-java:#c25e00; --c-sql:#c2304a; --c-js:#a07800; --c-py:#2b6cb0; --c-linux:#0d8a5f; --c-infra:#7a3fc4; --c-git:#d14b1f; --c-fav:#d4a000;
+  --mono:"D2Coding",Consolas,"JetBrains Mono","Menlo","Courier New",monospace;
+  --sans:"Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Segoe UI",system-ui,sans-serif;
+  color-scheme: light;
+}
+:root[data-theme="dark"]{
+  --bg:#12151a; --panel:#1a1e25; --panel2:#1f242c; --line:#2d343e; --text:#e4e8ee; --mute:#8f99a7; --faint:#6a7482;
+  --accent:#7aa2ff; --accent-bg:#22304f; --hover:#252b35; --sel:#2a3a5e; --mark:#6d5800; --ok:#4fcf9d;
+  --code-bg:#151920; --code-line:#2a313b; --ic-bg:#262c36;
+  --t-kw:#c792ea; --t-str:#9ccc65; --t-cm:#6b7686; --t-num:#f5a65b; --t-fn:#82aaff; --t-type:#5fd3dc; --t-var:#f27f95; --t-at:#e5c07b;
+  --c-java:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-fav:#f2c94c;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12151a; --panel:#1a1e25; --panel2:#1f242c; --line:#2d343e; --text:#e4e8ee; --mute:#8f99a7; --faint:#6a7482;
+    --accent:#7aa2ff; --accent-bg:#22304f; --hover:#252b35; --sel:#2a3a5e; --mark:#6d5800; --ok:#4fcf9d;
+    --code-bg:#151920; --code-line:#2a313b; --ic-bg:#262c36;
+    --t-kw:#c792ea; --t-str:#9ccc65; --t-cm:#6b7686; --t-num:#f5a65b; --t-fn:#82aaff; --t-type:#5fd3dc; --t-var:#f27f95; --t-at:#e5c07b;
+    --c-java:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-fav:#f2c94c;
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.6 var(--sans);display:grid;grid-template-rows:auto 1fr;grid-template-columns:240px 1fr;grid-template-areas:"top top" "side main";height:100vh;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+
+/* 상단 */
+.top{grid-area:top;display:flex;align-items:center;gap:14px;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;font-size:16px;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.brand .logo{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--accent);color:#fff;font:700 13px/1 var(--mono)}
+:root[data-theme="dark"] .brand .logo{color:#10131a}
+.searchbox{flex:1;max-width:760px;position:relative}
+.searchbox input{width:100%;padding:10px 92px 10px 38px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel2);font-size:15px;outline:none}
+.searchbox input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.searchbox input:focus{border-color:var(--accent);background:var(--panel);box-shadow:0 0 0 3px var(--accent-bg)}
+.searchbox .ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--faint);pointer-events:none}
+.searchbox .hint{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;gap:6px;align-items:center}
+.kbd{font:11px/1 var(--mono);padding:3px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;color:var(--mute);background:var(--panel)}
+.clear{border:0;background:none;color:var(--mute);font-size:16px;padding:0 4px;display:none}
+.searchbox.has .clear{display:block}
+.searchbox.has .kbd{display:none}
+.stat{color:var(--mute);font-size:13px;white-space:nowrap}
+.tbtn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;color:var(--mute)}
+.tbtn:hover{background:var(--hover);color:var(--text)}
+.spacer{flex:1}
+
+/* 사이드바 */
+.side{grid-area:side;overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:12px 10px 20px}
+.side h4{margin:14px 10px 6px;font-size:11px;letter-spacing:.06em;color:var(--faint);text-transform:uppercase}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:7px;color:var(--text)}
+.nav button:hover{background:var(--hover)}
+.nav button.on{background:var(--sel);font-weight:600}
+.nav .dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--mute)}
+.nav .cnt{margin-left:auto;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.nav .cnt.zero{opacity:.45}
+.subs{display:flex;flex-direction:column;gap:1px;margin:2px 0 6px 17px;padding-left:8px;border-left:1px solid var(--line)}
+.subs button{padding:4px 8px;font-size:13px;color:var(--mute)}
+.subs button.on{color:var(--text);background:var(--hover)}
+.help{margin:18px 10px 0;font-size:12px;color:var(--mute);line-height:1.9}
+.help .kbd{margin-right:4px}
+
+/* 본문 */
+.main{grid-area:main;overflow:auto;scroll-behavior:smooth}
+.wrap{max-width:1040px;margin:0 auto;padding:18px 24px 80px}
+.group-h{display:flex;align-items:baseline;gap:10px;margin:26px 2px 10px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+.group-h:first-child{margin-top:4px}
+.group-h h2{margin:0;font-size:18px}
+.group-h .cat{font-size:12px;font-weight:700;letter-spacing:.02em}
+.group-h .n{color:var(--faint);font-size:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px 14px;margin:10px 0;scroll-margin:12px;transition:border-color .12s, box-shadow .12s}
+.card:hover{border-color:color-mix(in srgb, var(--accent) 35%, var(--line))}
+.card.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.card-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card-h h3{margin:0;font-size:16px;font-weight:700;font-family:var(--sans)}
+.badge{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.badge.c{font-weight:700;border-color:currentColor}
+.card-h .acts{margin-left:auto;display:flex;gap:2px}
+.ibtn{border:0;background:none;color:var(--faint);padding:2px 6px;border-radius:6px;font-size:15px;line-height:1}
+.ibtn:hover{background:var(--hover);color:var(--text)}
+.ibtn.fav{color:var(--c-fav)}
+.card p{margin:8px 0 0}
+.card ul{margin:6px 0 0;padding-left:20px}
+.card li{margin:2px 0}
+.ic{font:12.5px/1 var(--mono);background:var(--ic-bg);padding:2px 5px;border-radius:4px;cursor:copy;white-space:break-spaces}
+.ic:hover{outline:1px solid var(--accent)}
+.code{margin-top:10px;border:1px solid var(--code-line);border-radius:9px;background:var(--code-bg);overflow:hidden}
+.code-h{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 4px 12px;border-bottom:1px solid var(--code-line);font-size:11px;color:var(--faint);letter-spacing:.03em}
+.copy{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:3px 10px;font-size:12px;color:var(--mute)}
+.copy:hover{color:var(--text);border-color:var(--accent)}
+.copy.done{color:var(--ok);border-color:var(--ok)}
+pre{margin:0;padding:11px 14px;overflow:auto;font:13px/1.6 var(--mono);tab-size:4;font-variant-ligatures:none}
+pre code{font:inherit}
+.t-kw{color:var(--t-kw);font-weight:600}.t-str{color:var(--t-str)}.t-cm{color:var(--t-cm);font-style:italic}.t-num{color:var(--t-num)}
+.t-fn{color:var(--t-fn)}.t-type{color:var(--t-type)}.t-var{color:var(--t-var)}.t-at{color:var(--t-at)}
+mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
+.empty{text-align:center;color:var(--mute);padding:60px 20px}
+.empty b{color:var(--text)}
+.more{display:block;margin:16px auto;padding:9px 18px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:8px 16px;border-radius:9px;font-size:13px;opacity:0;pointer-events:none;transition:.18s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* 좁은 화면 */
+@media (max-width: 820px){
+  body{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;grid-template-areas:"top" "side" "main"}
+  .top{flex-wrap:wrap;padding:10px 12px}
+  .searchbox{order:5;flex-basis:100%;max-width:none}
+  .stat{display:none}
+  .side{border-right:0;border-bottom:1px solid var(--line);padding:6px 8px;overflow-x:auto;overflow-y:hidden}
+  .side h4,.help,.subs{display:none}
+  .nav{flex-direction:row}
+  .nav button{width:auto;white-space:nowrap}
+  .wrap{padding:12px 12px 60px}
+}
+@media print{
+  body{display:block;height:auto;overflow:visible}
+  .top,.side,.acts,.copy{display:none}
+  .main{overflow:visible}
+  .card{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">{ }</span>개발 사전</div>
+  <div class="searchbox" id="sb">
+    <span class="ico">⌕</span>
+    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="검색: 예) 날짜 포맷, stream group, 페이징, 포트 확인, 권한 …">
+    <div class="hint"><span class="kbd">/</span><button class="clear" id="clear" title="지우기 (Esc)">✕</button></div>
+  </div>
+  <span class="stat" id="stat"></span>
+  <span class="spacer"></span>
+  <button class="tbtn" id="theme" title="라이트/다크 전환">◐ 테마</button>
+</header>
+
+<nav class="side" id="side"></nav>
+
+<main class="main" id="main"><div class="wrap" id="list"></div></main>
+
+<div class="toast" id="toast"></div>
+
+<script type="text/x-devdict" data-id="java" data-name="Java" data-lang="java">
+# 문자열
+@@ 문자열 비교 (equals) :: string equals equalsignorecase 비교 같은지 == null안전
+문자열은 `==`(참조 비교)가 아니라 `equals()`로 비교합니다. null일 수 있는 값은 상수를 앞에 두거나 `Objects.equals`를 씁니다.
+```java
+"Y".equals(flag);                 // flag가 null이어도 NPE 없음
+str.equalsIgnoreCase("abc");      // 대소문자 무시
+Objects.equals(a, b);             // 둘 다 null이면 true
+```
+
+@@ 빈 문자열 / null 체크 :: isempty isblank null 공백 체크 strip
+Java 11+ `isBlank()`는 공백만 있는 문자열도 true입니다.
+```java
+if (s == null || s.isEmpty()) { }      // null 또는 ""
+if (s == null || s.isBlank()) { }      // null, "", "   " (Java 11+)
+if (s == null || s.trim().isEmpty()) { } // Java 8 이하
+// Apache Commons Lang 사용 시
+StringUtils.isEmpty(s); StringUtils.isBlank(s);
+```
+
+@@ 문자열 자르기 / 찾기 :: substring indexof lastindexof contains startswith endswith charat
+```java
+String s = "hello-world.txt";
+s.substring(0, 5);          // "hello" (끝 인덱스 미포함)
+s.substring(6);             // "world.txt"
+s.indexOf("-");             // 5 (없으면 -1)
+s.lastIndexOf(".");         // 11
+s.contains("world");        // true
+s.startsWith("he"); s.endsWith(".txt");
+s.charAt(0);                // 'h'
+String ext = s.substring(s.lastIndexOf('.') + 1); // 확장자 "txt"
+```
+
+@@ 문자열 분리 / 합치기 :: split join 구분자 콤마 stringjoiner
+`split`은 정규식을 받으므로 `.` `|` 같은 문자는 이스케이프해야 합니다.
+```java
+String[] arr = "a,b,,c".split(",");      // [a, b, , c]
+"a.b.c".split("\\.");                    // 점으로 분리
+"a|b".split("\\|");                      // 파이프로 분리
+"a,b,,".split(",", -1);                  // 끝의 빈 값까지 유지
+String joined = String.join(", ", list); // "a, b, c"
+String csv = list.stream().collect(Collectors.joining(",", "[", "]"));
+```
+
+@@ 문자열 치환 / 대소문자 / 공백 제거 :: replace replaceall touppercase tolowercase trim strip
+```java
+s.replace("a", "b");              // 모든 "a" → "b" (정규식 아님)
+s.replaceAll("\\s+", " ");        // 정규식: 연속 공백 → 한 칸
+s.replaceFirst("^0+", "");        // 앞쪽 0 제거
+s.toUpperCase(); s.toLowerCase();
+s.trim();                          // 앞뒤 공백(ASCII) 제거
+s.strip();                         // 유니코드 공백까지 제거 (Java 11+)
+```
+
+@@ 문자열 포맷 / 0 채우기 :: string.format printf 자리수 lpad 0채우기 formatted
+```java
+String.format("%05d", 42);               // "00042"
+String.format("%,d", 1234567);           // "1,234,567"
+String.format("%.2f", 3.14159);          // "3.14"
+String.format("%-10s|", "left");         // 왼쪽 정렬 10칸
+String.format("%s님 %d건", name, cnt);
+"%s-%s".formatted(a, b);                 // Java 15+
+```
+
+@@ StringBuilder (문자열 누적) :: stringbuilder append 성능 반복문 문자열 더하기
+반복문에서 `+`로 문자열을 이어 붙이면 매번 새 객체가 생깁니다. `StringBuilder`를 쓰세요.
+```java
+StringBuilder sb = new StringBuilder();
+for (String s : list) {
+    sb.append(s).append(",");
+}
+if (sb.length() > 0) sb.setLength(sb.length() - 1); // 마지막 콤마 제거
+String result = sb.toString();
+sb.insert(0, "["); sb.reverse(); sb.deleteCharAt(0);
+```
+
+@@ 텍스트 블록 (여러 줄 문자열) :: text block 멀티라인 """ sql 문자열 java15
+Java 15+에서 SQL·JSON을 여러 줄 그대로 쓸 수 있습니다.
+```java
+String sql = """
+    SELECT id, name
+      FROM users
+     WHERE status = ?
+    """;
+```
+
+@@ 문자열 ↔ 숫자 변환 :: parseint valueof tostring 형변환 numberformatexception 숫자변환
+```java
+int n = Integer.parseInt("123");
+long l = Long.parseLong("123");
+double d = Double.parseDouble("3.14");
+BigDecimal bd = new BigDecimal("123.45");
+String s1 = String.valueOf(123);     // null 안전 X → "null" 문자열 주의
+String s2 = Integer.toString(123);
+// 변환 실패 대비
+try { n = Integer.parseInt(input); } catch (NumberFormatException e) { n = 0; }
+```
+
+@@ 정규식 (Pattern / Matcher) :: regex pattern matcher matches find group 정규표현식
+```java
+Pattern p = Pattern.compile("(\\d{3})-(\\d{4})-(\\d{4})");
+Matcher m = p.matcher("010-1234-5678");
+if (m.matches()) {           // 전체 일치
+    String mid = m.group(2); // "1234"
+}
+Matcher m2 = Pattern.compile("\\d+").matcher("a1b22c333");
+while (m2.find()) System.out.println(m2.group()); // 1, 22, 333
+boolean ok = "abc@x.com".matches("^[\\w.-]+@[\\w.-]+\\.\\w+$");
+```
+
+# 컬렉션
+@@ List 생성 / 기본 조작 :: arraylist list.of arrays.aslist add remove get size 리스트
+```java
+List<String> list = new ArrayList<>();
+list.add("a"); list.add(0, "first");
+list.get(0); list.set(0, "x"); list.remove("a"); list.size();
+list.contains("x"); list.indexOf("x"); list.isEmpty(); list.clear();
+
+List<String> fixed = List.of("a", "b");          // 불변 (Java 9+), null 불가
+List<String> view  = Arrays.asList("a", "b");    // 크기 고정 (add/remove 불가)
+List<String> copy  = new ArrayList<>(fixed);     // 수정 가능한 복사본
+```
+
+@@ Map 기본 / 반복 :: hashmap map getordefault put entryset keyset 맵 순회
+```java
+Map<String, Integer> map = new HashMap<>();
+map.put("a", 1);
+map.get("a");                       // 없으면 null
+map.getOrDefault("b", 0);
+map.putIfAbsent("a", 10);
+map.containsKey("a"); map.remove("a");
+
+for (Map.Entry<String, Integer> e : map.entrySet()) {
+    System.out.println(e.getKey() + "=" + e.getValue());
+}
+map.forEach((k, v) -> System.out.println(k + "=" + v));
+```
+
+@@ Map 카운트 / 그룹 누적 (merge, computeIfAbsent) :: merge computeifabsent 카운트 개수세기 그룹 multimap
+```java
+Map<String, Integer> cnt = new HashMap<>();
+for (String w : words) cnt.merge(w, 1, Integer::sum);   // 단어 개수 세기
+
+Map<String, List<User>> byDept = new HashMap<>();
+for (User u : users) {
+    byDept.computeIfAbsent(u.getDept(), k -> new ArrayList<>()).add(u);
+}
+```
+
+@@ Map 종류 선택 (Hash / Linked / Tree / Concurrent) :: linkedhashmap treemap concurrenthashmap 순서 정렬 스레드안전
+- `HashMap`: 순서 없음, 가장 빠름
+- `LinkedHashMap`: 넣은 순서 유지 (JSON 응답 순서 맞출 때)
+- `TreeMap`: 키 정렬 유지, `firstKey()` `floorKey()` 등 범위 조회
+- `ConcurrentHashMap`: 멀티스레드 안전 (null 키/값 불가)
+```java
+Map<String, Object> ordered = new LinkedHashMap<>();
+TreeMap<Integer, String> tm = new TreeMap<>(Comparator.reverseOrder());
+Map<String, Long> cache = new ConcurrentHashMap<>();
+```
+
+@@ Set (중복 제거) :: hashset set 중복제거 distinct linkedhashset treeset
+```java
+Set<String> set = new HashSet<>(list);          // 중복 제거
+Set<String> keepOrder = new LinkedHashSet<>(list); // 순서 유지 + 중복 제거
+Set<String> sorted = new TreeSet<>(list);       // 정렬 + 중복 제거
+set.add("a");     // 이미 있으면 false 반환
+set.retainAll(other);  // 교집합
+set.addAll(other);     // 합집합
+set.removeAll(other);  // 차집합
+```
+
+@@ 정렬 (Comparator) :: sort comparator comparing thencomparing reversed 정렬 내림차순 nullsfirst
+```java
+list.sort(Comparator.comparing(User::getAge));                     // 나이 오름차순
+list.sort(Comparator.comparing(User::getAge).reversed());          // 내림차순
+list.sort(Comparator.comparing(User::getDept)
+                    .thenComparing(User::getName));                // 다중 정렬
+list.sort(Comparator.comparing(User::getName,
+          Comparator.nullsLast(Comparator.naturalOrder())));       // null 뒤로
+Collections.sort(strList);                 // 자연 순서
+strList.sort(Comparator.reverseOrder());
+Arrays.sort(intArr);
+```
+
+@@ 배열 ↔ 리스트 변환 / 배열 유틸 :: array toarray arrays tostring copyof fill 배열출력
+```java
+String[] arr = list.toArray(new String[0]);
+List<String> list = new ArrayList<>(Arrays.asList(arr));
+int[] nums = {3, 1, 2};
+List<Integer> boxed = Arrays.stream(nums).boxed().collect(Collectors.toList());
+int[] back = boxed.stream().mapToInt(Integer::intValue).toArray();
+
+Arrays.toString(nums);          // "[3, 1, 2]" (출력용)
+Arrays.copyOf(nums, 5);         // 크기 늘려 복사
+Arrays.fill(nums, 0);
+```
+
+@@ 반복 중 삭제 (ConcurrentModificationException) :: removeif iterator concurrentmodificationexception 삭제 루프
+for-each 안에서 `list.remove()` 하면 예외가 납니다.
+```java
+list.removeIf(s -> s.startsWith("tmp"));
+
+Iterator<String> it = list.iterator();
+while (it.hasNext()) {
+    if (it.next().isEmpty()) it.remove();
+}
+```
+
+@@ Queue / Deque / Stack :: queue deque arraydeque stack priorityqueue 큐 스택 우선순위
+```java
+Deque<Integer> stack = new ArrayDeque<>();
+stack.push(1); stack.pop(); stack.peek();
+
+Queue<Integer> q = new ArrayDeque<>();
+q.offer(1); q.poll(); q.peek();     // 비면 null
+
+PriorityQueue<Integer> pq = new PriorityQueue<>();                  // 최소 힙
+PriorityQueue<Integer> max = new PriorityQueue<>(Comparator.reverseOrder()); // 최대 힙
+```
+
+# 스트림 / 람다
+@@ 스트림 기본 (filter / map / collect) :: stream filter map collect tolist 람다 lambda
+```java
+List<String> names = users.stream()
+    .filter(u -> u.getAge() >= 20)
+    .map(User::getName)
+    .collect(Collectors.toList());   // Java 16+: .toList() (불변)
+
+long cnt = users.stream().filter(User::isActive).count();
+boolean any = users.stream().anyMatch(u -> u.getAge() > 60);
+boolean all = users.stream().allMatch(u -> u.getName() != null);
+```
+
+@@ 스트림 groupingBy (그룹별 묶기 / 집계) :: groupingby counting summingint group by 그룹 집계 partitioningby
+```java
+Map<String, List<User>> byDept = users.stream()
+    .collect(Collectors.groupingBy(User::getDept));
+
+Map<String, Long> cntByDept = users.stream()
+    .collect(Collectors.groupingBy(User::getDept, Collectors.counting()));
+
+Map<String, Integer> sumByDept = users.stream()
+    .collect(Collectors.groupingBy(User::getDept, Collectors.summingInt(User::getSalary)));
+
+Map<Boolean, List<User>> adult = users.stream()
+    .collect(Collectors.partitioningBy(u -> u.getAge() >= 20));
+```
+
+@@ 스트림 → Map (toMap) :: tomap 키중복 illegalstateexception duplicate key 맵변환
+키가 중복되면 `IllegalStateException`이 나므로 merge 함수를 주는 습관을 들이세요.
+```java
+Map<Long, User> byId = users.stream()
+    .collect(Collectors.toMap(User::getId, u -> u));
+
+Map<String, User> byName = users.stream()
+    .collect(Collectors.toMap(User::getName, u -> u, (a, b) -> a, LinkedHashMap::new));
+```
+
+@@ 스트림 정렬 / 중복제거 / 개수제한 :: sorted distinct limit skip 페이징 top n
+```java
+List<User> top3 = users.stream()
+    .sorted(Comparator.comparing(User::getScore).reversed())
+    .limit(3)
+    .toList();
+List<String> uniq = list.stream().distinct().toList();
+List<User> page2 = users.stream().skip(10).limit(10).toList();
+```
+
+@@ 스트림 합계 / 평균 / 최대 :: sum average max min mapToInt summarystatistics reduce
+```java
+int sum = users.stream().mapToInt(User::getAge).sum();
+double avg = users.stream().mapToInt(User::getAge).average().orElse(0);
+Optional<User> oldest = users.stream().max(Comparator.comparing(User::getAge));
+IntSummaryStatistics st = users.stream().mapToInt(User::getAge).summaryStatistics();
+BigDecimal total = items.stream().map(Item::getPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
+```
+
+@@ flatMap (리스트 안의 리스트 펼치기) :: flatmap 중첩리스트 펼치기 flatten
+```java
+List<String> allTags = posts.stream()
+    .flatMap(p -> p.getTags().stream())
+    .distinct()
+    .toList();
+```
+
+@@ IntStream 범위 반복 :: intstream range rangeclosed 숫자반복 인덱스
+```java
+IntStream.range(0, 5).forEach(i -> System.out.println(i));      // 0~4
+IntStream.rangeClosed(1, 10).sum();                              // 55
+IntStream.range(0, list.size())
+    .filter(i -> i % 2 == 0).mapToObj(list::get).toList();      // 짝수 인덱스
+```
+
+@@ Optional (null 안전 처리) :: optional orelse orelseget orelsethrow ifpresent ofnullable map null처리
+```java
+Optional<User> opt = Optional.ofNullable(findUser(id));
+String name = opt.map(User::getName).orElse("unknown");
+User u = opt.orElseThrow(() -> new IllegalArgumentException("사용자 없음: " + id));
+opt.ifPresent(x -> log.info("found {}", x));
+// orElse(...)는 항상 실행됨 / orElseGet(() -> ...)은 비었을 때만 실행
+User u2 = opt.orElseGet(() -> createDefault());
+```
+
+@@ 함수형 인터페이스 / 메서드 참조 :: function supplier consumer predicate bifunction 메서드참조 ::
+- `Function<T,R>`: T → R / `Supplier<T>`: () → T / `Consumer<T>`: T → void / `Predicate<T>`: T → boolean
+```java
+Function<String, Integer> len = String::length;
+Supplier<List<String>> sup = ArrayList::new;
+Consumer<String> printer = System.out::println;
+Predicate<String> notEmpty = Predicate.not(String::isEmpty);
+BiFunction<Integer, Integer, Integer> add = Integer::sum;
+```
+
+# 날짜 / 시간
+@@ 현재 날짜·시간 (java.time) :: localdate localdatetime now 오늘 현재시간 java8 date
+```java
+LocalDate today = LocalDate.now();                 // 2026-12-15
+LocalDateTime now = LocalDateTime.now();           // 2026-12-15T14:30:12.123
+LocalTime t = LocalTime.now();
+ZonedDateTime kst = ZonedDateTime.now(ZoneId.of("Asia/Seoul"));
+long epochMs = System.currentTimeMillis();
+Instant inst = Instant.now();
+```
+
+@@ 날짜 포맷 / 파싱 (DateTimeFormatter) :: datetimeformatter format parse yyyymmdd yyyy-mm-dd 날짜포맷 문자열변환
+```java
+DateTimeFormatter f = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+String s = LocalDateTime.now().format(f);                  // "2026-12-15 14:30:12"
+LocalDateTime dt = LocalDateTime.parse("2026-12-15 09:00:00", f);
+LocalDate d = LocalDate.parse("20261215", DateTimeFormatter.BASIC_ISO_DATE);
+String ymd = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+```
+`MM`=월, `mm`=분, `HH`=24시, `hh`=12시. 대소문자 주의!
+
+@@ 날짜 계산 (더하기 / 빼기 / 차이) :: plusdays minusmonths between chronounit period duration 날짜차이 일수
+```java
+LocalDate d = LocalDate.now();
+d.plusDays(7); d.minusMonths(1); d.plusYears(1);
+d.withDayOfMonth(1);                              // 이번 달 1일
+d.with(TemporalAdjusters.lastDayOfMonth());       // 이번 달 말일
+long days = ChronoUnit.DAYS.between(start, end);  // 일수 차이
+Period p = Period.between(birth, LocalDate.now()); // p.getYears() → 만 나이
+Duration dur = Duration.between(t1, t2);           // dur.toMillis()
+d.isBefore(other); d.isAfter(other); d.getDayOfWeek();
+```
+
+@@ Date / Timestamp ↔ java.time 변환 :: date timestamp sql.date 변환 레거시 simpledateformat
+```java
+// java.util.Date ↔ LocalDateTime
+LocalDateTime ldt = date.toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime();
+Date date = Date.from(ldt.atZone(ZoneId.systemDefault()).toInstant());
+// java.sql.Timestamp / java.sql.Date
+Timestamp ts = Timestamp.valueOf(ldt);   LocalDateTime l2 = ts.toLocalDateTime();
+java.sql.Date sd = java.sql.Date.valueOf(localDate);
+// 레거시 SimpleDateFormat (스레드 안전 X → 공유 필드로 쓰지 말 것)
+String s = new SimpleDateFormat("yyyyMMddHHmmss").format(new Date());
+```
+
+# 숫자 / 계산
+@@ BigDecimal (금액 계산) :: bigdecimal 금액 소수점 반올림 setscale roundingmode compareto 정밀도
+`double`로 금액을 계산하면 오차가 생깁니다. 생성은 문자열로, 비교는 `compareTo`로 합니다.
+```java
+BigDecimal a = new BigDecimal("10.25");     // new BigDecimal(10.25) 는 오차 발생
+BigDecimal b = BigDecimal.valueOf(3);
+a.add(b); a.subtract(b); a.multiply(b);
+a.divide(b, 2, RoundingMode.HALF_UP);       // 나누기는 자릿수·반올림 필수
+a.setScale(0, RoundingMode.DOWN);           // 소수점 버림
+a.compareTo(b) > 0;                          // equals는 scale까지 비교함 (1.0 != 1.00)
+```
+
+@@ 숫자 포맷 (천 단위 콤마) :: decimalformat 콤마 천단위 numberformat 통화
+```java
+new DecimalFormat("#,###").format(1234567);       // "1,234,567"
+new DecimalFormat("#,##0.00").format(1234.5);     // "1,234.50"
+NumberFormat.getCurrencyInstance(Locale.KOREA).format(5000); // "₩5,000"
+```
+
+@@ 랜덤 / UUID :: random uuid 난수 랜덤 threadlocalrandom securerandom
+```java
+int r = ThreadLocalRandom.current().nextInt(1, 101);   // 1~100
+String id = UUID.randomUUID().toString();               // 고유 ID
+SecureRandom sr = new SecureRandom();                   // 보안용 (토큰·비밀번호)
+```
+
+@@ Math 유틸 :: math max min abs round ceil floor pow 올림 내림
+```java
+Math.max(a, b); Math.min(a, b); Math.abs(-3);
+Math.round(2.5);   // 3      Math.ceil(2.1);  // 3.0     Math.floor(2.9); // 2.0
+Math.pow(2, 10);   // 1024.0 Math.sqrt(16);   // 4.0
+Math.floorMod(-7, 3);       // 2 (음수 나머지 보정)
+Math.addExact(a, b);        // 오버플로 시 예외
+```
+
+# 예외 처리
+@@ try-with-resources (자원 자동 해제) :: try with resources autocloseable close 자원해제 finally
+`AutoCloseable`을 구현한 자원(Connection, Stream, Reader 등)은 블록이 끝나면 자동으로 닫힙니다.
+```java
+try (Connection con = ds.getConnection();
+     PreparedStatement ps = con.prepareStatement(sql);
+     ResultSet rs = ps.executeQuery()) {
+    while (rs.next()) { /* ... */ }
+} catch (SQLException e) {
+    log.error("조회 실패", e);
+}
+```
+
+@@ 사용자 정의 예외 :: custom exception runtimeexception 예외클래스 businessexception
+```java
+public class BizException extends RuntimeException {
+    private final String code;
+    public BizException(String code, String message) {
+        super(message);
+        this.code = code;
+    }
+    public BizException(String code, String message, Throwable cause) {
+        super(message, cause);   // 원인 예외를 꼭 넘겨야 스택트레이스가 남음
+        this.code = code;
+    }
+    public String getCode() { return code; }
+}
+```
+
+@@ 멀티 catch / 예외 스택트레이스 문자열 :: multi catch printstacktrace stacktrace 문자열 getmessage
+```java
+try { ... }
+catch (IOException | SQLException e) { log.error("오류: {}", e.getMessage(), e); }
+
+// 스택트레이스를 문자열로
+StringWriter sw = new StringWriter();
+e.printStackTrace(new PrintWriter(sw));
+String trace = sw.toString();
+```
+
+@@ 자주 보는 예외 정리 :: nullpointerexception classcastexception arrayindexoutofbounds numberformatexception 예외종류
+- `NullPointerException`: null 객체의 메서드/필드 접근 → 메시지에 어떤 변수가 null인지 나옴(Java 14+)
+- `ArrayIndexOutOfBoundsException` / `IndexOutOfBoundsException`: 인덱스 범위 초과
+- `ClassCastException`: 잘못된 형변환 → `instanceof` 확인
+- `NumberFormatException`: 숫자가 아닌 문자열 파싱
+- `ConcurrentModificationException`: 반복 중 컬렉션 수정 → `removeIf`/Iterator
+- `IllegalArgumentException` / `IllegalStateException`: 잘못된 인자 / 잘못된 상태 (직접 던질 때 사용)
+- `OutOfMemoryError`: 힙 부족 → `-Xmx` 확인, 힙 덤프 분석
+- `StackOverflowError`: 무한 재귀
+
+# 파일 / IO
+@@ 파일 읽기 (전체 / 줄 단위) :: files readstring readalllines lines bufferedreader 파일읽기 utf-8
+```java
+Path path = Paths.get("/data/in.txt");          // Java 11+: Path.of(...)
+String all = Files.readString(path);             // Java 11+, UTF-8
+List<String> lines = Files.readAllLines(path, StandardCharsets.UTF_8);
+
+// 큰 파일은 스트림으로 한 줄씩
+try (Stream<String> s = Files.lines(path, StandardCharsets.UTF_8)) {
+    s.filter(l -> l.contains("ERROR")).forEach(System.out::println);
+}
+// 인코딩이 EUC-KR인 파일
+try (BufferedReader br = Files.newBufferedReader(path, Charset.forName("MS949"))) {
+    String line;
+    while ((line = br.readLine()) != null) { }
+}
+```
+
+@@ 파일 쓰기 :: files write writestring bufferedwriter append 파일쓰기 파일생성
+```java
+Files.writeString(path, "내용", StandardCharsets.UTF_8);                       // 덮어쓰기
+Files.write(path, lines, StandardCharsets.UTF_8, StandardOpenOption.CREATE,
+            StandardOpenOption.APPEND);                                          // 이어쓰기
+try (BufferedWriter w = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
+    w.write("line1"); w.newLine();
+}
+```
+
+@@ 파일·디렉토리 조작 :: files exists createdirectories copy move delete walk list 디렉토리 폴더
+```java
+Files.exists(p); Files.isDirectory(p); Files.size(p);
+Files.createDirectories(Paths.get("/data/out/2026"));   // 상위 폴더까지 생성
+Files.copy(src, dst, StandardCopyOption.REPLACE_EXISTING);
+Files.move(src, dst, StandardCopyOption.ATOMIC_MOVE);
+Files.deleteIfExists(p);
+try (Stream<Path> w = Files.walk(dir)) {               // 하위 전체 탐색
+    w.filter(f -> f.toString().endsWith(".log")).forEach(System.out::println);
+}
+```
+
+@@ Properties 파일 읽기 :: properties load getproperty 설정파일 config
+```java
+Properties props = new Properties();
+try (InputStream in = getClass().getClassLoader().getResourceAsStream("app.properties")) {
+    props.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+}
+String url = props.getProperty("db.url", "기본값");
+```
+
+@@ 클래스패스 리소스 읽기 :: getresourceasstream classpath resource 리소스 jar내부
+```java
+try (InputStream in = MyClass.class.getResourceAsStream("/templates/mail.html")) {
+    String html = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+}
+```
+
+# 클래스 / 문법
+@@ record (불변 데이터 클래스) :: record dto 불변 java16 데이터클래스
+Java 16+. 생성자, getter(`name()`), `equals/hashCode/toString`이 자동 생성됩니다.
+```java
+public record UserDto(Long id, String name, int age) {
+    public UserDto {                       // 검증용 compact 생성자
+        if (age < 0) throw new IllegalArgumentException("age");
+    }
+}
+UserDto u = new UserDto(1L, "kim", 30);
+u.name();
+```
+
+@@ enum 활용 :: enum 열거형 valueof values switch 코드값
+```java
+public enum Status {
+    READY("R", "대기"), DONE("D", "완료");
+    private final String code; private final String label;
+    Status(String code, String label) { this.code = code; this.label = label; }
+    public String getCode() { return code; }
+    public static Status ofCode(String code) {
+        return Arrays.stream(values()).filter(s -> s.code.equals(code))
+                     .findFirst().orElseThrow(() -> new IllegalArgumentException(code));
+    }
+}
+Status.valueOf("READY"); Status.READY.name(); Status.READY.ordinal();
+```
+
+@@ switch 식 (Java 14+) :: switch expression arrow yield 스위치
+```java
+String label = switch (status) {
+    case READY -> "대기";
+    case DONE, CLOSED -> "완료";
+    default -> {
+        log.warn("unknown {}", status);
+        yield "기타";
+    }
+};
+```
+
+@@ instanceof 패턴 매칭 :: instanceof pattern matching 형변환 java16
+```java
+if (obj instanceof String s && !s.isEmpty()) {
+    System.out.println(s.length());     // 별도 캐스팅 불필요
+}
+```
+
+@@ equals / hashCode 재정의 :: equals hashcode objects.hash 재정의 override 동등성
+HashMap 키나 HashSet에 넣을 객체는 둘 다 반드시 함께 재정의합니다.
+```java
+@Override
+public boolean equals(Object o) {
+    if (this == o) return true;
+    if (!(o instanceof User)) return false;
+    User u = (User) o;
+    return Objects.equals(id, u.id);
+}
+@Override
+public int hashCode() { return Objects.hash(id); }
+```
+
+@@ 제네릭 메서드 / 와일드카드 :: generic 제네릭 와일드카드 extends super pecs
+```java
+public static <T> T firstOrNull(List<T> list) {
+    return list.isEmpty() ? null : list.get(0);
+}
+double sum(List<? extends Number> nums) { ... }    // 읽기 전용 (Producer Extends)
+void addInts(List<? super Integer> out) { ... }    // 쓰기 (Consumer Super)
+```
+
+@@ 접근제어자 / static / final :: public private protected default static final 접근제어자
+- `public`: 어디서나 / `protected`: 같은 패키지 + 자식 / (없음): 같은 패키지 / `private`: 클래스 내부
+- `static`: 객체 없이 클래스 단위로 공유 / `final`: 변수=재할당 불가, 메서드=오버라이드 불가, 클래스=상속 불가
+```java
+public static final String DATE_FMT = "yyyyMMdd";   // 상수
+```
+
+# 동시성
+@@ ExecutorService (스레드 풀) :: executorservice threadpool 스레드풀 submit future 병렬
+```java
+ExecutorService pool = Executors.newFixedThreadPool(4);
+List<Future<Integer>> futures = new ArrayList<>();
+for (Task t : tasks) futures.add(pool.submit(() -> t.run()));
+for (Future<Integer> f : futures) total += f.get();   // 결과 대기
+pool.shutdown();
+pool.awaitTermination(1, TimeUnit.MINUTES);
+```
+
+@@ CompletableFuture (비동기 조합) :: completablefuture async 비동기 supplyasync thencombine allof
+```java
+CompletableFuture<User> uf = CompletableFuture.supplyAsync(() -> userApi.get(id), pool);
+CompletableFuture<List<Order>> of = CompletableFuture.supplyAsync(() -> orderApi.list(id), pool);
+UserView v = uf.thenCombine(of, UserView::new)
+               .orTimeout(3, TimeUnit.SECONDS)
+               .exceptionally(ex -> UserView.empty())
+               .join();
+CompletableFuture.allOf(f1, f2, f3).join();
+```
+
+@@ synchronized / Atomic / Lock :: synchronized atomicinteger reentrantlock 동기화 스레드안전 volatile
+```java
+private final AtomicInteger counter = new AtomicInteger();
+counter.incrementAndGet();
+
+private final Object lock = new Object();
+synchronized (lock) { shared++; }
+
+private final ReentrantLock rl = new ReentrantLock();
+rl.lock();
+try { /* 임계 구역 */ } finally { rl.unlock(); }
+```
+
+@@ 스레드 sleep / 실행 시간 측정 :: thread sleep 측정 nanotime 실행시간 stopwatch
+```java
+Thread.sleep(500);                                   // InterruptedException 처리 필요
+long start = System.nanoTime();
+doWork();
+long ms = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+log.info("elapsed {} ms", ms);
+```
+
+# JDBC / DB
+@@ JDBC 조회 (PreparedStatement) :: jdbc preparedstatement resultset executequery 조회 sql injection
+SQL을 문자열로 이어 붙이지 말고 `?` 바인딩을 사용합니다(SQL Injection 방지).
+```java
+String sql = "SELECT id, name FROM users WHERE dept = ? AND age >= ?";
+try (Connection con = dataSource.getConnection();
+     PreparedStatement ps = con.prepareStatement(sql)) {
+    ps.setString(1, dept);
+    ps.setInt(2, 20);
+    try (ResultSet rs = ps.executeQuery()) {
+        while (rs.next()) {
+            list.add(new User(rs.getLong("id"), rs.getString("name")));
+        }
+    }
+}
+```
+
+@@ JDBC 트랜잭션 / 배치 insert :: jdbc transaction commit rollback addbatch executebatch 배치 대량insert
+```java
+try (Connection con = dataSource.getConnection()) {
+    con.setAutoCommit(false);
+    try (PreparedStatement ps = con.prepareStatement("INSERT INTO t (a, b) VALUES (?, ?)")) {
+        int i = 0;
+        for (Row r : rows) {
+            ps.setString(1, r.a()); ps.setString(2, r.b());
+            ps.addBatch();
+            if (++i % 1000 == 0) ps.executeBatch();   // 1000건 단위
+        }
+        ps.executeBatch();
+        con.commit();
+    } catch (Exception e) {
+        con.rollback();
+        throw e;
+    }
+}
+```
+
+@@ Oracle 접속 URL 형식 :: jdbc url oracle thin sid service name 접속문자열 driver
+```text
+jdbc:oracle:thin:@호스트:1521:SID                  ← SID 방식
+jdbc:oracle:thin:@//호스트:1521/서비스명            ← Service Name 방식
+jdbc:oracle:thin:@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=호스트)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=서비스명)))
+드라이버 클래스: oracle.jdbc.OracleDriver (구버전: oracle.jdbc.driver.OracleDriver)
+```
+
+# 로깅 / 기타
+@@ SLF4J 로깅 :: slf4j logger log info debug error 로그 logback 플레이스홀더
+문자열 연결 대신 `{}` 자리표시자를 쓰면 로그 레벨이 꺼져 있을 때 비용이 들지 않습니다. 예외는 마지막 인자로 넘깁니다.
+```java
+private static final Logger log = LoggerFactory.getLogger(MyService.class);
+log.debug("user={}, count={}", userId, count);
+log.error("처리 실패 id={}", id, e);      // 마지막 e → 스택트레이스 출력
+if (log.isDebugEnabled()) log.debug("big {}", toJson(obj));
+```
+
+@@ JSON 변환 (Jackson) :: jackson objectmapper json 변환 writevalueasstring readvalue typereference
+```java
+ObjectMapper om = new ObjectMapper().registerModule(new JavaTimeModule());
+String json = om.writeValueAsString(user);
+User u = om.readValue(json, User.class);
+List<User> list = om.readValue(json, new TypeReference<List<User>>() {});
+Map<String, Object> map = om.readValue(json, new TypeReference<>() {});
+String pretty = om.writerWithDefaultPrettyPrinter().writeValueAsString(user);
+```
+
+@@ 시스템 속성 / 환경변수 :: system getproperty getenv 환경변수 user.dir os.name
+```java
+System.getenv("JAVA_HOME");
+System.getProperty("user.dir");     // 현재 작업 디렉토리
+System.getProperty("os.name");
+System.getProperty("file.encoding");
+System.getProperty("app.mode", "dev");   // 실행 시 -Dapp.mode=prod
+```
+
+@@ 외부 프로세스 실행 :: processbuilder runtime exec 쉘명령 외부명령 실행
+```java
+ProcessBuilder pb = new ProcessBuilder("sh", "-c", "ls -al /data");
+pb.redirectErrorStream(true);
+Process p = pb.start();
+try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+    r.lines().forEach(System.out::println);
+}
+int exit = p.waitFor();
+```
+
+@@ java / javac 실행 및 JVM 옵션 :: java -jar classpath xmx xms jvm 옵션 heap 힙 실행
+```bash
+javac -encoding UTF-8 -d out src/com/app/Main.java
+java -cp "out:lib/*" com.app.Main          # Windows는 ; 구분
+java -Xms512m -Xmx2g -Dfile.encoding=UTF-8 -jar app.jar
+java -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/logs/heap.hprof -jar app.jar
+java -version
+```
+
+@@ 스레드 덤프 / 힙 덤프 (jcmd, jstack, jmap) :: jstack jmap jcmd jps threaddump heapdump 행 걸림 분석
+WAS가 멈췄을 때(행) 스레드 덤프를 5초 간격으로 3번 정도 떠서 비교합니다.
+```bash
+jps -lv                                   # 자바 프로세스 PID 확인
+jcmd <PID> Thread.print > thread_$(date +%H%M%S).txt
+jstack -l <PID> > thread.txt
+jcmd <PID> GC.heap_dump /tmp/heap.hprof   # 힙 덤프 (운영 중 부하 주의)
+jmap -histo:live <PID> | head -30         # 객체별 메모리 상위
+jstat -gcutil <PID> 1000                  # 1초마다 GC 현황
+```
+</script>
+<script type="text/x-devdict" data-id="sql" data-name="Oracle SQL" data-lang="sql">
+# 조회 기본
+@@ SELECT 기본 / 별칭 / 정렬 :: select order by alias 별칭 정렬 nulls last 조회
+```sql
+SELECT e.emp_no      AS 사번,
+       e.emp_nm      "직원 이름",          -- 공백·한글 별칭은 큰따옴표
+       e.sal * 12    annual_sal
+  FROM emp e
+ WHERE e.dept_cd = '10'
+ ORDER BY e.sal DESC NULLS LAST, e.emp_nm;
+```
+
+@@ WHERE 조건 (IN / BETWEEN / LIKE / NULL) :: where in between like is null escape 조건 와일드카드
+```sql
+WHERE dept_cd IN ('10', '20')
+  AND hire_dt BETWEEN DATE '2026-01-01' AND DATE '2026-12-31'
+  AND emp_nm LIKE '김%'              -- % 0개 이상, _ 한 글자
+  AND email LIKE '%\_%' ESCAPE '\'   -- _ 자체를 찾을 때
+  AND mgr_no IS NULL                 -- = NULL 은 항상 거짓!
+  AND NVL(del_yn, 'N') = 'N'
+```
+
+@@ DISTINCT / 중복 행 찾기 :: distinct 중복 duplicate having count 중복찾기
+```sql
+SELECT DISTINCT dept_cd FROM emp;
+
+-- 중복된 값 찾기
+SELECT email, COUNT(*)
+  FROM member
+ GROUP BY email
+HAVING COUNT(*) > 1;
+```
+
+@@ 중복 행 삭제 (하나만 남기기) :: 중복삭제 rowid delete duplicate 중복제거
+```sql
+DELETE FROM member a
+ WHERE a.ROWID > (SELECT MIN(b.ROWID)
+                    FROM member b
+                   WHERE b.email = a.email);
+```
+
+@@ DUAL 테이블 / 간단 계산 :: dual sysdate 테스트 계산
+```sql
+SELECT SYSDATE, USER, 10 * 3 FROM DUAL;
+SELECT SYS_CONTEXT('USERENV', 'DB_NAME'), SYS_CONTEXT('USERENV', 'IP_ADDRESS') FROM DUAL;
+```
+
+# 조인 / 서브쿼리
+@@ INNER / OUTER JOIN (ANSI) :: join inner left outer right full 조인 ansi
+```sql
+SELECT e.emp_nm, d.dept_nm
+  FROM emp e
+  JOIN dept d ON d.dept_cd = e.dept_cd           -- INNER JOIN
+  LEFT JOIN emp m ON m.emp_no = e.mgr_no;        -- 매니저 없어도 직원은 나옴
+```
+
+@@ 오라클 (+) 아우터 조인 :: (+) outer join 오라클조인 레거시
+`(+)`는 **데이터가 없을 수도 있는 쪽**에 붙입니다. 아래는 `e LEFT JOIN d`와 같습니다.
+```sql
+SELECT e.emp_nm, d.dept_nm
+  FROM emp e, dept d
+ WHERE e.dept_cd = d.dept_cd(+)
+   AND d.use_yn(+) = 'Y';      -- 아우터 쪽 조건에도 (+) 를 붙여야 행이 유지됨
+```
+
+@@ EXISTS / NOT EXISTS :: exists not exists 존재여부 서브쿼리 반조인
+`NOT IN`은 서브쿼리에 NULL이 하나라도 있으면 결과가 0건이 됩니다. `NOT EXISTS`가 안전합니다.
+```sql
+SELECT d.*
+  FROM dept d
+ WHERE EXISTS (SELECT 1 FROM emp e WHERE e.dept_cd = d.dept_cd);
+
+SELECT c.*
+  FROM customer c
+ WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.cust_id = c.cust_id);
+```
+
+@@ 스칼라 서브쿼리 / 인라인 뷰 :: scalar subquery inline view 서브쿼리 인라인뷰
+```sql
+SELECT e.emp_nm,
+       (SELECT d.dept_nm FROM dept d WHERE d.dept_cd = e.dept_cd) AS dept_nm   -- 스칼라 (1행 1열)
+  FROM emp e;
+
+SELECT *
+  FROM (SELECT dept_cd, AVG(sal) avg_sal FROM emp GROUP BY dept_cd) v          -- 인라인 뷰
+ WHERE v.avg_sal > 3000;
+```
+
+@@ WITH 절 (CTE) :: with cte 공통테이블식 subquery factoring materialize
+```sql
+WITH dept_sum AS (
+    SELECT dept_cd, SUM(sal) tot FROM emp GROUP BY dept_cd
+), top_dept AS (
+    SELECT * FROM dept_sum WHERE tot > 10000
+)
+SELECT d.dept_nm, t.tot
+  FROM top_dept t JOIN dept d ON d.dept_cd = t.dept_cd;
+```
+
+@@ UNION / UNION ALL / MINUS / INTERSECT :: union union all minus intersect 집합 차집합 교집합
+- `UNION`: 중복 제거(정렬 비용) / `UNION ALL`: 그대로 합침(빠름) / `MINUS`: 차집합 / `INTERSECT`: 교집합
+```sql
+SELECT emp_no FROM emp_2025
+MINUS
+SELECT emp_no FROM emp_2026;    -- 2025엔 있고 2026엔 없는 사번
+```
+
+# 집계 / 분석함수
+@@ GROUP BY / HAVING / 집계함수 :: group by having count sum avg max min 집계 그룹
+```sql
+SELECT dept_cd,
+       COUNT(*)            cnt,
+       COUNT(DISTINCT job) job_cnt,
+       SUM(sal)            tot,
+       ROUND(AVG(sal), 1)  avg_sal,
+       MAX(hire_dt)        last_hire
+  FROM emp
+ GROUP BY dept_cd
+HAVING COUNT(*) >= 3
+ ORDER BY tot DESC;
+```
+
+@@ ROLLUP / CUBE / 소계·합계 :: rollup cube grouping sets 소계 총계 합계 grouping
+```sql
+SELECT DECODE(GROUPING(dept_cd), 1, '합계', dept_cd) dept,
+       DECODE(GROUPING(job), 1, '소계', job)         job,
+       SUM(sal)
+  FROM emp
+ GROUP BY ROLLUP(dept_cd, job);
+```
+
+@@ ROW_NUMBER / RANK / DENSE_RANK :: row_number rank dense_rank 순번 순위 over partition by 그룹별순번
+- `ROW_NUMBER`: 1,2,3,4 (동점도 다른 번호) / `RANK`: 1,2,2,4 / `DENSE_RANK`: 1,2,2,3
+```sql
+SELECT emp_nm, dept_cd, sal,
+       ROW_NUMBER() OVER (PARTITION BY dept_cd ORDER BY sal DESC) rn,
+       RANK()       OVER (ORDER BY sal DESC)                       rk
+  FROM emp;
+```
+
+@@ 그룹별 최신 1건 / TOP N :: 최신 1건 그룹별 top n row_number 최근 데이터 last
+```sql
+SELECT *
+  FROM (SELECT o.*,
+               ROW_NUMBER() OVER (PARTITION BY cust_id ORDER BY order_dt DESC) rn
+          FROM orders o)
+ WHERE rn = 1;          -- 고객별 가장 최근 주문
+```
+
+@@ LAG / LEAD (이전·다음 행) :: lag lead 이전행 다음행 전월대비 증감
+```sql
+SELECT ym, amt,
+       LAG(amt, 1, 0) OVER (ORDER BY ym)       prev_amt,
+       amt - LAG(amt) OVER (ORDER BY ym)       diff,
+       LEAD(ym)       OVER (ORDER BY ym)       next_ym
+  FROM monthly_sales;
+```
+
+@@ 누적합 / 이동평균 / 비율 :: 누적합 running total sum over rows between ratio_to_report 이동평균 비율
+```sql
+SELECT dt, amt,
+       SUM(amt) OVER (ORDER BY dt)                                     cum_amt,
+       AVG(amt) OVER (ORDER BY dt ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) ma7,
+       ROUND(RATIO_TO_REPORT(amt) OVER () * 100, 2)                    pct,
+       SUM(amt) OVER (PARTITION BY TO_CHAR(dt, 'YYYYMM'))              month_tot
+  FROM daily_sales;
+```
+
+@@ LISTAGG (여러 행을 한 줄 문자열로) :: listagg 문자열합치기 group_concat wm_concat 콤마 연결
+```sql
+SELECT dept_cd,
+       LISTAGG(emp_nm, ', ') WITHIN GROUP (ORDER BY emp_nm) names
+  FROM emp
+ GROUP BY dept_cd;
+-- 19c+: LISTAGG(DISTINCT emp_nm, ',') / 4000바이트 초과 시 ON OVERFLOW TRUNCATE
+```
+
+@@ PIVOT / UNPIVOT (행↔열) :: pivot unpivot 행열변환 가로 세로 크로스탭
+```sql
+SELECT *
+  FROM (SELECT dept_cd, TO_CHAR(hire_dt, 'YYYY') yy FROM emp)
+ PIVOT (COUNT(*) FOR yy IN ('2024' AS y2024, '2025' AS y2025, '2026' AS y2026));
+
+-- PIVOT 없이 (구버전 호환)
+SELECT dept_cd,
+       SUM(DECODE(TO_CHAR(hire_dt, 'YYYY'), '2025', 1, 0)) y2025,
+       SUM(CASE WHEN TO_CHAR(hire_dt, 'YYYY') = '2026' THEN 1 ELSE 0 END) y2026
+  FROM emp GROUP BY dept_cd;
+```
+
+# 페이징
+@@ 페이징 (ROWNUM 방식, 11g 이하) :: 페이징 paging rownum 게시판 페이지
+`ROWNUM`은 정렬 전에 매겨지므로 반드시 **정렬한 인라인 뷰 밖에서** 씁니다.
+```sql
+SELECT *
+  FROM (SELECT a.*, ROWNUM rnum
+          FROM (SELECT * FROM board ORDER BY reg_dt DESC) a
+         WHERE ROWNUM <= :endRow)          -- page * size
+ WHERE rnum > :startRow;                    -- (page-1) * size
+```
+
+@@ 페이징 (OFFSET FETCH, 12c+) :: offset fetch first rows only 12c 페이징 top n
+```sql
+SELECT *
+  FROM board
+ ORDER BY reg_dt DESC
+OFFSET 20 ROWS FETCH NEXT 10 ROWS ONLY;    -- 3페이지 (10개씩)
+
+SELECT * FROM emp ORDER BY sal DESC FETCH FIRST 5 ROWS ONLY;   -- TOP 5
+```
+
+@@ 전체 건수 + 페이징 한 번에 :: count over total count 전체건수 페이징
+```sql
+SELECT *
+  FROM (SELECT b.*, COUNT(*) OVER () total_cnt,
+               ROW_NUMBER() OVER (ORDER BY reg_dt DESC) rn
+          FROM board b
+         WHERE title LIKE '%' || :kw || '%')
+ WHERE rn BETWEEN 11 AND 20;
+```
+
+# 계층 쿼리
+@@ CONNECT BY 계층 조회 (트리 / 메뉴 / 조직도) :: connect by start with prior level 계층 트리 조직도 메뉴
+```sql
+SELECT LEVEL,
+       LPAD(' ', (LEVEL - 1) * 2) || menu_nm   AS menu_tree,
+       SYS_CONNECT_BY_PATH(menu_nm, ' > ')    AS path,
+       CONNECT_BY_ISLEAF                       AS is_leaf
+  FROM menu
+ START WITH parent_id IS NULL
+CONNECT BY PRIOR menu_id = parent_id          -- 부모 → 자식 방향
+ ORDER SIBLINGS BY sort_seq;
+```
+상위로 거슬러 올라가려면 `CONNECT BY PRIOR parent_id = menu_id`. 순환 데이터는 `CONNECT BY NOCYCLE`.
+
+@@ 연속 숫자 / 날짜 생성 (달력) :: connect by level 날짜생성 연속번호 달력 row generator
+```sql
+SELECT LEVEL AS n FROM DUAL CONNECT BY LEVEL <= 10;              -- 1~10
+
+SELECT TRUNC(SYSDATE, 'MM') + LEVEL - 1 AS dt                    -- 이번 달 모든 날짜
+  FROM DUAL
+CONNECT BY LEVEL <= TO_CHAR(LAST_DAY(SYSDATE), 'DD');
+```
+
+# 함수
+@@ NVL / NVL2 / COALESCE / NULLIF :: nvl nvl2 coalesce nullif null 처리 isnull ifnull
+```sql
+NVL(comm, 0)                 -- NULL이면 0
+NVL2(comm, '있음', '없음')    -- NULL 아니면 2번째, NULL이면 3번째
+COALESCE(mobile, tel, '-')   -- 처음으로 NULL 아닌 값
+NULLIF(a, b)                 -- a = b 이면 NULL (0 나누기 방지: x / NULLIF(y, 0))
+```
+오라클은 빈 문자열 `''`을 NULL로 취급합니다.
+
+@@ DECODE / CASE :: decode case when 조건분기 if else 코드변환
+```sql
+DECODE(gender, 'M', '남', 'F', '여', '기타')
+
+CASE WHEN sal >= 5000 THEN '상'
+     WHEN sal >= 3000 THEN '중'
+     ELSE '하'
+END AS grade
+
+CASE status WHEN 'R' THEN '대기' WHEN 'D' THEN '완료' END
+```
+
+@@ 문자 함수 :: substr instr length lengthb upper lower trim lpad rpad replace concat 문자열함수
+```sql
+SUBSTR('ABCDEF', 2, 3)        -- 'BCD' (1부터 시작)
+SUBSTR('ABCDEF', -2)          -- 'EF'
+INSTR('a,b,c', ',', 1, 2)     -- 4 (두 번째 콤마 위치)
+LENGTH('한글'), LENGTHB('한글')  -- 2, 6 (UTF-8 바이트)
+UPPER(s), LOWER(s), INITCAP(s)
+TRIM(s), LTRIM(s, '0'), RTRIM(s)
+LPAD(seq, 5, '0')             -- '00042'
+REPLACE(s, '-', '')
+'A' || 'B' || 'C'             -- 문자열 연결
+```
+
+@@ 정규식 함수 (REGEXP_) :: regexp_like regexp_substr regexp_replace regexp_count 정규식
+```sql
+WHERE REGEXP_LIKE(phone, '^01[0-9]-?[0-9]{3,4}-?[0-9]{4}$')
+REGEXP_REPLACE(phone, '[^0-9]', '')                -- 숫자만 남기기
+REGEXP_SUBSTR('a,b,c', '[^,]+', 1, 2)              -- 'b'
+REGEXP_COUNT('a,b,c', ',')                         -- 2
+
+-- 콤마 문자열을 행으로 분리
+SELECT REGEXP_SUBSTR(:str, '[^,]+', 1, LEVEL) v
+  FROM DUAL
+CONNECT BY REGEXP_SUBSTR(:str, '[^,]+', 1, LEVEL) IS NOT NULL;
+```
+
+@@ 숫자 함수 :: round trunc ceil floor mod abs 반올림 버림 올림 나머지
+```sql
+ROUND(123.456, 1)   -- 123.5      ROUND(123.456, -1) -- 120
+TRUNC(123.456, 1)   -- 123.4 (버림)
+CEIL(1.1)           -- 2          FLOOR(1.9)         -- 1
+MOD(10, 3)          -- 1
+```
+
+@@ TO_CHAR / TO_DATE / TO_NUMBER (형변환) :: to_char to_date to_number 날짜포맷 형변환 yyyymmdd 숫자포맷
+```sql
+TO_CHAR(SYSDATE, 'YYYY-MM-DD HH24:MI:SS')   -- '2026-12-15 14:30:00'
+TO_CHAR(SYSDATE, 'YYYYMMDD')
+TO_CHAR(SYSDATE, 'DY')                       -- 요일 (월, 화 …)
+TO_CHAR(1234567, 'FM999,999,999')            -- '1,234,567' (FM: 앞 공백 제거)
+TO_CHAR(5, 'FM00')                           -- '05'
+TO_DATE('20261215', 'YYYYMMDD')
+TO_DATE('2026-12-15 09:00', 'YYYY-MM-DD HH24:MI')
+TO_NUMBER('00123')                           -- 123
+```
+`MM`=월, `MI`=분 (자바와 다름 주의). `HH`는 12시간제 → 보통 `HH24`.
+
+@@ 날짜 계산 :: 날짜계산 add_months months_between last_day trunc 날짜차이 일수 시간차이
+```sql
+SYSDATE + 1                         -- 내일 (일 단위)
+SYSDATE + 1/24                      -- 1시간 후
+SYSDATE + INTERVAL '30' MINUTE
+ADD_MONTHS(SYSDATE, -1)             -- 한 달 전
+TRUNC(SYSDATE)                      -- 오늘 00:00:00
+TRUNC(SYSDATE, 'MM')                -- 이번 달 1일
+LAST_DAY(SYSDATE)                   -- 이번 달 말일
+TRUNC(SYSDATE, 'IW')                -- 이번 주 월요일
+MONTHS_BETWEEN(d2, d1)              -- 개월 수
+(d2 - d1)                           -- 일 수 (소수 포함)
+ROUND((d2 - d1) * 24 * 60)          -- 분 차이
+EXTRACT(YEAR FROM SYSDATE)
+```
+
+@@ 날짜 조건 인덱스 타게 쓰기 :: 날짜검색 인덱스 trunc 하루 조회 between 성능
+컬럼에 함수를 씌우면(`TRUNC(reg_dt) = ...`) 인덱스를 못 탑니다. 범위 조건으로 바꾸세요.
+```sql
+-- 나쁨
+WHERE TO_CHAR(reg_dt, 'YYYYMMDD') = '20261215'
+-- 좋음
+WHERE reg_dt >= TO_DATE('20261215', 'YYYYMMDD')
+  AND reg_dt <  TO_DATE('20261215', 'YYYYMMDD') + 1
+```
+
+# DML
+@@ INSERT (단건 / SELECT 결과 / 여러 건) :: insert into values insert select insert all 다중insert 복사
+```sql
+INSERT INTO emp (emp_no, emp_nm, dept_cd) VALUES (emp_seq.NEXTVAL, '홍길동', '10');
+
+INSERT INTO emp_bak SELECT * FROM emp WHERE dept_cd = '10';
+
+INSERT ALL
+  INTO t (a, b) VALUES (1, 'x')
+  INTO t (a, b) VALUES (2, 'y')
+SELECT * FROM DUAL;
+```
+
+@@ UPDATE (조인 업데이트 포함) :: update set 조인업데이트 서브쿼리 update 다른테이블
+```sql
+UPDATE emp SET sal = sal * 1.1, upd_dt = SYSDATE WHERE dept_cd = '10';
+
+-- 다른 테이블 값으로 갱신
+UPDATE emp e
+   SET e.dept_nm = (SELECT d.dept_nm FROM dept d WHERE d.dept_cd = e.dept_cd)
+ WHERE EXISTS (SELECT 1 FROM dept d WHERE d.dept_cd = e.dept_cd);  -- 없는 건 NULL 방지
+```
+
+@@ MERGE (있으면 UPDATE, 없으면 INSERT) :: merge upsert 있으면 update 없으면 insert
+```sql
+MERGE INTO emp t
+USING (SELECT :empNo emp_no, :empNm emp_nm FROM DUAL) s
+   ON (t.emp_no = s.emp_no)
+ WHEN MATCHED THEN
+      UPDATE SET t.emp_nm = s.emp_nm, t.upd_dt = SYSDATE
+ WHEN NOT MATCHED THEN
+      INSERT (emp_no, emp_nm, reg_dt) VALUES (s.emp_no, s.emp_nm, SYSDATE);
+```
+
+@@ DELETE / TRUNCATE 차이 :: delete truncate drop 삭제 차이 롤백
+- `DELETE`: 행 단위 삭제, ROLLBACK 가능, WHERE 사용 가능, 느림
+- `TRUNCATE`: 전체 삭제, ROLLBACK 불가(DDL), 매우 빠름, 공간 반환
+- `DROP`: 테이블 자체 삭제 (휴지통 `RECYCLEBIN`에서 복구 가능, `PURGE` 시 불가)
+```sql
+DELETE FROM log WHERE reg_dt < ADD_MONTHS(SYSDATE, -6);
+TRUNCATE TABLE tmp_work;
+```
+
+@@ COMMIT / ROLLBACK / SAVEPOINT :: commit rollback savepoint 트랜잭션
+DDL(CREATE/ALTER/DROP/TRUNCATE)은 실행 즉시 자동 COMMIT 됩니다.
+```sql
+SAVEPOINT before_upd;
+UPDATE ... ;
+ROLLBACK TO before_upd;
+COMMIT;
+```
+
+@@ 실수로 지운 데이터 복구 (Flashback) :: flashback as of timestamp 복구 실수 삭제 되돌리기 recyclebin
+UNDO 보관 시간 안이라면 과거 시점 데이터를 조회해서 되살릴 수 있습니다.
+```sql
+SELECT * FROM emp AS OF TIMESTAMP (SYSTIMESTAMP - INTERVAL '10' MINUTE)
+ WHERE emp_no = 1001;
+
+INSERT INTO emp
+SELECT * FROM emp AS OF TIMESTAMP (SYSTIMESTAMP - INTERVAL '10' MINUTE)
+ WHERE emp_no = 1001;
+
+FLASHBACK TABLE emp TO BEFORE DROP;     -- DROP한 테이블 복구 (휴지통)
+```
+
+# DDL / 객체
+@@ CREATE TABLE / 코멘트 :: create table comment 테이블생성 컬럼코멘트 primary key
+```sql
+CREATE TABLE tb_user (
+    user_id    VARCHAR2(20)   NOT NULL,
+    user_nm    VARCHAR2(100)  NOT NULL,
+    email      VARCHAR2(200),
+    use_yn     CHAR(1)        DEFAULT 'Y' NOT NULL,
+    reg_dt     DATE           DEFAULT SYSDATE,
+    CONSTRAINT pk_tb_user PRIMARY KEY (user_id)
+);
+COMMENT ON TABLE  tb_user IS '사용자';
+COMMENT ON COLUMN tb_user.user_nm IS '사용자명';
+```
+
+@@ 테이블 복사 (구조만 / 데이터 포함) :: ctas create table as select 테이블복사 백업 구조복사
+```sql
+CREATE TABLE emp_bak_20261215 AS SELECT * FROM emp;        -- 데이터 포함 백업
+CREATE TABLE emp_empty AS SELECT * FROM emp WHERE 1 = 0;  -- 구조만
+```
+CTAS는 PK·인덱스·DEFAULT 값은 복사하지 않습니다(NOT NULL만 복사).
+
+@@ ALTER TABLE (컬럼 추가 / 변경 / 삭제) :: alter table add modify drop column rename 컬럼추가 컬럼변경
+```sql
+ALTER TABLE tb_user ADD (phone VARCHAR2(20));
+ALTER TABLE tb_user MODIFY (user_nm VARCHAR2(200));
+ALTER TABLE tb_user MODIFY (email NOT NULL);
+ALTER TABLE tb_user RENAME COLUMN phone TO mobile;
+ALTER TABLE tb_user DROP COLUMN mobile;
+ALTER TABLE tb_user RENAME TO tb_member;
+```
+
+@@ 제약조건 (PK / FK / UNIQUE / CHECK) :: constraint primary key foreign key unique check 제약조건
+```sql
+ALTER TABLE orders ADD CONSTRAINT fk_orders_user
+      FOREIGN KEY (user_id) REFERENCES tb_user (user_id);
+ALTER TABLE tb_user ADD CONSTRAINT uk_user_email UNIQUE (email);
+ALTER TABLE tb_user ADD CONSTRAINT ck_user_use_yn CHECK (use_yn IN ('Y', 'N'));
+ALTER TABLE orders DISABLE CONSTRAINT fk_orders_user;   -- 대량 작업 전 일시 해제
+ALTER TABLE orders ENABLE  CONSTRAINT fk_orders_user;
+```
+
+@@ 인덱스 생성 / 확인 :: index create index unique index 인덱스 리빌드 rebuild
+```sql
+CREATE INDEX ix_orders_01 ON orders (user_id, order_dt);
+CREATE UNIQUE INDEX ux_user_email ON tb_user (email);
+CREATE INDEX ix_upper_nm ON tb_user (UPPER(user_nm));     -- 함수 기반 인덱스
+ALTER INDEX ix_orders_01 REBUILD ONLINE;
+DROP INDEX ix_orders_01;
+
+SELECT index_name, column_name, column_position
+  FROM user_ind_columns
+ WHERE table_name = 'ORDERS'
+ ORDER BY index_name, column_position;
+```
+
+@@ 시퀀스 :: sequence nextval currval 시퀀스 자동증가 identity
+```sql
+CREATE SEQUENCE seq_order START WITH 1 INCREMENT BY 1 CACHE 20 NOCYCLE;
+SELECT seq_order.NEXTVAL FROM DUAL;
+SELECT seq_order.CURRVAL FROM DUAL;      -- 같은 세션에서 NEXTVAL 이후만 가능
+ALTER SEQUENCE seq_order INCREMENT BY 100;
+
+-- 12c+ 자동 증가 컬럼
+CREATE TABLE t (id NUMBER GENERATED BY DEFAULT AS IDENTITY, nm VARCHAR2(50));
+```
+
+@@ 뷰 / 시노님 / 권한 :: view synonym grant revoke 권한 시노님 뷰
+```sql
+CREATE OR REPLACE VIEW v_active_user AS
+SELECT user_id, user_nm FROM tb_user WHERE use_yn = 'Y';
+
+CREATE OR REPLACE SYNONYM tb_user FOR app_owner.tb_user;     -- 스키마명 없이 접근
+GRANT SELECT, INSERT, UPDATE, DELETE ON tb_user TO app_user;
+REVOKE DELETE ON tb_user FROM app_user;
+```
+
+@@ 데이터 타입 정리 :: varchar2 number date timestamp clob blob char 타입 자료형
+- `VARCHAR2(n)`: 가변 문자열 (기본 BYTE 단위, 한글 UTF-8은 3바이트 → `VARCHAR2(100 CHAR)` 고려)
+- `CHAR(n)`: 고정 길이 (남는 자리 공백 채움, 비교 시 주의)
+- `NUMBER(p, s)`: 숫자 (p 전체 자리, s 소수 자리) / `NUMBER`: 제한 없음
+- `DATE`: 초 단위까지 날짜+시간 / `TIMESTAMP`: 소수 초까지
+- `CLOB`: 대용량 문자 (4000바이트 초과) / `BLOB`: 바이너리 (파일)
+
+# PL/SQL
+@@ 익명 블록 / 변수 / 출력 :: plsql declare begin dbms_output put_line 익명블록 변수
+```sql
+SET SERVEROUTPUT ON;
+DECLARE
+    v_cnt   NUMBER := 0;
+    v_nm    emp.emp_nm%TYPE;
+BEGIN
+    SELECT COUNT(*) INTO v_cnt FROM emp;
+    DBMS_OUTPUT.PUT_LINE('건수: ' || v_cnt);
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN DBMS_OUTPUT.PUT_LINE('없음');
+    WHEN OTHERS THEN DBMS_OUTPUT.PUT_LINE(SQLERRM);
+END;
+/
+```
+
+@@ 커서 FOR LOOP :: cursor for loop 반복 plsql 루프 커서
+```sql
+BEGIN
+    FOR r IN (SELECT emp_no, sal FROM emp WHERE dept_cd = '10') LOOP
+        UPDATE emp SET sal = r.sal * 1.05 WHERE emp_no = r.emp_no;
+    END LOOP;
+    COMMIT;
+END;
+/
+```
+
+@@ 프로시저 / 함수 생성 :: procedure function create or replace 프로시저 함수 in out
+```sql
+CREATE OR REPLACE PROCEDURE p_raise_sal (
+    p_dept   IN  VARCHAR2,
+    p_rate   IN  NUMBER,
+    p_cnt    OUT NUMBER
+) IS
+BEGIN
+    UPDATE emp SET sal = sal * (1 + p_rate) WHERE dept_cd = p_dept;
+    p_cnt := SQL%ROWCOUNT;
+    COMMIT;
+EXCEPTION
+    WHEN OTHERS THEN ROLLBACK; RAISE;
+END;
+/
+
+CREATE OR REPLACE FUNCTION f_dept_nm (p_cd VARCHAR2) RETURN VARCHAR2 IS
+    v_nm dept.dept_nm%TYPE;
+BEGIN
+    SELECT dept_nm INTO v_nm FROM dept WHERE dept_cd = p_cd;
+    RETURN v_nm;
+EXCEPTION WHEN NO_DATA_FOUND THEN RETURN NULL;
+END;
+/
+```
+
+@@ 프로시저 실행 / 컴파일 오류 확인 :: exec call show errors user_errors 컴파일오류 실행
+```sql
+EXEC p_raise_sal('10', 0.05, :cnt);
+
+SHOW ERRORS;    -- SQL*Plus / SQL Developer
+SELECT line, position, text FROM user_errors WHERE name = 'P_RAISE_SAL' ORDER BY sequence;
+```
+
+@@ 대량 처리 (BULK COLLECT / FORALL) :: bulk collect forall 대량처리 성능 limit
+```sql
+DECLARE
+    TYPE t_ids IS TABLE OF emp.emp_no%TYPE;
+    v_ids t_ids;
+    CURSOR c IS SELECT emp_no FROM emp WHERE retire_yn = 'Y';
+BEGIN
+    OPEN c;
+    LOOP
+        FETCH c BULK COLLECT INTO v_ids LIMIT 1000;
+        EXIT WHEN v_ids.COUNT = 0;
+        FORALL i IN 1 .. v_ids.COUNT
+            DELETE FROM emp_hist WHERE emp_no = v_ids(i);
+        COMMIT;
+    END LOOP;
+    CLOSE c;
+END;
+/
+```
+
+@@ 동적 SQL (EXECUTE IMMEDIATE) :: execute immediate 동적sql dynamic sql using
+```sql
+EXECUTE IMMEDIATE 'TRUNCATE TABLE tmp_work';
+EXECUTE IMMEDIATE 'SELECT COUNT(*) FROM ' || v_tab || ' WHERE dept_cd = :1'
+   INTO v_cnt USING v_dept;
+```
+
+# 튜닝 / 실행계획
+@@ 실행계획 보기 (EXPLAIN PLAN) :: explain plan dbms_xplan 실행계획 튜닝 plan
+```sql
+EXPLAIN PLAN FOR
+SELECT * FROM orders WHERE user_id = 'kim';
+
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);
+```
+
+@@ 실제 실행 통계 (gather_plan_statistics) :: display_cursor gather_plan_statistics allstats last 실측 실행계획
+```sql
+SELECT /*+ GATHER_PLAN_STATISTICS */ * FROM orders WHERE user_id = 'kim';
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_CURSOR(NULL, NULL, 'ALLSTATS LAST'));
+-- 다른 세션의 SQL: DISPLAY_CURSOR('sql_id', NULL, 'ALLSTATS LAST')
+```
+
+@@ 자주 쓰는 힌트 :: hint index full leading use_nl use_hash parallel 힌트
+```sql
+SELECT /*+ INDEX(o ix_orders_01) */ ...          -- 특정 인덱스 사용
+SELECT /*+ FULL(o) */ ...                         -- 풀스캔
+SELECT /*+ LEADING(a b) USE_NL(b) */ ...          -- 조인 순서 a→b, Nested Loop
+SELECT /*+ USE_HASH(b) */ ...                     -- 해시 조인 (대량)
+SELECT /*+ PARALLEL(o 4) */ ...                   -- 병렬 4
+INSERT /*+ APPEND */ INTO t SELECT ...            -- direct path insert
+```
+힌트의 테이블명은 **별칭**을 써야 합니다.
+
+@@ 인덱스를 못 타는 대표 패턴 :: 인덱스 안탐 성능 like 형변환 함수 not null 튜닝팁
+- 컬럼 가공: `WHERE SUBSTR(cd, 1, 2) = 'AB'` → `WHERE cd LIKE 'AB%'`
+- 앞 와일드카드: `LIKE '%kim'`
+- 암묵적 형변환: 문자 컬럼에 숫자 비교 `WHERE emp_no = 123` (emp_no가 VARCHAR2) → `'123'`
+- `IS NULL` 조건 (일반 B-tree 인덱스에 NULL 미저장)
+- 부정 조건 `<>`, `NOT IN`
+- 복합 인덱스의 선두 컬럼 조건 누락
+
+@@ 통계 정보 수집 :: dbms_stats gather_table_stats 통계 analyze
+```sql
+EXEC DBMS_STATS.GATHER_TABLE_STATS(ownname => 'APP', tabname => 'ORDERS', cascade => TRUE);
+SELECT table_name, num_rows, last_analyzed FROM user_tables WHERE table_name = 'ORDERS';
+```
+
+# 모니터링 / 운영
+@@ 테이블·컬럼 정보 조회 (딕셔너리) :: user_tables all_tab_columns user_tab_comments 딕셔너리 컬럼조회 테이블목록 desc
+```sql
+DESC tb_user;
+SELECT table_name, comments FROM user_tab_comments WHERE table_name LIKE 'TB_%';
+
+SELECT c.column_name, c.data_type, c.data_length, c.nullable, m.comments
+  FROM all_tab_columns c
+  LEFT JOIN all_col_comments m
+    ON m.owner = c.owner AND m.table_name = c.table_name AND m.column_name = c.column_name
+ WHERE c.owner = 'APP' AND c.table_name = 'TB_USER'
+ ORDER BY c.column_id;
+
+-- 컬럼명으로 어떤 테이블에 있는지 찾기
+SELECT owner, table_name FROM all_tab_columns WHERE column_name = 'USER_ID';
+```
+
+@@ 객체 소스 검색 (프로시저 안 문자열 찾기) :: user_source all_source 소스검색 프로시저 찾기 dependencies
+```sql
+SELECT name, type, line, text
+  FROM user_source
+ WHERE UPPER(text) LIKE '%TB_USER%'
+ ORDER BY name, line;
+
+SELECT name, type FROM user_dependencies WHERE referenced_name = 'TB_USER';  -- 참조 객체
+SELECT object_name, object_type, status FROM user_objects WHERE status = 'INVALID';
+```
+
+@@ 현재 세션 / 실행 중인 SQL :: v$session v$sql 세션 실행중 sql 조회 active
+```sql
+SELECT s.sid, s.serial#, s.username, s.status, s.machine, s.program,
+       s.sql_id, s.last_call_et AS elapsed_sec, q.sql_text
+  FROM v$session s
+  LEFT JOIN v$sql q ON q.sql_id = s.sql_id AND q.child_number = s.sql_child_number
+ WHERE s.type = 'USER' AND s.status = 'ACTIVE'
+ ORDER BY s.last_call_et DESC;
+```
+
+@@ 락(Lock) 확인 / 세션 강제 종료 :: lock 락 블로킹 blocking kill session 세션종료 v$locked_object
+```sql
+-- 누가 누구를 막고 있는지
+SELECT sid, serial#, username, blocking_session, event, seconds_in_wait
+  FROM v$session
+ WHERE blocking_session IS NOT NULL;
+
+-- 잠긴 테이블
+SELECT o.object_name, l.session_id, s.serial#, s.username, s.machine
+  FROM v$locked_object l
+  JOIN dba_objects o ON o.object_id = l.object_id
+  JOIN v$session s   ON s.sid = l.session_id;
+
+ALTER SYSTEM KILL SESSION 'sid,serial#' IMMEDIATE;   -- DBA 권한 필요
+```
+
+@@ 테이블스페이스 / 테이블 용량 :: tablespace 용량 segment dba_segments 사용량 디스크
+```sql
+SELECT segment_name, ROUND(SUM(bytes) / 1024 / 1024) AS mb
+  FROM user_segments
+ GROUP BY segment_name
+ ORDER BY mb DESC FETCH FIRST 20 ROWS ONLY;
+
+SELECT df.tablespace_name,
+       ROUND(df.tot / 1048576) total_mb,
+       ROUND((df.tot - NVL(fs.free, 0)) / 1048576) used_mb,
+       ROUND((1 - NVL(fs.free, 0) / df.tot) * 100, 1) used_pct
+  FROM (SELECT tablespace_name, SUM(bytes) tot FROM dba_data_files GROUP BY tablespace_name) df
+  LEFT JOIN (SELECT tablespace_name, SUM(bytes) free FROM dba_free_space GROUP BY tablespace_name) fs
+    ON fs.tablespace_name = df.tablespace_name;
+```
+
+@@ 자주 보는 ORA 에러 :: ora-00001 ora-00942 ora-01400 ora-01722 ora-12899 ora-01403 ora-00054 에러코드 오류
+- `ORA-00001`: 유니크 제약 위반 (중복 키)
+- `ORA-00904`: 잘못된 컬럼명 (invalid identifier)
+- `ORA-00942`: 테이블/뷰 없음 → 스키마명·시노님·권한 확인
+- `ORA-01400`: NOT NULL 컬럼에 NULL 입력
+- `ORA-01403`: no data found (PL/SQL SELECT INTO 결과 없음)
+- `ORA-01422`: SELECT INTO 결과가 여러 건
+- `ORA-01722`: 숫자 변환 실패 (invalid number)
+- `ORA-01830` / `ORA-01861`: 날짜 형식 불일치
+- `ORA-12899`: 컬럼 길이 초과 (한글 바이트 확인)
+- `ORA-00054`: 리소스 사용 중 (락 걸린 테이블에 DDL)
+- `ORA-01555`: snapshot too old (긴 쿼리 + UNDO 부족)
+- `ORA-12541` / `ORA-12514`: 리스너 없음 / 서비스명 불일치 (접속 정보 확인)
+- `ORA-28001`: 비밀번호 만료
+
+@@ 계정 잠금 해제 / 비밀번호 변경 :: account unlock password 비밀번호 계정 잠금 alter user
+```sql
+ALTER USER app_user ACCOUNT UNLOCK;
+ALTER USER app_user IDENTIFIED BY "NewPass#2026";
+SELECT username, account_status, expiry_date FROM dba_users WHERE username = 'APP_USER';
+```
+
+@@ SQL*Plus 자주 쓰는 설정 :: sqlplus set linesize pagesize spool 출력 sqlplus접속
+```sql
+-- 접속: sqlplus user/pass@//host:1521/service
+SET LINESIZE 200
+SET PAGESIZE 100
+SET TIMING ON
+SET FEEDBACK ON
+COL emp_nm FORMAT A20
+SPOOL /tmp/result.txt
+SELECT * FROM emp;
+SPOOL OFF
+@/path/script.sql
+```
+</script>
+<script type="text/x-devdict" data-id="js" data-name="JavaScript" data-lang="js">
+# 변수 / 문법
+@@ let / const / var 차이 :: let const var 변수선언 스코프 호이스팅
+- `const`: 재할당 불가 (객체 내부 값은 변경 가능) → 기본으로 사용
+- `let`: 재할당 가능, 블록 스코프
+- `var`: 함수 스코프, 호이스팅 → 새 코드에서는 쓰지 않음
+```js
+const user = { name: 'kim' };
+user.name = 'lee';   // OK (내용 변경)
+// user = {};        // TypeError (재할당)
+```
+
+@@ 템플릿 리터럴 :: template literal 백틱 문자열보간 여러줄 ${}
+```js
+const msg = `${name}님, 주문 ${count}건이 완료되었습니다.`;
+const html = `
+  <li class="item">${item.title}</li>
+`;
+```
+
+@@ 구조 분해 할당 :: destructuring 구조분해 객체 배열 기본값 rename
+```js
+const { id, name: userName, age = 0 } = user;         // 이름 변경, 기본값
+const { address: { city } = {} } = user;              // 중첩
+const [first, second, ...rest] = [1, 2, 3, 4];
+[a, b] = [b, a];                                      // swap
+function f({ page = 1, size = 10 } = {}) { }          // 파라미터 구조분해
+```
+
+@@ 스프레드 / 나머지 연산자 :: spread rest ... 복사 병합 객체합치기
+```js
+const merged = { ...defaults, ...options };           // 뒤가 우선
+const copy = [...arr];
+const all = [...arr1, ...arr2];
+const updated = { ...user, name: 'lee' };             // 불변 업데이트
+function sum(...nums) { return nums.reduce((a, b) => a + b, 0); }
+Math.max(...nums);
+```
+
+@@ 옵셔널 체이닝 / null 병합 :: optional chaining ?. ?? nullish null체크 undefined
+```js
+const city = user?.address?.city;         // 중간이 null/undefined면 undefined
+const first = list?.[0];
+obj.callback?.();
+const size = input.size ?? 10;            // null/undefined일 때만 기본값 (0, '' 유지)
+const name = input.name || '익명';        // falsy(0, '', false) 전부 기본값
+opts.retry ??= 3;                          // 없을 때만 할당
+```
+
+@@ 동등 비교 (== vs ===) / falsy 값 :: === == 비교 falsy truthy 형변환
+항상 `===` / `!==`를 씁니다. falsy 값: `false 0 -0 '' null undefined NaN`
+```js
+0 == '';         // true  (형변환 비교 → 위험)
+0 === '';        // false
+null == undefined;   // true  ← 둘 다 체크할 때만 예외적으로 사용
+Number.isNaN(x);     // NaN 체크 (x === NaN 은 항상 false)
+```
+
+@@ 화살표 함수와 this :: arrow function 화살표함수 this bind 콜백
+화살표 함수는 자신의 `this`가 없고 바깥 `this`를 그대로 씁니다.
+```js
+const add = (a, b) => a + b;
+const toObj = (id) => ({ id });          // 객체 반환은 괄호로 감싸기
+class Timer {
+  start() { setInterval(() => this.tick(), 1000); }   // this 유지
+}
+```
+
+# 배열
+@@ map / filter / reduce :: map filter reduce 배열 변환 합계 함수형
+```js
+const names = users.map(u => u.name);
+const adults = users.filter(u => u.age >= 20);
+const total = items.reduce((sum, it) => sum + it.price * it.qty, 0);
+const byId = users.reduce((acc, u) => { acc[u.id] = u; return acc; }, {});
+```
+
+@@ find / some / every / includes :: find findindex some every includes 찾기 존재여부 indexof
+```js
+const u = users.find(u => u.id === 3);          // 없으면 undefined
+const idx = users.findIndex(u => u.id === 3);   // 없으면 -1
+users.some(u => u.admin);                        // 하나라도
+users.every(u => u.active);                      // 전부
+[1, 2, 3].includes(2);                           // true
+arr.at(-1);                                      // 마지막 요소
+```
+
+@@ 배열 정렬 (숫자 / 문자 / 다중) :: sort 정렬 localecompare 내림차순 숫자정렬 tosorted
+기본 `sort()`는 **문자열 기준**이라 `[10, 9, 1].sort()` → `[1, 10, 9]`. 비교 함수를 꼭 넣으세요. `sort`는 원본을 바꿉니다.
+```js
+nums.sort((a, b) => a - b);                              // 숫자 오름차순
+users.sort((a, b) => b.age - a.age);                     // 내림차순
+users.sort((a, b) => a.name.localeCompare(b.name, 'ko')); // 한글 이름순
+users.sort((a, b) => a.dept.localeCompare(b.dept) || a.age - b.age);  // 다중
+const sorted = users.toSorted((a, b) => a.age - b.age);  // 원본 유지 (ES2023)
+```
+
+@@ 배열 중복 제거 / 그룹핑 :: 중복제거 set unique groupby 그룹 object.groupby
+```js
+const uniq = [...new Set(arr)];
+const uniqById = [...new Map(users.map(u => [u.id, u])).values()];
+
+const byDept = Object.groupBy(users, u => u.dept);           // ES2024
+// 구버전 호환
+const g = users.reduce((acc, u) => ((acc[u.dept] ??= []).push(u), acc), {});
+```
+
+@@ 배열 추가 / 삭제 / 자르기 :: push pop shift unshift splice slice concat 배열조작
+```js
+arr.push(x); arr.pop();            // 뒤에 추가 / 제거
+arr.unshift(x); arr.shift();       // 앞에 추가 / 제거
+arr.slice(1, 3);                   // 복사본 [1, 3) — 원본 유지
+arr.splice(2, 1);                  // index 2에서 1개 삭제 — 원본 변경
+arr.splice(2, 0, 'a', 'b');        // index 2에 삽입
+const without = arr.filter(x => x.id !== id);   // 불변 삭제
+arr.flat(); arr.flatMap(x => x.tags);
+Array.from({ length: 5 }, (_, i) => i + 1);     // [1,2,3,4,5]
+```
+
+@@ 반복문 종류 :: for of for in foreach entries 반복 루프 break
+```js
+for (const item of arr) { if (done) break; }        // 값 순회 (break 가능)
+for (const [i, item] of arr.entries()) { }          // 인덱스 + 값
+arr.forEach((item, i) => { });                      // break 불가
+for (const key in obj) { }                          // 객체 키 (배열엔 쓰지 말 것)
+for (const [k, v] of Object.entries(obj)) { }
+```
+
+# 객체 / 문자열 / 숫자
+@@ 객체 키·값 다루기 :: object keys values entries fromentries assign hasown 객체순회
+```js
+Object.keys(obj); Object.values(obj); Object.entries(obj);
+const filtered = Object.fromEntries(
+  Object.entries(obj).filter(([k, v]) => v != null)
+);                                          // null 값 제거
+Object.hasOwn(obj, 'id');                  // 'id' in obj 보다 안전
+delete obj.temp;
+const { password, ...safe } = user;        // 특정 키 제외
+```
+
+@@ 깊은 복사 :: deep copy 깊은복사 structuredclone json clone 얕은복사
+```js
+const shallow = { ...obj };                         // 1단계만 복사
+const deep = structuredClone(obj);                  // 깊은 복사 (Date, Map 지원)
+const deep2 = JSON.parse(JSON.stringify(obj));      // 구버전 (Date→문자열, 함수 소실)
+```
+
+@@ JSON 변환 :: json stringify parse 직렬화 pretty print
+```js
+const s = JSON.stringify(obj);
+const pretty = JSON.stringify(obj, null, 2);           // 들여쓰기 2칸
+const o = JSON.parse(s);
+try { JSON.parse(text); } catch (e) { console.error('잘못된 JSON', e); }
+```
+
+@@ 문자열 메서드 :: string split join trim padstart includes replaceall slice substring 문자열
+```js
+s.trim(); s.toUpperCase(); s.toLowerCase();
+s.includes('ab'); s.startsWith('ab'); s.endsWith('.js');
+s.split(',').map(x => x.trim());
+s.replaceAll('-', '');                 // 전부 치환
+s.replace(/\s+/g, ' ');                // 정규식 치환
+s.slice(0, 10); s.slice(-3);           // 뒤에서 3글자
+String(n).padStart(5, '0');            // '00042'
+'abc'.repeat(3);
+```
+
+@@ 숫자 변환 / 포맷 :: number parseint parsefloat tofixed tolocalestring 콤마 천단위 숫자포맷
+```js
+Number('12.5');           // 12.5  ('12a' → NaN)
+parseInt('12px', 10);     // 12
+(3.14159).toFixed(2);     // '3.14' (문자열)
+(1234567).toLocaleString('ko-KR');            // '1,234,567'
+new Intl.NumberFormat('ko-KR', { style: 'currency', currency: 'KRW' }).format(5000); // '₩5,000'
+Math.round(x * 100) / 100;                    // 소수 2자리 반올림 (숫자)
+Number.isInteger(x);
+```
+
+@@ 정규식 :: regex regexp 정규식 test match matchall replace 이메일 전화번호
+```js
+/^\d{3}-\d{3,4}-\d{4}$/.test('010-1234-5678');      // true
+const m = '2026-12-15'.match(/(\d{4})-(\d{2})-(\d{2})/);   // m[1] = '2026'
+const { groups } = 'kim@a.com'.match(/(?<id>[^@]+)@(?<host>.+)/);
+for (const x of text.matchAll(/#(\w+)/g)) console.log(x[1]);  // 해시태그 전부
+'010-1234-5678'.replace(/\D/g, '');                 // 숫자만
+```
+
+# 날짜
+@@ 현재 날짜 / 포맷 (yyyy-MM-dd) :: date 날짜 포맷 yyyy-mm-dd 현재시간 tolocaledatestring
+```js
+const d = new Date();
+const pad = n => String(n).padStart(2, '0');
+const ymd = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;   // 월은 0부터!
+const hms = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+d.toLocaleDateString('ko-KR');           // '2026. 12. 15.'
+d.toISOString();                         // UTC 기준 '2026-12-15T05:30:00.000Z'
+Date.now();                              // epoch ms
+```
+
+@@ 날짜 계산 / 파싱 :: 날짜계산 날짜차이 setdate 며칠후 parse 일수
+```js
+const d = new Date('2026-12-15T09:00:00');   // 'YYYY-MM-DD'만 주면 UTC로 해석되니 시간까지 쓰기
+const next = new Date(d); next.setDate(d.getDate() + 7);      // 7일 후 (월 넘어가도 자동)
+const lastDay = new Date(2026, 12, 0).getDate();               // 2026년 12월 말일 → 31
+const diffDays = Math.floor((d2 - d1) / 86400000);              // 일 수 차이
+```
+
+# 비동기
+@@ Promise / async-await :: promise async await then catch 비동기 에러처리
+```js
+async function load() {
+  try {
+    const user = await getUser(id);
+    const orders = await getOrders(user.id);
+    return { user, orders };
+  } catch (e) {
+    console.error('조회 실패', e);
+    throw e;
+  } finally {
+    hideSpinner();
+  }
+}
+load().then(r => render(r)).catch(showError);
+```
+
+@@ 병렬 실행 (Promise.all / allSettled) :: promise.all allsettled race any 병렬 동시
+```js
+const [user, orders] = await Promise.all([getUser(id), getOrders(id)]);   // 하나라도 실패하면 reject
+const results = await Promise.allSettled(urls.map(u => fetch(u)));
+results.filter(r => r.status === 'fulfilled').map(r => r.value);
+```
+
+@@ fetch (HTTP 요청) :: fetch ajax http get post json api 호출 headers
+`fetch`는 404·500에서도 reject 되지 않으므로 `res.ok`를 확인해야 합니다.
+```js
+const res = await fetch('/api/users?page=1');
+if (!res.ok) throw new Error(`HTTP ${res.status}`);
+const data = await res.json();
+
+await fetch('/api/users', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ name: 'kim' }),
+});
+
+const q = new URLSearchParams({ page: 1, kw: '검색어' }).toString();   // 쿼리스트링 생성
+```
+
+@@ 요청 타임아웃 / 취소 (AbortController) :: abortcontroller timeout 취소 abort signal
+```js
+const ctrl = new AbortController();
+const timer = setTimeout(() => ctrl.abort(), 5000);
+try {
+  const res = await fetch(url, { signal: ctrl.signal });
+} catch (e) {
+  if (e.name === 'AbortError') console.warn('타임아웃');
+} finally { clearTimeout(timer); }
+// 최신 브라우저: fetch(url, { signal: AbortSignal.timeout(5000) })
+```
+
+@@ setTimeout / setInterval / sleep :: settimeout setinterval sleep delay 지연 타이머
+```js
+const t = setTimeout(() => save(), 1000);  clearTimeout(t);
+const iv = setInterval(poll, 5000);         clearInterval(iv);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+await sleep(500);
+```
+
+@@ debounce / throttle :: debounce throttle 디바운스 쓰로틀 검색 입력 스크롤
+- debounce: 입력이 멈춘 뒤 한 번 실행 (검색창 자동완성)
+- throttle: 일정 간격마다 최대 한 번 실행 (스크롤, 리사이즈)
+```js
+function debounce(fn, ms = 300) {
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
+function throttle(fn, ms = 200) {
+  let last = 0;
+  return (...args) => { const now = Date.now(); if (now - last >= ms) { last = now; fn(...args); } };
+}
+input.addEventListener('input', debounce(e => search(e.target.value), 300));
+```
+
+# DOM / 브라우저
+@@ 요소 선택 / 생성 / 삭제 :: queryselector queryselectorall createelement append remove dom 요소
+```js
+const el = document.querySelector('#list .item');
+const all = document.querySelectorAll('.item');            // NodeList → forEach 가능
+const li = document.createElement('li');
+li.textContent = '항목';                                    // XSS 안전 (innerHTML 대신)
+li.dataset.id = 3;                                           // data-id="3"
+list.append(li);  li.remove();
+el.closest('.card');                                         // 가장 가까운 조상
+```
+
+@@ 클래스 / 스타일 / 속성 :: classlist add remove toggle style setattribute dataset 속성
+```js
+el.classList.add('on'); el.classList.remove('on'); el.classList.toggle('on', isOn);
+el.classList.contains('on');
+el.style.display = 'none';
+el.setAttribute('aria-expanded', 'true'); el.getAttribute('href');
+el.hidden = true;
+el.dataset.userId;           // data-user-id
+```
+
+@@ 이벤트 / 이벤트 위임 :: addeventlistener event delegation 이벤트위임 click preventdefault 동적요소
+동적으로 추가되는 요소는 부모에 한 번만 리스너를 걸고 `closest`로 대상을 찾습니다.
+```js
+list.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-id]');
+  if (!btn) return;
+  remove(btn.dataset.id);
+});
+form.addEventListener('submit', (e) => { e.preventDefault(); save(new FormData(form)); });
+document.addEventListener('DOMContentLoaded', init);
+```
+
+@@ 폼 값 읽기 (FormData) :: formdata form input value 폼 체크박스 select
+```js
+const data = Object.fromEntries(new FormData(form));     // { name: '...', email: '...' }
+const checked = [...form.querySelectorAll('input[name=tag]:checked')].map(c => c.value);
+document.querySelector('#age').valueAsNumber;
+select.value; select.selectedOptions[0].text;
+```
+
+@@ localStorage / sessionStorage :: localstorage sessionstorage 저장 브라우저저장소 getitem setitem
+문자열만 저장되므로 객체는 JSON으로 변환합니다. `sessionStorage`는 탭을 닫으면 사라집니다.
+```js
+localStorage.setItem('settings', JSON.stringify(settings));
+const s = JSON.parse(localStorage.getItem('settings') ?? '{}');
+localStorage.removeItem('settings');
+```
+
+@@ URL / 쿼리스트링 파싱 :: url urlsearchparams 쿼리스트링 query string location 파라미터
+```js
+const params = new URLSearchParams(location.search);
+params.get('page');                    // ?page=2 → '2'
+params.set('page', 3);
+history.replaceState(null, '', `?${params}`);   // 새로고침 없이 주소 변경
+const u = new URL('https://a.com/p?x=1');  u.hostname; u.pathname; u.searchParams.get('x');
+```
+
+@@ 클립보드 복사 :: clipboard 복사 copy writetext navigator
+```js
+await navigator.clipboard.writeText(text);     // https 또는 localhost에서 동작
+// 구형 브라우저 대체
+const ta = document.createElement('textarea');
+ta.value = text; document.body.append(ta); ta.select();
+document.execCommand('copy'); ta.remove();
+```
+
+@@ 파일 다운로드 (Blob) :: blob download 다운로드 csv 파일저장 createobjecturl
+```js
+function download(text, filename, type = 'text/plain;charset=utf-8') {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+  a.click();
+  URL.revokeObjectURL(url);
+}
+download('﻿' + csv, 'list.csv', 'text/csv;charset=utf-8');   // BOM: 엑셀 한글 깨짐 방지
+```
+
+# 클래스 / 모듈
+@@ class 문법 :: class constructor extends static private getter 클래스 상속
+```js
+class Animal {
+  #secret = 1;                       // private 필드
+  static count = 0;
+  constructor(name) { this.name = name; Animal.count++; }
+  get label() { return `[${this.name}]`; }
+  speak() { return `${this.name} 소리`; }
+}
+class Dog extends Animal {
+  speak() { return `${super.speak()} 멍멍`; }
+}
+```
+
+@@ ES 모듈 import / export :: import export module default named 모듈
+```js
+// util.js
+export const sum = (a, b) => a + b;
+export default function format(v) { }
+// main.js
+import format, { sum } from './util.js';
+import * as util from './util.js';
+const mod = await import('./heavy.js');       // 동적 import
+```
+HTML에서는 `<script type="module" src="main.js">`로 불러옵니다. (file:// 에서는 모듈 로딩이 막힐 수 있음)
+
+@@ 콘솔 디버깅 팁 :: console log table time debug 디버깅 group
+```js
+console.table(users);                 // 표로 출력
+console.time('load'); /* ... */ console.timeEnd('load');
+console.group('주문'); console.log(o); console.groupEnd();
+console.log({ user, orders });        // 변수명과 함께 출력
+debugger;                             // 개발자도구 열려 있으면 여기서 멈춤
+```
+
+@@ npm / node 기본 명령 :: npm node npx install run package.json 노드
+```bash
+node -v && npm -v
+npm init -y
+npm install express          # dependencies 추가
+npm install -D eslint        # devDependencies
+npm ci                       # lock 파일 기준 정확히 설치 (CI용)
+npm run build                # package.json scripts 실행
+npx 패키지명                  # 설치 없이 실행
+npm config set registry http://내부넥서스/repository/npm/   # 폐쇄망 사설 저장소
+```
+</script>
+<script type="text/x-devdict" data-id="py" data-name="Python" data-lang="py">
+# 문자열
+@@ f-string 포맷 :: fstring format 문자열포맷 자리수 콤마 소수점 정렬
+```py
+name, n, pi = "kim", 1234567, 3.14159
+f"{name}님 {n:,}원"          # 'kim님 1,234,567원'
+f"{pi:.2f}"                  # '3.14'
+f"{42:05d}"                  # '00042'
+f"{'left':<10}|{'right':>10}"  # 정렬
+f"{n=}"                      # 'n=1234567' (디버깅용, 3.8+)
+f"{today:%Y-%m-%d}"          # 날짜 포맷
+```
+
+@@ 문자열 메서드 :: split join strip replace startswith find upper lower 문자열 zfill
+```py
+s.strip(); s.lstrip("0"); s.rstrip("\n")
+s.split(",")                 # 구분자 분리
+s.split()                    # 공백 여러 개를 한 번에
+",".join(items)              # 리스트 → 문자열 (요소가 str이어야 함)
+s.replace("-", "")
+s.startswith(("http", "ftp"))   # 튜플로 여러 개
+s.find("x")                  # 없으면 -1 (index는 예외)
+s.upper(); s.lower(); s.title()
+"42".zfill(5)                # '00042'
+"abc"[::-1]                  # 뒤집기
+s[:10]; s[-3:]               # 슬라이싱
+```
+
+@@ 정규식 (re) :: re regex 정규식 search findall sub match compile group
+```py
+import re
+m = re.search(r"(\d{4})-(\d{2})-(\d{2})", text)
+if m:
+    year = m.group(1)
+re.findall(r"#(\w+)", text)                 # 모든 매치 리스트
+re.sub(r"\D", "", "010-1234-5678")          # '01012345678'
+re.split(r"[,;\s]+", "a, b;c  d")           # ['a', 'b', 'c', 'd']
+pat = re.compile(r"^[\w.-]+@[\w.-]+\.\w+$")
+pat.fullmatch(email)
+```
+
+# 리스트 / 딕셔너리 / 집합
+@@ 리스트 기본 조작 :: list append extend insert pop remove slice 리스트
+```py
+a = [3, 1, 2]
+a.append(4); a.extend([5, 6]); a.insert(0, 0)
+a.pop()        # 마지막 꺼내기
+a.pop(0)       # 첫 번째 꺼내기
+a.remove(3)    # 값으로 삭제 (첫 번째 하나)
+a.index(2); a.count(2); len(a)
+a[1:3]; a[-1]; a[::2]
+b = a.copy()   # 또는 a[:] / list(a)
+```
+
+@@ 컴프리헨션 (리스트 / 딕셔너리 / 집합) :: comprehension 컴프리헨션 list comprehension 한줄 반복
+```py
+squares = [x * x for x in range(10)]
+evens = [x for x in nums if x % 2 == 0]
+labels = ["짝" if x % 2 == 0 else "홀" for x in nums]
+by_id = {u["id"]: u for u in users}
+uniq_depts = {u["dept"] for u in users}
+flat = [x for row in matrix for x in row]       # 2차원 → 1차원
+```
+
+@@ 정렬 (sorted / key / 다중) :: sorted sort key lambda reverse 정렬 itemgetter 다중정렬
+```py
+sorted(nums)                                    # 새 리스트
+nums.sort(reverse=True)                         # 원본 정렬
+sorted(users, key=lambda u: u["age"])
+sorted(users, key=lambda u: (u["dept"], -u["age"]))   # 부서 오름, 나이 내림
+from operator import itemgetter, attrgetter
+sorted(rows, key=itemgetter("dept", "name"))
+```
+
+@@ 딕셔너리 기본 :: dict get setdefault items keys values update pop 딕셔너리 순회
+```py
+d = {"a": 1}
+d.get("b", 0)                 # 없으면 기본값 (KeyError 방지)
+d.setdefault("list", []).append(1)
+for k, v in d.items(): ...
+d.update({"c": 3})
+merged = d1 | d2              # 3.9+ 병합 (뒤가 우선)
+d.pop("a", None)              # 없어도 에러 X
+"a" in d
+```
+
+@@ defaultdict / Counter :: defaultdict counter 카운트 그룹 most_common collections 빈도
+```py
+from collections import defaultdict, Counter
+groups = defaultdict(list)
+for u in users:
+    groups[u["dept"]].append(u)
+
+cnt = Counter(words)
+cnt.most_common(3)            # [('a', 10), ('b', 7), ('c', 3)]
+cnt["a"] += 1
+```
+
+@@ 집합 연산 :: set 집합 교집합 합집합 차집합 중복제거
+```py
+s = set(items)                # 중복 제거
+a & b; a | b; a - b; a ^ b    # 교/합/차/대칭차
+list(dict.fromkeys(items))    # 순서 유지 중복 제거
+```
+
+@@ enumerate / zip / any / all :: enumerate zip any all 인덱스 병렬순회
+```py
+for i, v in enumerate(items, start=1): print(i, v)
+for name, score in zip(names, scores): ...
+dict(zip(keys, values))
+any(x < 0 for x in nums); all(x > 0 for x in nums)
+sum(x.price for x in items); max(users, key=lambda u: u["age"])
+```
+
+@@ 언패킹 / 스왑 / 별표 :: unpacking 언패킹 swap star args kwargs
+```py
+a, b = b, a
+first, *rest = [1, 2, 3, 4]
+def f(*args, **kwargs): print(args, kwargs)
+f(*[1, 2], **{"x": 1})
+```
+
+# 함수 / 클래스
+@@ 함수 정의 / 기본값 / 타입 힌트 :: def function 함수 기본값 타입힌트 typing optional
+가변 객체(`[]`, `{}`)를 기본값으로 쓰면 호출 간에 공유되니 `None`을 쓰세요.
+```py
+def fetch(user_id: int, *, limit: int = 10, tags: list[str] | None = None) -> dict:
+    tags = tags or []
+    return {"id": user_id, "limit": limit}
+
+fetch(1, limit=5)            # * 뒤는 키워드로만 전달
+```
+
+@@ lambda / map / filter :: lambda map filter 익명함수
+```py
+nums2 = list(map(int, "1 2 3".split()))
+pos = list(filter(lambda x: x > 0, nums))
+key_fn = lambda u: u["age"]
+```
+
+@@ 클래스 / dataclass :: class dataclass 클래스 __init__ __repr__ 데이터클래스
+```py
+from dataclasses import dataclass, field
+
+@dataclass
+class User:
+    id: int
+    name: str
+    tags: list[str] = field(default_factory=list)
+
+    @property
+    def label(self) -> str:
+        return f"[{self.id}] {self.name}"
+
+u = User(1, "kim")
+print(u)              # User(id=1, name='kim', tags=[])
+```
+
+@@ 데코레이터 :: decorator 데코레이터 wraps 실행시간 측정 래퍼
+```py
+import functools, time
+
+def timed(fn):
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        t = time.perf_counter()
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            print(f"{fn.__name__}: {time.perf_counter() - t:.3f}s")
+    return wrapper
+
+@timed
+def work(): ...
+```
+
+@@ 제너레이터 (yield) :: generator yield 제너레이터 메모리 대용량 이터레이터
+리스트를 한 번에 만들지 않고 하나씩 생성해 메모리를 아낍니다.
+```py
+def read_chunks(path, size=1000):
+    chunk = []
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            chunk.append(line.rstrip("\n"))
+            if len(chunk) == size:
+                yield chunk
+                chunk = []
+    if chunk:
+        yield chunk
+
+total = sum(x * x for x in range(10**6))   # 제너레이터 식
+```
+
+@@ 캐시 (lru_cache) :: lru_cache cache 메모이제이션 functools
+```py
+from functools import lru_cache
+@lru_cache(maxsize=1024)
+def get_code_name(code: str) -> str:
+    return db_lookup(code)
+```
+
+# 예외 / 로깅
+@@ try / except / finally :: try except finally raise 예외처리 exception traceback
+```py
+try:
+    value = int(text)
+except ValueError as e:
+    print("숫자 아님:", e)
+    value = 0
+except (KeyError, IndexError):
+    pass
+else:
+    print("성공 시에만 실행")
+finally:
+    cleanup()
+
+raise RuntimeError("처리 실패") from e    # 원인 예외 연결
+```
+
+@@ 예외 스택트레이스 출력 :: traceback format_exc 스택트레이스 에러출력
+```py
+import traceback
+try:
+    run()
+except Exception:
+    traceback.print_exc()               # 표준에러로 출력
+    msg = traceback.format_exc()        # 문자열로
+```
+
+@@ logging 설정 :: logging logger 로그 basicconfig 파일로그 rotating
+```py
+import logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
+    handlers=[logging.FileHandler("app.log", encoding="utf-8"), logging.StreamHandler()],
+)
+log = logging.getLogger(__name__)
+log.info("시작 user=%s", user_id)       # % 포맷은 지연 평가
+log.exception("실패")                   # except 안에서: 스택트레이스 포함
+
+from logging.handlers import RotatingFileHandler
+RotatingFileHandler("app.log", maxBytes=10_000_000, backupCount=5, encoding="utf-8")
+```
+
+# 파일 / OS
+@@ 파일 읽기 / 쓰기 :: open read write with encoding 파일읽기 파일쓰기 utf-8 cp949
+항상 `with`와 `encoding`을 지정하세요. 윈도우 한글 파일은 `cp949`인 경우가 많습니다.
+```py
+with open("in.txt", encoding="utf-8") as f:
+    for line in f:                       # 한 줄씩 (대용량 OK)
+        line = line.rstrip("\n")
+
+text = open("in.txt", encoding="utf-8").read()   # 짧은 스크립트용
+
+with open("out.txt", "w", encoding="utf-8") as f:   # "a" = 이어쓰기
+    f.write("내용\n")
+    f.writelines(f"{x}\n" for x in items)
+
+open("x.txt", encoding="cp949", errors="replace")   # 깨진 문자 무시
+```
+
+@@ pathlib (경로 다루기) :: pathlib path glob exists mkdir 경로 확장자 파일목록
+```py
+from pathlib import Path
+p = Path("/data/logs") / "app.log"
+p.exists(); p.is_file(); p.stat().st_size
+p.name; p.stem; p.suffix; p.parent        # 'app.log', 'app', '.log', '/data/logs'
+p.read_text(encoding="utf-8"); p.write_text("x", encoding="utf-8")
+Path("out/2026").mkdir(parents=True, exist_ok=True)
+for f in Path(".").rglob("*.py"): print(f)    # 하위 폴더까지
+Path.home(); Path.cwd()
+```
+
+@@ 파일 복사 / 이동 / 삭제 (shutil, os) :: shutil copy move rmtree os remove 삭제 복사
+```py
+import shutil, os
+shutil.copy2("a.txt", "b.txt")              # 메타데이터 포함 복사
+shutil.copytree("src", "dst", dirs_exist_ok=True)
+shutil.move("a.txt", "archive/")
+os.remove("a.txt")
+shutil.rmtree("tmpdir")                     # 폴더 통째로 삭제 (주의)
+shutil.make_archive("backup", "zip", "data")
+```
+
+@@ JSON 읽기 / 쓰기 :: json load dump loads dumps ensure_ascii 한글
+```py
+import json
+with open("data.json", encoding="utf-8") as f:
+    data = json.load(f)
+with open("out.json", "w", encoding="utf-8") as f:
+    json.dump(data, f, ensure_ascii=False, indent=2)    # 한글 그대로 저장
+s = json.dumps(obj, ensure_ascii=False, default=str)    # datetime 등은 str로
+obj = json.loads(s)
+```
+
+@@ CSV 읽기 / 쓰기 :: csv dictreader dictwriter 엑셀 csv파일 utf-8-sig
+엑셀에서 한글이 깨지지 않게 저장하려면 `utf-8-sig`(BOM)를 씁니다.
+```py
+import csv
+with open("in.csv", encoding="utf-8-sig", newline="") as f:
+    for row in csv.DictReader(f):
+        print(row["name"])
+
+with open("out.csv", "w", encoding="utf-8-sig", newline="") as f:
+    w = csv.DictWriter(f, fieldnames=["id", "name"])
+    w.writeheader()
+    w.writerows(rows)
+```
+
+@@ 환경변수 / 실행 인자 :: os.environ getenv sys.argv 환경변수 인자
+```py
+import os, sys
+os.environ.get("DB_URL", "localhost")
+os.environ["MODE"] = "prod"
+sys.argv          # ['script.py', 'arg1', ...]
+sys.exit(1)       # 종료 코드
+```
+
+@@ argparse (명령행 옵션) :: argparse 옵션 cli 인자파싱 command line
+```py
+import argparse
+p = argparse.ArgumentParser(description="배치 실행")
+p.add_argument("date", help="기준일 YYYYMMDD")
+p.add_argument("-n", "--limit", type=int, default=100)
+p.add_argument("--dry-run", action="store_true")
+args = p.parse_args()
+print(args.date, args.limit, args.dry_run)
+```
+
+@@ 외부 명령 실행 (subprocess) :: subprocess run 쉘명령 check_output 외부명령
+```py
+import subprocess
+r = subprocess.run(["ls", "-al", "/data"], capture_output=True, text=True, check=False)
+print(r.returncode, r.stdout, r.stderr)
+subprocess.run("grep ERROR app.log | wc -l", shell=True, check=True)   # 파이프 필요 시
+```
+
+# 날짜 / 시간
+@@ datetime 현재 / 포맷 / 파싱 :: datetime now strftime strptime 날짜포맷 yyyymmdd 날짜
+```py
+from datetime import datetime, date, timedelta
+now = datetime.now()
+now.strftime("%Y-%m-%d %H:%M:%S")          # '2026-12-15 14:30:00'
+date.today().strftime("%Y%m%d")            # '20261215'
+dt = datetime.strptime("20261215 0900", "%Y%m%d %H%M")
+date.fromisoformat("2026-12-15")
+```
+`%m`=월, `%M`=분, `%H`=24시, `%I`=12시, `%a`=요일약어
+
+@@ 날짜 계산 :: timedelta 날짜계산 며칠전 날짜차이 말일 relativedelta
+```py
+from datetime import datetime, timedelta
+yesterday = datetime.now() - timedelta(days=1)
+diff = (d2 - d1).days                        # 일수 차이
+(d2 - d1).total_seconds()
+first = d.replace(day=1)                     # 이번 달 1일
+import calendar
+calendar.monthrange(2026, 2)[1]              # 2월 말일 → 28
+d.weekday()                                  # 월=0 … 일=6
+```
+
+@@ 시간 측정 / 대기 :: time sleep perf_counter 실행시간 timestamp
+```py
+import time
+time.sleep(0.5)
+t = time.perf_counter(); work(); print(f"{time.perf_counter() - t:.3f}s")
+int(time.time())                    # epoch 초
+datetime.fromtimestamp(1765778400)
+```
+
+# 환경 / 패키지
+@@ 가상환경 (venv) :: venv virtualenv 가상환경 activate 패키지격리
+```bash
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+deactivate
+```
+
+@@ pip 패키지 관리 :: pip install requirements freeze 패키지 설치 오프라인 폐쇄망
+```bash
+pip install requests==2.32.3
+pip install -r requirements.txt
+pip freeze > requirements.txt
+pip list --outdated
+# 폐쇄망: 인터넷 PC에서 내려받아 옮긴 뒤 설치
+pip download -r requirements.txt -d ./wheels
+pip install --no-index --find-links=./wheels -r requirements.txt
+# 사내 저장소 사용
+pip install -i http://내부넥서스/repository/pypi/simple --trusted-host 내부넥서스 패키지명
+```
+
+@@ 스크립트 진입점 :: __main__ main 진입점 if name main 스크립트
+```py
+def main() -> int:
+    ...
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+@@ 간단 웹서버 / 한 줄 실행 :: http.server 웹서버 json.tool 한줄 python -c 포트
+```bash
+python3 -m http.server 8000              # 현재 폴더를 웹으로 공유
+python3 -m json.tool data.json           # JSON 예쁘게 출력
+python3 -c "import sys; print(sys.version)"
+python3 -m pip --version
+```
+
+# 데이터 / 라이브러리
+@@ HTTP 요청 (requests) :: requests get post json api http 요청 timeout
+```py
+import requests
+r = requests.get(url, params={"page": 1}, timeout=10)
+r.raise_for_status()                      # 4xx/5xx면 예외
+data = r.json()
+r = requests.post(url, json={"name": "kim"}, headers={"Authorization": f"Bearer {token}"}, timeout=10)
+requests.get(url, verify="/path/ca.crt")  # 사설 인증서
+```
+
+@@ pandas 기본 :: pandas dataframe read_csv groupby 엑셀 to_excel 데이터분석
+```py
+import pandas as pd
+df = pd.read_csv("data.csv", encoding="utf-8-sig")
+df = pd.read_excel("data.xlsx", sheet_name=0)
+df.head(); df.info(); df.describe()
+df[df["age"] >= 20][["name", "age"]]
+df.groupby("dept")["sal"].agg(["count", "sum", "mean"])
+df.sort_values(["dept", "sal"], ascending=[True, False])
+df["ymd"] = pd.to_datetime(df["ymd"], format="%Y%m%d")
+df.to_excel("out.xlsx", index=False)
+```
+
+@@ Oracle DB 연결 (oracledb) :: oracledb cx_oracle 오라클 접속 db 연결 python
+```py
+import oracledb
+with oracledb.connect(user="app", password=pw, dsn="host:1521/service") as con:
+    with con.cursor() as cur:
+        cur.execute("SELECT id, name FROM users WHERE dept = :dept", dept="10")
+        for row in cur:
+            print(row)
+        cur.executemany("INSERT INTO t (a, b) VALUES (:1, :2)", rows)
+    con.commit()
+```
+</script>
+<script type="text/x-devdict" data-id="linux" data-name="Linux 명령어" data-lang="bash">
+# 파일 / 디렉토리
+@@ ls (목록 보기) :: ls 목록 파일목록 ll 숨김파일 정렬 크기순 최신순
+```bash
+ls -al              # 숨김 파일 포함 상세
+ls -lh              # 크기를 K/M/G로
+ls -lt              # 최근 수정 순
+ls -ltr             # 오래된 순 (최신이 맨 아래 → 로그 볼 때 편함)
+ls -lS              # 크기 큰 순
+ls -d */            # 디렉토리만
+```
+
+@@ cd / pwd / 경로 :: cd pwd 이동 경로 홈 이전디렉토리
+```bash
+cd /var/log
+cd ~            # 홈
+cd -            # 직전 디렉토리로
+cd ..           # 상위
+pwd             # 현재 위치
+```
+
+@@ 복사 / 이동 / 삭제 (cp, mv, rm) :: cp mv rm 복사 이동 삭제 이름변경 rm -rf
+`rm -rf`는 되돌릴 수 없습니다. 경로 변수가 비어 있으면 `rm -rf /`가 될 수 있으니 주의하세요.
+```bash
+cp file.txt /backup/
+cp -r src/ dst/                  # 디렉토리 복사
+cp -p file file.bak              # 권한·시간 유지
+cp app.conf app.conf.$(date +%Y%m%d)   # 날짜 붙여 백업
+mv old.txt new.txt               # 이름 변경
+mv *.log /archive/
+rm file.txt
+rm -i *.tmp                      # 하나씩 확인
+rm -rf ./build                   # 디렉토리 강제 삭제
+```
+
+@@ 디렉토리 생성 / 심볼릭 링크 :: mkdir ln 심볼릭링크 바로가기 symlink
+```bash
+mkdir -p /app/logs/2026/12        # 상위까지 한 번에
+ln -s /app/releases/v2 /app/current    # 심볼릭 링크 (바로가기)
+ln -sfn /app/releases/v3 /app/current  # 링크 대상 교체
+readlink -f /app/current          # 실제 경로
+```
+
+@@ 파일 내용 보기 (cat, less, head, tail) :: cat less more head tail 파일보기 내용확인
+```bash
+cat file.txt
+cat -n file.txt               # 줄 번호
+less big.log                  # 스크롤 (/검색, n 다음, G 끝, q 종료)
+head -n 20 file.txt
+tail -n 100 app.log
+```
+
+@@ 실시간 로그 보기 (tail -f) :: tail -f 로그 실시간 모니터링 follow grep
+```bash
+tail -f /app/logs/app.log
+tail -F app.log                         # 로그 로테이션돼도 계속 추적
+tail -f app.log | grep --line-buffered ERROR
+tail -n 0 -f app.log                    # 지금부터 쌓이는 것만
+less +F app.log                         # Ctrl+C로 멈추고 검색, F로 재개
+```
+
+@@ 파일 생성 / 빈 파일 만들기 / 비우기 :: touch 빈파일 파일비우기 truncate 로그비우기
+실행 중인 프로세스가 쓰는 로그는 `rm` 하지 말고 비우세요(디스크가 반환되지 않음).
+```bash
+touch new.txt
+> app.log                    # 내용 비우기
+truncate -s 0 app.log
+```
+
+@@ 파일 정보 / 타입 / 인코딩 :: stat file 인코딩 확인 iconv 변환 euc-kr utf-8
+```bash
+stat file.txt                 # 크기, 수정시각, 권한
+file data.csv                 # 'UTF-8 Unicode text' 등
+iconv -f EUC-KR -t UTF-8 in.txt > out.txt
+iconv -f CP949 -t UTF-8 in.csv -o out.csv
+sed -i 's/\r$//' script.sh    # 윈도우 줄바꿈(CRLF) 제거 → ^M 오류 해결
+```
+
+# 검색
+@@ find (파일 찾기) :: find 파일찾기 name mtime size exec 오래된파일 삭제
+```bash
+find /app -name "*.log"
+find . -type f -iname "*config*"           # 대소문자 무시
+find /app/logs -mtime +30 -name "*.log"     # 30일 이전 수정
+find /app/logs -mtime +30 -name "*.log" -delete
+find . -size +100M                          # 100MB 이상
+find . -type f -mmin -10                    # 10분 내 수정
+find . -name "*.jar" -exec ls -lh {} \;
+find . -type d -empty                       # 빈 디렉토리
+```
+
+@@ grep (내용 검색) :: grep 문자열검색 내용찾기 -r -i -n -v 정규식 egrep
+```bash
+grep "ERROR" app.log
+grep -i "error" app.log            # 대소문자 무시
+grep -rn "dbUrl" /app/conf         # 하위 폴더 + 줄번호
+grep -rl "TB_USER" ./src           # 파일명만
+grep -v "DEBUG" app.log            # 제외
+grep -E "ERROR|WARN" app.log       # 여러 패턴
+grep -c "ERROR" app.log            # 개수
+grep -A 5 -B 2 "Exception" app.log # 뒤 5줄, 앞 2줄 같이
+grep -w "id" file                  # 단어 단위
+grep -o "user=[a-z]*" app.log | sort | uniq -c   # 매칭 부분만 집계
+zgrep "ERROR" app.log.gz           # 압축 파일 검색
+```
+
+@@ which / whereis / type (명령 위치) :: which whereis type 명령어위치 경로
+```bash
+which java
+type ll                # alias인지, 함수인지 확인
+whereis nginx
+readlink -f $(which java)    # 실제 JDK 경로
+```
+
+# 텍스트 처리
+@@ awk (열 단위 처리) :: awk 컬럼 열 추출 합계 필드 구분자
+```bash
+awk '{print $1, $4}' access.log                 # 1, 4번째 열 (공백 구분)
+awk -F',' '{print $2}' data.csv                 # 콤마 구분
+awk -F':' '$3 >= 1000 {print $1}' /etc/passwd    # 조건
+awk '{sum += $5} END {print sum}' file           # 합계
+awk 'NR > 1' file.csv                            # 헤더 제외
+awk '{print $NF}' file                           # 마지막 열
+awk '$9 >= 500 {print $7}' access.log | sort | uniq -c | sort -rn | head   # 5xx 많은 URL
+```
+
+@@ sed (치환 / 줄 편집) :: sed 치환 replace 줄삭제 파일수정 -i
+```bash
+sed 's/old/new/g' file                 # 출력만 (원본 그대로)
+sed -i 's/old/new/g' file              # 파일 직접 수정
+sed -i.bak 's/8080/9090/' server.conf  # 백업 남기고 수정
+sed -n '100,200p' big.log              # 100~200줄 출력
+sed '/^#/d; /^$/d' app.conf            # 주석·빈 줄 제거
+sed -i '3i 추가할 줄' file              # 3번째 줄 앞에 삽입
+sed 's|/old/path|/new/path|g' file     # 구분자 변경 (경로 치환)
+```
+
+@@ sort / uniq / wc / cut / tr :: sort uniq wc cut tr 정렬 중복 개수 줄수
+```bash
+sort file                     # 정렬
+sort -n -k2 file              # 2번째 열 숫자 정렬
+sort -t',' -k3 -rn data.csv   # 콤마 구분 3열 숫자 내림차순
+sort -u file                  # 정렬 + 중복 제거
+sort file | uniq -c | sort -rn  # 빈도 집계
+wc -l file                    # 줄 수
+cut -d',' -f1,3 data.csv      # 1, 3번째 필드
+cut -c1-10 file               # 1~10번째 글자
+tr 'a-z' 'A-Z' < file         # 대문자로
+tr -d '\r' < win.txt > unix.txt
+```
+
+@@ 두 파일 비교 (diff) :: diff 비교 차이 comm vimdiff sdiff
+```bash
+diff a.conf b.conf
+diff -u a.conf b.conf             # 통합 형식 (git diff 형태)
+diff -r dir1 dir2                 # 디렉토리 비교
+diff <(sort a.txt) <(sort b.txt)  # 정렬 후 비교
+comm -23 <(sort a) <(sort b)      # a에만 있는 줄
+md5sum a.jar b.jar                # 파일 동일 여부 (해시)
+```
+
+@@ xargs (결과를 인자로 넘기기) :: xargs 파이프 인자 일괄처리 병렬
+```bash
+find . -name "*.tmp" | xargs rm -f
+find . -name "*.log" -print0 | xargs -0 gzip     # 공백 포함 파일명 안전
+cat hosts.txt | xargs -I{} ssh {} "uptime"
+ls *.csv | xargs -P 4 -I{} sh -c 'process {}'    # 4개 병렬
+```
+
+@@ 리다이렉션 / 파이프 :: 리다이렉션 redirect 파이프 > >> 2>&1 /dev/null tee 표준에러
+```bash
+cmd > out.txt           # 덮어쓰기
+cmd >> out.txt          # 이어쓰기
+cmd 2> err.txt          # 에러만
+cmd > all.log 2>&1      # 표준출력 + 에러 같이
+cmd > /dev/null 2>&1    # 출력 버리기
+cmd | tee out.txt       # 화면에도 보이고 파일에도 저장
+cmd | tee -a out.txt
+```
+
+# 권한 / 사용자
+@@ chmod (권한 변경) :: chmod 권한 755 644 실행권한 rwx permission
+`r=4 w=2 x=1` → 소유자/그룹/기타 순. `755` = rwxr-xr-x, `644` = rw-r--r--
+```bash
+chmod 755 run.sh
+chmod +x run.sh           # 실행 권한 추가
+chmod -R 750 /app/bin
+chmod u+w,g-w,o-rwx file
+find /app -type d -exec chmod 755 {} \;   # 디렉토리만
+find /app -type f -exec chmod 644 {} \;   # 파일만
+```
+
+@@ chown (소유자 변경) :: chown chgrp 소유자 그룹 변경
+```bash
+chown app:app file.txt
+chown -R tomcat:tomcat /app/tomcat
+```
+
+@@ 사용자 / 그룹 관리 :: useradd usermod passwd groupadd id whoami su sudo 사용자 계정
+```bash
+whoami; id                         # 현재 사용자·그룹
+useradd -m -s /bin/bash appuser    # 홈 디렉토리 생성
+passwd appuser
+usermod -aG wheel appuser          # 그룹 추가 (-a 빠뜨리면 기존 그룹 제거됨!)
+groupadd devs
+su - appuser                       # 사용자 전환 (환경변수까지)
+sudo -u appuser ./run.sh
+sudo -i                            # root 쉘
+last; w; who                       # 로그인 이력 / 접속자
+chage -l appuser                   # 비밀번호 만료 정보
+```
+
+# 프로세스
+@@ ps (프로세스 확인) :: ps 프로세스 확인 pid java 실행중 aux ef pgrep
+```bash
+ps -ef | grep java
+ps -ef | grep [t]omcat              # grep 자기 자신 제외 트릭
+ps aux --sort=-%mem | head          # 메모리 많이 쓰는 순
+ps aux --sort=-%cpu | head
+pgrep -f "app.jar"                  # PID만
+ps -o pid,ppid,etime,cmd -p 1234    # 실행 시간 등
+ps -eLf | grep 1234 | wc -l         # 스레드 수
+```
+
+@@ kill (프로세스 종료) :: kill 종료 -9 pkill killall sigterm 강제종료
+먼저 `kill`(SIGTERM, 정상 종료)을 시도하고, 안 죽을 때만 `-9`(강제)를 씁니다.
+```bash
+kill 1234
+kill -9 1234
+pkill -f "app.jar"
+kill -3 1234       # 자바: 스레드 덤프를 stdout(catalina.out)에 출력 (종료 안 됨)
+```
+
+@@ top / htop (실시간 자원) :: top htop cpu 메모리 load average 부하 실시간
+```bash
+top                    # P: CPU순, M: 메모리순, 1: 코어별, k: kill, q: 종료
+top -H -p 1234         # 특정 프로세스의 스레드별 CPU (자바 CPU 100% 분석)
+printf '%x\n' 5678     # 스레드 ID를 16진수로 → jstack의 nid 와 매칭
+htop
+uptime                 # load average (1, 5, 15분)
+nproc                  # CPU 코어 수
+```
+
+@@ 백그라운드 실행 (nohup, &, jobs) :: nohup 백그라운드 & jobs fg bg 터미널종료 disown screen tmux
+```bash
+nohup ./batch.sh > batch.log 2>&1 &     # 터미널 종료해도 계속 실행
+echo $!                                  # 방금 실행한 PID
+jobs; fg %1; bg %1                       # Ctrl+Z로 멈춘 작업 관리
+disown -h %1
+tmux new -s work     # 세션 유지 (Ctrl+b d 로 분리, tmux attach -t work 로 복귀)
+screen -S work       # (Ctrl+a d 분리, screen -r work 복귀)
+```
+
+@@ lsof (열린 파일 / 포트 사용 프로세스) :: lsof 포트 사용중 파일 열림 deleted 디스크
+```bash
+lsof -i :8080              # 8080 포트 쓰는 프로세스
+lsof -p 1234 | wc -l       # 열린 파일 수 (Too many open files 확인)
+lsof +D /app/logs          # 디렉토리 안 파일을 연 프로세스
+lsof | grep deleted        # 지웠는데 공간 반환 안 된 파일
+```
+
+# 디스크 / 메모리
+@@ df / du (디스크 용량) :: df du 디스크 용량 꽉참 사용량 큰폴더 disk full
+```bash
+df -h                              # 파일시스템별 사용량
+df -i                              # inode 사용량 (작은 파일 많을 때)
+du -sh /app/logs                   # 폴더 총 크기
+du -sh * | sort -rh | head         # 현재 위치에서 큰 것 순
+du -h --max-depth=1 /app | sort -rh
+ncdu /                             # 대화형 (설치 필요)
+```
+
+@@ free / vmstat (메모리) :: free vmstat 메모리 swap 사용량 buff cache
+`available` 값이 실제로 쓸 수 있는 메모리입니다. buff/cache는 필요하면 반환됩니다.
+```bash
+free -h
+vmstat 1 5           # 1초 간격 5번 (r, si/so, wa 확인)
+cat /proc/meminfo
+swapon --show
+```
+
+@@ iostat / sar (I/O, 과거 이력) :: iostat sar 디스크io 성능 과거 부하 sysstat
+```bash
+iostat -x 1          # %util, await 확인
+sar -u 1 5           # CPU
+sar -r               # 메모리 (오늘 이력)
+sar -f /var/log/sa/sa15   # 15일 기록 보기
+```
+
+@@ 마운트 / 디스크 장치 :: mount umount lsblk fstab nfs 마운트
+```bash
+lsblk                         # 디스크·파티션 구조
+mount | column -t
+mount -t nfs 10.0.0.5:/share /mnt/share
+umount /mnt/share
+cat /etc/fstab                # 부팅 시 자동 마운트
+blkid
+```
+
+# 네트워크
+@@ 포트 열림 / 리슨 확인 (ss, netstat) :: ss netstat 포트 listen 리슨 확인 사용중 포트확인
+```bash
+ss -tlnp                       # TCP LISTEN 포트 + 프로세스
+ss -tlnp | grep 8080
+netstat -tlnp                  # 구버전
+ss -tan state established | wc -l      # 연결 수
+ss -tan | awk '{print $1}' | sort | uniq -c   # 상태별 개수 (TIME-WAIT 등)
+```
+
+@@ 원격 포트 연결 테스트 (telnet, nc, curl) :: telnet nc 포트 연결 방화벽 확인 통신테스트 /dev/tcp
+방화벽이 열렸는지 확인할 때 씁니다.
+```bash
+telnet 10.0.0.10 1521
+nc -zv 10.0.0.10 1521               # 연결 되면 succeeded
+nc -zv -w 3 10.0.0.10 8000-8010     # 포트 범위
+timeout 3 bash -c '</dev/tcp/10.0.0.10/1521' && echo OPEN || echo CLOSED   # 도구 없을 때
+curl -v telnet://10.0.0.10:1521
+```
+
+@@ curl (HTTP 호출) :: curl http 요청 api 테스트 post json 헤더 응답코드
+```bash
+curl -i http://localhost:8080/health          # 헤더 포함
+curl -s -o /dev/null -w "%{http_code} %{time_total}s\n" http://localhost:8080/
+curl -X POST -H "Content-Type: application/json" \
+     -d '{"name":"kim"}' http://localhost:8080/api/users
+curl -k https://10.0.0.10/            # 인증서 검증 무시 (테스트용)
+curl -x http://proxy:3128 http://example.com   # 프록시 경유
+curl -O http://repo/file.tar.gz       # 파일 다운로드
+curl -u user:pass http://host/api
+```
+
+@@ ping / traceroute / DNS 조회 :: ping traceroute nslookup dig host dns 도메인 경로
+```bash
+ping -c 4 10.0.0.1
+traceroute 10.0.0.1          # 경로 추적 (tracepath)
+nslookup api.company.local
+dig +short api.company.local
+cat /etc/hosts               # 로컬 호스트 매핑
+cat /etc/resolv.conf         # DNS 서버 설정
+```
+
+@@ IP / 라우팅 / 호스트명 :: ip addr route hostname 아이피 확인 게이트웨이 ifconfig
+```bash
+ip addr                 # (구) ifconfig
+ip -4 a | grep inet
+ip route                # 기본 게이트웨이
+hostname; hostname -I
+hostnamectl set-hostname web01
+```
+
+@@ 방화벽 (firewalld / iptables / ufw) :: firewall-cmd iptables ufw 방화벽 포트오픈
+```bash
+# RHEL/CentOS/Rocky (firewalld)
+firewall-cmd --list-all
+firewall-cmd --permanent --add-port=8080/tcp
+firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="10.0.0.0/24" port port="1521" protocol="tcp" accept'
+firewall-cmd --reload
+# Ubuntu (ufw)
+ufw status; ufw allow 8080/tcp
+# iptables
+iptables -L -n --line-numbers
+```
+
+@@ tcpdump (패킷 캡처) :: tcpdump 패킷 캡처 통신확인 wireshark pcap
+```bash
+tcpdump -i any port 8080 -nn
+tcpdump -i eth0 host 10.0.0.10 and port 1521 -nn
+tcpdump -i any port 80 -A -s 0          # 내용(ASCII) 출력
+tcpdump -i any port 443 -w /tmp/cap.pcap   # 파일로 저장 → Wireshark 분석
+```
+
+# 원격 / 전송
+@@ ssh 접속 / 키 인증 :: ssh 접속 키 ssh-keygen ssh-copy-id 비밀번호없이 config
+```bash
+ssh user@10.0.0.10
+ssh -p 2222 user@host
+ssh-keygen -t ed25519 -C "my-pc"         # 키 생성 (~/.ssh/id_ed25519)
+ssh-copy-id user@host                    # 공개키 등록 → 비밀번호 없이 접속
+ssh user@host "df -h; uptime"            # 원격 명령만 실행
+ssh -J bastion user@internal             # 점프 서버 경유
+```
+`~/.ssh/config`에 등록하면 `ssh web01`처럼 짧게 접속할 수 있습니다.
+```conf
+Host web01
+    HostName 10.0.0.10
+    User app
+    Port 22
+    IdentityFile ~/.ssh/id_ed25519
+```
+
+@@ ssh 터널링 (포트 포워딩) :: ssh tunnel 터널 포트포워딩 -L -R 우회 db접속
+```bash
+ssh -L 15210:db-server:1521 user@bastion   # 내 PC 15210 → (bastion 경유) → db-server:1521
+ssh -N -f -L 8080:localhost:8080 user@host # 백그라운드로 터널만
+ssh -R 9000:localhost:3000 user@host       # 원격 9000 → 내 PC 3000
+```
+
+@@ scp / rsync (파일 전송) :: scp rsync 파일전송 복사 서버간 동기화 sftp
+```bash
+scp app.jar user@host:/app/                  # 올리기
+scp user@host:/app/logs/app.log .            # 내려받기
+scp -r -P 2222 dist/ user@host:/app/web/
+rsync -avz --progress dist/ user@host:/app/web/        # 변경분만
+rsync -avz --delete src/ dst/                # 대상에서 원본에 없는 것 삭제 (주의)
+rsync -avzn src/ dst/                        # -n: 실제 실행 없이 미리보기
+sftp user@host
+```
+
+# 압축
+@@ tar / gzip / zip :: tar gzip zip unzip 압축 해제 tar.gz tgz
+```bash
+tar -czvf backup.tar.gz /app/conf          # 압축 (c=create z=gzip v=verbose f=file)
+tar -xzvf backup.tar.gz                    # 해제
+tar -xzvf backup.tar.gz -C /tmp/restore    # 특정 위치에 해제
+tar -tzvf backup.tar.gz                    # 내용 목록만
+tar -czvf logs.tgz --exclude="*.tmp" logs/
+gzip app.log; gunzip app.log.gz; zcat app.log.gz | less
+zip -r web.zip dist/; unzip web.zip -d /tmp/web
+unzip -l app.war                           # war/jar 안 목록
+```
+
+# 서비스 / 로그
+@@ systemctl (서비스 관리) :: systemctl service 서비스 시작 중지 재시작 상태 enable 부팅자동
+```bash
+systemctl status nginx
+systemctl start|stop|restart nginx
+systemctl reload nginx            # 설정만 다시 읽기
+systemctl enable --now nginx      # 부팅 시 자동 시작 + 지금 시작
+systemctl list-units --type=service --state=running
+systemctl daemon-reload           # 유닛 파일 수정 후
+```
+
+@@ systemd 서비스 파일 만들기 :: systemd unit service 파일 등록 자동시작 java 서비스등록
+```conf
+# /etc/systemd/system/myapp.service
+[Unit]
+Description=My App
+After=network.target
+
+[Service]
+User=app
+WorkingDirectory=/app
+ExecStart=/usr/bin/java -Xmx1g -jar /app/app.jar
+Restart=on-failure
+Environment=SPRING_PROFILES_ACTIVE=prod
+
+[Install]
+WantedBy=multi-user.target
+```
+```bash
+systemctl daemon-reload && systemctl enable --now myapp
+```
+
+@@ journalctl (시스템 로그) :: journalctl 로그 systemd 서비스로그 부팅로그
+```bash
+journalctl -u nginx -f                  # 서비스 로그 실시간
+journalctl -u myapp --since "1 hour ago"
+journalctl -u myapp --since "2026-12-15 09:00" --until "2026-12-15 10:00"
+journalctl -p err -b                    # 이번 부팅 이후 에러
+journalctl --disk-usage
+```
+
+@@ 주요 로그 위치 :: /var/log messages secure syslog 로그위치 dmesg
+- `/var/log/messages` (RHEL) / `/var/log/syslog` (Ubuntu): 시스템 전반
+- `/var/log/secure` / `/var/log/auth.log`: 로그인·sudo 기록
+- `/var/log/cron`: 크론 실행 기록
+- `dmesg -T`: 커널 메시지 (OOM Killer, 디스크 오류)
+```bash
+dmesg -T | grep -i -E "killed process|out of memory"   # OOM으로 죽은 프로세스
+```
+
+@@ crontab (예약 작업) :: crontab cron 예약 스케줄 배치 주기 실행
+형식: `분 시 일 월 요일 명령` (요일 0=일요일)
+```bash
+crontab -l            # 목록
+crontab -e            # 편집
+# 매일 02:30 백업
+30 2 * * * /app/bin/backup.sh >> /app/logs/backup.log 2>&1
+# 5분마다
+*/5 * * * * /app/bin/health.sh > /dev/null 2>&1
+# 평일 09시
+0 9 * * 1-5 /app/bin/report.sh
+# 매월 1일 00:10
+10 0 1 * * /app/bin/monthly.sh
+```
+cron은 환경변수가 거의 없으므로 스크립트 안에서 `PATH`, `JAVA_HOME` 등을 직접 지정하거나 `source ~/.bash_profile` 하세요. `%`는 `\%`로 이스케이프해야 합니다.
+
+# 쉘 / 스크립트
+@@ 환경변수 / PATH :: export 환경변수 path bashrc bash_profile env source
+```bash
+export JAVA_HOME=/usr/lib/jvm/java-17
+export PATH=$JAVA_HOME/bin:$PATH
+echo $PATH
+env | grep JAVA
+source ~/.bash_profile        # 설정 다시 읽기 (또는 . ~/.bash_profile)
+```
+영구 적용은 `~/.bash_profile` 또는 `~/.bashrc`에 추가합니다.
+
+@@ 쉘 스크립트 기본 틀 :: shell script bash 스크립트 기본 set -e 인자 변수
+```bash
+#!/bin/bash
+set -euo pipefail            # 에러 시 중단, 미정의 변수 에러, 파이프 실패 감지
+
+BASE_DIR=$(cd "$(dirname "$0")" && pwd)
+TODAY=$(date +%Y%m%d)
+LOG="$BASE_DIR/logs/run_$TODAY.log"
+
+if [ $# -lt 1 ]; then
+    echo "사용법: $0 <대상일자>" >&2
+    exit 1
+fi
+TARGET=$1
+
+echo "[$(date '+%F %T')] start $TARGET" | tee -a "$LOG"
+```
+
+@@ 조건문 / 비교 연산자 :: if test 조건 비교 -f -d -z -eq 파일존재 문자열비교
+```bash
+if [ -f "$FILE" ]; then echo "파일 있음"; fi
+if [ ! -d "$DIR" ]; then mkdir -p "$DIR"; fi
+if [ -z "$VAR" ]; then echo "비어있음"; fi
+if [ "$A" = "$B" ]; then ...; fi          # 문자열 같음
+if [ "$N" -gt 10 ]; then ...; fi           # 숫자: -eq -ne -lt -le -gt -ge
+if [[ "$S" == *error* ]]; then ...; fi      # 패턴 매칭 (bash)
+command -v java >/dev/null || { echo "java 없음"; exit 1; }
+```
+
+@@ 반복문 (for / while) :: for while loop 반복 파일별 줄단위 읽기
+```bash
+for f in /app/logs/*.log; do
+    gzip "$f"
+done
+for i in {1..5}; do echo $i; done
+for host in web01 web02 web03; do ssh $host "uptime"; done
+while read -r line; do
+    echo "$line"
+done < list.txt
+while IFS=',' read -r id name; do echo "$id:$name"; done < data.csv
+```
+
+@@ 날짜 명령 (date) :: date 날짜 포맷 어제 yyyymmdd 타임스탬프
+```bash
+date +%Y%m%d                  # 20261215
+date '+%Y-%m-%d %H:%M:%S'
+date -d "1 day ago" +%Y%m%d   # 어제 (GNU)
+date -d "+7 days" +%F
+date +%s                      # epoch 초
+date -d @1765778400           # epoch → 날짜
+timedatectl                   # 타임존 확인
+```
+
+@@ alias / history :: alias history 단축 명령이력 ctrl r
+```bash
+alias ll='ls -alF'
+alias logs='cd /app/logs && ls -ltr'
+history | grep ssh
+!123          # 123번 명령 다시 실행
+!!            # 직전 명령 (sudo !!)
+# Ctrl+R : 이전 명령 검색
+```
+
+@@ vi / vim 핵심 단축키 :: vi vim 편집기 저장 종료 검색 치환 단축키
+```text
+i / a / o        입력 모드 (현재 위치 / 다음 칸 / 아래 새 줄)
+Esc              명령 모드
+:w  :q  :wq  :q! 저장 / 종료 / 저장후종료 / 저장안하고종료
+/단어  n  N       검색 / 다음 / 이전
+:%s/old/new/g    전체 치환
+dd  yy  p        줄 삭제(잘라내기) / 줄 복사 / 붙여넣기
+u  Ctrl+r        실행 취소 / 다시 실행
+gg  G  :100      맨 위 / 맨 아래 / 100번째 줄
+:set nu          줄 번호 표시
+:set paste       붙여넣기 시 자동 들여쓰기 방지
+```
+
+# 시스템 정보
+@@ OS / 커널 / 하드웨어 정보 :: uname os-release 버전 커널 cpu 정보 lscpu
+```bash
+cat /etc/os-release           # 배포판·버전
+uname -a                      # 커널
+lscpu                         # CPU
+free -h; df -h
+uptime
+dmidecode -t system           # 하드웨어 (root)
+```
+
+@@ 패키지 관리 (yum / dnf / apt) :: yum dnf apt rpm 패키지 설치 업데이트 dpkg
+```bash
+# RHEL 계열
+dnf install -y nginx          # (구) yum
+dnf list installed | grep java
+rpm -qa | grep openssl
+rpm -ivh package.rpm          # 폐쇄망: rpm 파일 직접 설치
+# Ubuntu/Debian
+apt update && apt install -y nginx
+dpkg -l | grep nginx
+dpkg -i package.deb
+```
+
+@@ ulimit (열린 파일 수 제한) :: ulimit too many open files nofile 제한 limits.conf
+`Too many open files` 오류 시 확인합니다.
+```bash
+ulimit -a
+ulimit -n                     # 현재 쉘의 최대 열린 파일 수
+cat /proc/1234/limits         # 실행 중 프로세스 실제 제한
+# 영구 설정: /etc/security/limits.conf
+# app  soft  nofile  65535
+# app  hard  nofile  65535
+```
+
+@@ 시간 동기화 (NTP / chrony) :: ntp chrony 시간동기화 timedatectl 시간틀림
+```bash
+timedatectl
+chronyc sources -v
+timedatectl set-timezone Asia/Seoul
+```
+</script>
+<script type="text/x-devdict" data-id="infra" data-name="인프라 / 용어" data-lang="text">
+# 네트워크 기초
+@@ IP / 서브넷 / CIDR :: ip cidr 서브넷 subnet mask /24 넷마스크 대역
+`10.0.1.0/24` = 앞 24비트가 네트워크 → `10.0.1.0 ~ 10.0.1.255` (256개, 실제 호스트 254개)
+```text
+/32  1개 (단일 IP)        255.255.255.255
+/30  4개                  255.255.255.252
+/28  16개                 255.255.255.240
+/24  256개                255.255.255.0
+/16  65,536개             255.255.0.0
+/8   16,777,216개         255.0.0.0
+사설 대역: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16  (인터넷에서 라우팅 안 됨)
+```
+
+@@ 자주 쓰는 포트 번호 :: 포트 port 번호 22 80 443 1521 3306 5432 6379 8080 9092 기본포트
+```text
+20/21   FTP            22    SSH/SFTP        23   Telnet
+25      SMTP           53    DNS             80   HTTP
+110     POP3           123   NTP (UDP)       143  IMAP
+161     SNMP (UDP)     389   LDAP            443  HTTPS
+445     SMB            465/587 SMTPS          636  LDAPS
+1433    MS-SQL         1521  Oracle          3306 MySQL/MariaDB
+5432    PostgreSQL     27017 MongoDB         6379 Redis
+8009    Tomcat AJP     8080  Tomcat/WAS HTTP 8443 HTTPS(대체)
+9092    Kafka          2181  ZooKeeper       5672 RabbitMQ (15672 관리화면)
+9200    Elasticsearch  5601  Kibana          3000 Grafana
+9090    Prometheus     6443  Kubernetes API  2375/2376 Docker API
+```
+
+@@ TCP vs UDP :: tcp udp 차이 프로토콜 연결지향 3way handshake
+- **TCP**: 연결 지향(3-way handshake), 순서 보장·재전송 → HTTP, DB, SSH
+- **UDP**: 연결 없음, 빠르지만 유실 가능 → DNS, NTP, 스트리밍, SNMP
+- 3-way handshake: `SYN → SYN/ACK → ACK` / 종료: `FIN → ACK → FIN → ACK`
+- `TIME_WAIT`: 먼저 끊은 쪽에 잠시 남는 상태. 너무 많으면 커넥션 재사용(Keep-Alive, 커넥션 풀) 확인
+
+@@ OSI 7계층 / L4 / L7 :: osi 7계층 l4 l7 l2 l3 계층 레이어
+```text
+L7 응용       HTTP, FTP, DNS, SMTP      ← L7 스위치/로드밸런서: URL·헤더·쿠키 기준 분배
+L6 표현       암호화, 인코딩 (TLS 일부)
+L5 세션       세션 관리
+L4 전송       TCP, UDP (포트)           ← L4 스위치: IP+포트 기준 분배
+L3 네트워크   IP, 라우터, ICMP(ping)
+L2 데이터링크  MAC, 스위치, VLAN
+L1 물리       케이블, 신호
+```
+
+@@ DNS / 도메인 레코드 :: dns 도메인 a record cname mx ttl 네임서버 hosts
+- `A`: 도메인 → IPv4 / `AAAA`: IPv6
+- `CNAME`: 도메인 → 다른 도메인 (별칭)
+- `MX`: 메일 서버 / `TXT`: 인증·SPF 등 텍스트 / `NS`: 네임서버
+- `TTL`: 캐시 유지 시간 → 변경 전에 TTL을 낮춰 두면 전환이 빠름
+- 조회 순서: `/etc/hosts` → DNS 캐시 → DNS 서버 (`/etc/resolv.conf`)
+
+@@ NAT / 포트 포워딩 :: nat snat dnat 포트포워딩 공인ip 사설ip 주소변환
+- **NAT**: 사설 IP ↔ 공인 IP 변환
+- **SNAT**: 내부 → 외부로 나갈 때 출발지 IP 변환 (여러 서버가 하나의 공인 IP로 나감)
+- **DNAT / 포트 포워딩**: 외부 공인IP:포트 → 내부 서버IP:포트로 전달
+- 외부 연동 시 "우리 쪽 출발지 IP를 알려 달라" = SNAT된 공인 IP
+
+@@ 방화벽 / ACL / 보안그룹 :: 방화벽 firewall acl 보안그룹 security group 인바운드 아웃바운드 정책
+- **인바운드**: 밖 → 서버로 들어오는 트래픽 / **아웃바운드**: 서버 → 밖으로 나가는 트래픽
+- 방화벽 신청 시 필요 정보: 출발지 IP, 목적지 IP, 목적지 포트, 프로토콜(TCP/UDP), 기간
+- **ACL**: 네트워크 장비의 허용/차단 목록 / **보안그룹**: 클라우드 인스턴스 단위 방화벽(상태 저장)
+- 확인 명령: `nc -zv 목적지IP 포트` 또는 `telnet 목적지IP 포트`
+
+@@ DMZ / 망분리 :: dmz 망분리 내부망 외부망 업무망 인터넷망 폐쇄망
+- **DMZ**: 외부에 공개되는 서버(웹서버, 프록시)를 두는 완충 구간. 내부망과 방화벽으로 분리
+- 일반 구성: 인터넷 → [방화벽] → DMZ(웹서버) → [방화벽] → 내부망(WAS, DB)
+- **망분리**: 업무망과 인터넷망을 물리/논리적으로 분리. 파일은 망연계 솔루션으로 전달
+- **폐쇄망**: 외부 인터넷 접속 불가 환경 → 라이브러리는 내부 저장소(Nexus 등)나 수동 반입
+
+@@ 프록시 / 리버스 프록시 / 포워드 프록시 :: proxy 프록시 리버스프록시 reverse forward 포워드
+- **포워드 프록시**: 클라이언트 대신 외부로 나감 (사내 인터넷 프록시) → 클라이언트를 숨김
+- **리버스 프록시**: 서버 앞에서 요청을 받아 내부 서버로 전달 (Nginx, Apache) → 서버를 숨김, SSL 종료, 캐시, 로드밸런싱
+- 리버스 프록시 뒤에서는 실제 클라이언트 IP가 `X-Forwarded-For` 헤더에 담김
+
+@@ VPN / 전용선 / VPC :: vpn 전용선 vpc 가상사설망 ipsec ssl vpn
+- **VPN**: 공용망 위에 암호화된 터널을 만들어 사설망처럼 사용 (IPsec VPN: 거점 간 / SSL VPN: 사용자 원격 접속)
+- **전용선**: 통신사 회선을 독점 사용 (기관·대외 연동)
+- **VPC**: 클라우드 안의 논리적으로 격리된 사설 네트워크 (서브넷, 라우팅 테이블, 게이트웨이 구성)
+
+# HTTP / 보안
+@@ HTTP 상태 코드 :: http status code 상태코드 200 301 302 400 401 403 404 500 502 503 504 응답코드
+```text
+200 OK                  201 Created            204 No Content
+301 영구 이동            302 임시 이동           304 Not Modified (캐시 사용)
+400 Bad Request (요청 형식 오류)
+401 Unauthorized (인증 안 됨 → 로그인 필요)
+403 Forbidden (인증은 됐지만 권한 없음 / 방화벽·WAF 차단)
+404 Not Found           405 Method Not Allowed  409 Conflict
+413 Payload Too Large (업로드 크기 초과 → nginx client_max_body_size)
+429 Too Many Requests
+500 Internal Server Error (서버 코드 예외 → WAS 로그 확인)
+502 Bad Gateway (프록시가 뒤쪽 WAS 응답을 못 받음 → WAS 다운/포트 확인)
+503 Service Unavailable (과부하/점검/스레드 고갈)
+504 Gateway Timeout (뒤쪽 WAS 응답이 타임아웃 → 느린 쿼리 확인)
+```
+
+@@ HTTP 메서드 / 주요 헤더 :: http method get post put patch delete header content-type 헤더
+- `GET` 조회 / `POST` 생성 / `PUT` 전체 수정 / `PATCH` 부분 수정 / `DELETE` 삭제 / `OPTIONS` CORS 사전 요청
+- `Content-Type`: 본문 형식 (`application/json`, `application/x-www-form-urlencoded`, `multipart/form-data`)
+- `Authorization`: 인증 정보 (`Bearer 토큰`, `Basic base64`)
+- `Cookie` / `Set-Cookie`: 세션 유지 (`HttpOnly`, `Secure`, `SameSite` 속성)
+- `Cache-Control`: 캐시 정책 / `User-Agent`: 클라이언트 정보 / `Host`: 요청 도메인
+- `X-Forwarded-For`: 프록시 거친 원래 클라이언트 IP
+
+@@ HTTPS / TLS / SSL 인증서 :: https tls ssl 인증서 certificate 체인 루트 중간 ca pem jks 만료
+- **TLS**(옛 이름 SSL): 통신 암호화. 서버가 인증서로 신원을 증명
+- 인증서 체인: 서버 인증서 → 중간(체인) 인증서 → 루트 CA. 중간 인증서 누락 시 일부 클라이언트에서 오류
+- 형식: `PEM`(.crt .pem, 텍스트) / `DER`(바이너리) / `PFX·P12`(키+인증서 묶음) / `JKS`(자바 키스토어)
+- **SSL Offloading**: L4/웹서버에서 TLS를 풀고 내부는 HTTP로 전달
+```bash
+openssl s_client -connect host:443 -servername host </dev/null | openssl x509 -noout -dates -subject   # 만료일 확인
+openssl x509 -in cert.crt -noout -text
+openssl pkcs12 -export -in cert.crt -inkey key.pem -certfile chain.crt -out cert.p12
+keytool -list -v -keystore keystore.jks
+keytool -importcert -alias myca -file ca.crt -keystore $JAVA_HOME/lib/security/cacerts   # 자바 신뢰 인증서 추가 (기본 비번 changeit)
+```
+
+@@ 인증 / 인가 / SSO / OAuth / JWT :: 인증 인가 authentication authorization sso oauth jwt 토큰 세션
+- **인증(Authentication)**: 누구인지 확인 (로그인) / **인가(Authorization)**: 무엇을 할 수 있는지 (권한)
+- **세션 방식**: 서버가 로그인 상태 저장, 클라이언트는 세션ID 쿠키 보유
+- **토큰(JWT)**: 서버가 서명한 토큰을 클라이언트가 보관. `헤더.페이로드.서명` 구조, 페이로드는 암호화가 아니라 Base64 → 민감정보 넣지 말 것
+- **SSO**: 한 번 로그인으로 여러 시스템 이용 / **OAuth 2.0**: 제3자 앱에 권한 위임 / **OIDC**: OAuth 위에 로그인(신원) 추가
+- **LDAP / AD**: 사내 계정 디렉토리
+
+@@ CORS :: cors 교차출처 access-control-allow-origin preflight 에러
+브라우저가 다른 출처(도메인·포트·프로토콜)로의 요청을 막는 정책입니다. **서버**가 허용 헤더를 내려줘야 해결됩니다.
+- `Access-Control-Allow-Origin: https://front.company.com`
+- `Access-Control-Allow-Methods`, `Access-Control-Allow-Headers`, `Access-Control-Allow-Credentials`
+- 커스텀 헤더나 JSON POST는 먼저 `OPTIONS`(preflight) 요청이 감
+- 대안: 리버스 프록시로 같은 출처처럼 묶기
+
+@@ 웹 보안 취약점 (OWASP) :: owasp xss sql injection csrf 취약점 보안 시큐어코딩
+- **SQL Injection**: 입력값이 SQL에 그대로 붙음 → 바인딩 변수(`?`, `#{}`) 사용 (MyBatis `${}` 주의)
+- **XSS**: 입력값이 HTML에 그대로 출력 → 출력 시 이스케이프, `innerHTML` 대신 `textContent`
+- **CSRF**: 로그인된 사용자 몰래 요청 위조 → CSRF 토큰, `SameSite` 쿠키
+- **경로 조작**: `../` 로 상위 파일 접근 → 파일명 검증·화이트리스트
+- **민감정보 노출**: 로그·에러 페이지에 비밀번호/주민번호 출력 금지, 스택트레이스 화면 노출 금지
+- **WAF**: 웹 방화벽, 공격 패턴 요청 차단 (정상 요청이 403 나면 WAF 의심)
+
+@@ 암호화 / 해시 / 인코딩 차이 :: 암호화 해시 인코딩 base64 sha256 aes rsa bcrypt 단방향 양방향
+- **인코딩**(Base64, URL 인코딩): 형식 변환일 뿐, 누구나 복원 가능 → 보안 아님
+- **해시**(SHA-256): 단방향, 복원 불가 → 무결성 검증. 비밀번호는 `bcrypt`/`PBKDF2`처럼 솔트+반복 해시
+- **대칭키 암호화**(AES): 같은 키로 암·복호화 → 개인정보 컬럼 암호화
+- **비대칭키 암호화**(RSA, ECC): 공개키로 암호화, 개인키로 복호화 → TLS, 전자서명
+```bash
+echo -n 'text' | base64; echo 'dGV4dA==' | base64 -d
+sha256sum file.tar.gz
+```
+
+# 서버 구성
+@@ WEB 서버 vs WAS :: web was 차이 웹서버 apache nginx tomcat jeus weblogic 정적 동적
+- **WEB 서버**(Apache, Nginx, WebtoB): 정적 파일(HTML/JS/이미지) 제공, 리버스 프록시, SSL 처리
+- **WAS**(Tomcat, JEUS, WebLogic, JBoss): Java 코드 실행(Servlet/JSP/Spring), DB 연동
+- 일반 흐름: 클라이언트 → L4 → WEB(정적 처리, 동적 요청은 전달) → WAS → DB
+- 연동 방식: `mod_jk`/AJP(8009), `proxy_pass`(HTTP), WebtoB-JEUS 전용 연동
+
+@@ 로드밸런서 / L4 스위치 / VIP :: 로드밸런서 load balancer l4 vip 분산 라운드로빈 헬스체크 sticky
+- **VIP**: 로드밸런서가 대표로 받는 가상 IP. 사용자는 VIP로 접속, 뒤의 실제 서버들(Real Server)로 분배
+- 분산 방식: **라운드로빈**(순서대로) / **Least Connection**(연결 적은 곳) / **해시**(같은 IP는 같은 서버)
+- **헬스체크**: 주기적으로 서버 상태 확인, 응답 없으면 분배 제외 (보통 `/health` URL 또는 포트 체크)
+- **Sticky Session(세션 고정)**: 같은 사용자를 같은 서버로 → 세션 클러스터링 없을 때 필요
+- 배포 시 한 대씩 L4에서 제외(서비스 아웃) → 배포 → 투입
+
+@@ 이중화 / HA / Active-Active / Active-Standby :: 이중화 ha 고가용성 active standby failover 페일오버 클러스터
+- **HA(고가용성)**: 장애가 나도 서비스가 계속되도록 구성
+- **Active-Active**: 두 대 모두 서비스 (부하 분산 + 장애 시 나머지가 전체 처리)
+- **Active-Standby**: 한 대만 서비스, 장애 시 대기 서버로 전환(**Failover**). 다시 원래대로 = **Failback**
+- **SPOF**(Single Point of Failure): 하나만 있어서 죽으면 전체가 멈추는 지점 → 이중화 대상
+- **Split Brain**: 클러스터 통신 단절로 둘 다 자기가 Active라고 판단하는 상태
+
+@@ 세션 클러스터링 / 세션 공유 :: 세션 클러스터링 session clustering redis 세션공유 sticky 로그아웃
+WAS가 여러 대일 때 서버를 옮겨 다녀도 로그인이 유지되게 하는 방법입니다.
+- **Sticky Session**: L4가 같은 서버로만 보냄 (서버 다운 시 세션 소실)
+- **세션 복제**: WAS끼리 세션 복사 (Tomcat DeltaManager, JEUS 세션 서버)
+- **외부 세션 저장소**: Redis 등에 세션 저장 (Spring Session) → 가장 일반적
+- **토큰 방식(JWT)**: 서버가 세션을 저장하지 않음
+
+@@ 스케일 업 vs 스케일 아웃 :: scale up scale out 확장 수직 수평 오토스케일링
+- **스케일 업(수직)**: 서버 사양(CPU/메모리)을 올림 → 간단하지만 한계와 다운타임
+- **스케일 아웃(수평)**: 서버 대수를 늘림 → 무상태(stateless) 설계 필요(세션·파일 외부화)
+- **오토스케일링**: 부하에 따라 자동으로 서버 수 조절 (클라우드, K8s HPA)
+
+@@ 커넥션 풀 (DB Connection Pool) :: 커넥션풀 connection pool hikaricp dbcp max pool 커넥션 고갈 timeout
+DB 연결을 미리 만들어 두고 재사용합니다. 연결 생성 비용이 크기 때문입니다.
+- 주요 설정: 최대 개수(`maximumPoolSize`/`maxTotal`), 최소 유휴, 대기 타임아웃, 검증 쿼리(`SELECT 1 FROM DUAL`)
+- **커넥션 고갈**: 느린 쿼리·커넥션 미반환(close 누락) → `Connection is not available, request timed out` 류 오류
+- WAS 스레드 수 > 커넥션 풀 크기 일 때 대기가 생김. DB의 최대 세션 수(`processes`)도 함께 고려
+- 방화벽 세션 타임아웃보다 유휴 커넥션 유지 시간이 길면 끊긴 커넥션을 쓰게 됨 → 검증/maxLifetime 설정
+
+@@ 스레드 풀 / 행(Hang) 현상 :: 스레드풀 thread pool maxthreads hang 행 응답없음 먹통 tomcat
+- WAS는 요청마다 스레드 풀의 스레드를 하나 씀 (Tomcat `maxThreads` 기본 200)
+- 모든 스레드가 DB 대기·외부 API 대기에 묶이면 새 요청을 못 받음 → **행(Hang)**, 503/타임아웃
+- 진단: 스레드 덤프 3회(5초 간격) → 같은 위치에서 `WAITING`/`BLOCKED` 된 스레드 확인
+- 대책: 외부 호출 타임아웃 설정, 느린 쿼리 튜닝, 커넥션 풀·스레드 수 조정
+
+@@ JVM 메모리 / GC :: jvm heap 힙 gc garbage collection oom xmx metaspace full gc 메모리누수
+- **Heap**: 객체 저장 영역 (`-Xms` 초기, `-Xmx` 최대) — 운영에선 보통 같게 설정
+- **Metaspace**: 클래스 정보 (`-XX:MaxMetaspaceSize`)
+- **GC**: 안 쓰는 객체 정리. Full GC가 길면 그동안 애플리케이션이 멈춤(Stop-The-World)
+- **OOM**(OutOfMemoryError): `Java heap space`(힙 부족/누수), `Metaspace`, `unable to create native thread`(스레드 과다)
+- Java 9+ 기본 GC는 G1. GC 로그: `-Xlog:gc*:file=/logs/gc.log:time,uptime:filecount=5,filesize=20m`
+```bash
+java -Xms4g -Xmx4g -XX:+UseG1GC -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/logs/ -jar app.jar
+```
+
+@@ 캐시 / Redis :: 캐시 cache redis 메모리db ttl 캐시무효화 eviction
+- **캐시**: 자주 조회하는 결과를 빠른 저장소(메모리)에 보관 → DB 부하 감소
+- 고민할 점: 유효 시간(**TTL**), 원본 변경 시 캐시 **무효화**, 메모리 가득 찰 때 **eviction**(LRU 등)
+- **Redis**: 인메모리 키-값 저장소. 캐시, 세션 저장, 분산 락, 순위표 등에 사용
+```bash
+redis-cli -h 10.0.0.20 -p 6379 -a '비밀번호'
+PING                      # PONG
+KEYS user:*               # 운영에선 금지 (전체 스캔) → SCAN 0 MATCH user:* COUNT 100
+GET key; SET key value EX 60; TTL key; DEL key
+INFO memory
+```
+
+@@ 메시지 큐 (Kafka / RabbitMQ / MQ) :: 메시지큐 mq kafka rabbitmq 비동기 producer consumer topic 이벤트
+시스템 사이에 메시지를 쌓아 두는 중간 저장소로, 보내는 쪽과 받는 쪽을 분리(비동기)합니다.
+- **Producer**(보내는 쪽) → **Topic/Queue** → **Consumer**(받는 쪽)
+- 장점: 처리 속도 차이 흡수, 장애 격리, 재처리 가능
+- **Kafka**: 대용량 로그·이벤트 스트림, 파티션 단위 병렬, 메시지 보존 / **RabbitMQ**: 라우팅 유연, 작업 큐
+- **Consumer Lag**: 쌓였는데 아직 못 가져간 메시지 수 → 처리 지연 지표
+
+@@ CDN :: cdn 콘텐츠전송 정적파일 캐시 엣지
+사용자와 가까운 엣지 서버에 정적 파일(이미지·JS·동영상)을 캐시해 빠르게 전달합니다. 배포 후 옛 파일이 보이면 **캐시 퍼지(purge)** 또는 파일명에 버전(`app.3f2a.js`)을 붙입니다.
+
+# 스토리지 / 백업
+@@ RAID :: raid 0 1 5 10 디스크 미러링 스트라이핑 패리티
+- **RAID 0**: 스트라이핑, 빠름, 이중화 없음 (한 개 고장 = 전체 손실)
+- **RAID 1**: 미러링, 같은 데이터 2벌 (용량 50%)
+- **RAID 5**: 패리티 분산, 디스크 1개 고장 허용 (최소 3개)
+- **RAID 6**: 디스크 2개 고장 허용
+- **RAID 10**: 미러링 + 스트라이핑, 성능·안정성 좋음 (DB 서버에 흔함)
+
+@@ DAS / NAS / SAN / 오브젝트 스토리지 :: das nas san nfs 스토리지 s3 object storage 공유디스크
+- **DAS**: 서버에 직접 연결된 디스크
+- **NAS**: 네트워크로 파일 공유 (NFS, SMB/CIFS) → 여러 서버가 같은 폴더 사용 (업로드 파일 공유)
+- **SAN**: 전용 네트워크(FC/iSCSI)로 블록 디스크 제공 → DB용 고성능 스토리지
+- **오브젝트 스토리지**(S3 등): HTTP API로 파일(객체) 저장, 용량 무제한에 가까움
+
+@@ 백업 / RPO / RTO / DR :: 백업 rpo rto dr 재해복구 풀백업 증분 차등 스냅샷
+- **RPO**: 장애 시 **얼마 전 데이터까지** 복구할 수 있나 (데이터 손실 허용 범위)
+- **RTO**: 장애 후 **얼마 만에** 서비스를 복구하나 (복구 목표 시간)
+- **풀 백업** / **증분**(직전 백업 이후 변경분) / **차등**(마지막 풀 백업 이후 변경분)
+- **스냅샷**: 특정 시점의 디스크 상태 저장 (빠르지만 같은 스토리지면 백업 대체 불가)
+- **DR**: 재해복구 센터(원격지 복제). 백업은 **복구 테스트**를 해 봐야 의미가 있음
+
+# 배포 / 운영
+@@ CI / CD :: ci cd 지속적통합 지속적배포 jenkins gitlab ci 파이프라인 빌드 자동화
+- **CI(지속적 통합)**: 커밋마다 자동 빌드·테스트 → 통합 오류 조기 발견
+- **CD(지속적 배포/전달)**: 빌드 결과를 자동으로 스테이징/운영에 배포
+- 도구: Jenkins, GitLab CI, GitHub Actions, ArgoCD(K8s GitOps)
+- 일반 파이프라인: 소스 체크아웃 → 빌드 → 테스트 → 정적분석(SonarQube) → 패키징(jar/war/이미지) → 배포
+
+@@ 배포 전략 (롤링 / 블루그린 / 카나리) :: 배포 롤링 블루그린 카나리 무중단 rolling blue green canary 롤백
+- **롤링**: 서버를 한 대씩 순서대로 교체 → 일시적으로 구/신 버전 공존
+- **블루-그린**: 신규 환경(그린)을 통째로 준비 후 트래픽을 한 번에 전환 → 롤백이 즉시 가능, 자원 2배
+- **카나리**: 일부 사용자(5%)에게만 신버전 → 문제 없으면 점차 확대
+- 공통: **헬스체크**, **롤백 절차**, DB 스키마는 구/신 버전 모두 호환되게(컬럼 추가 먼저, 삭제는 나중)
+
+@@ 환경 구분 (로컬 / 개발 / 스테이징 / 운영) :: 개발계 검증계 운영계 dev stg prd 스테이징 환경
+- **로컬**: 개발자 PC / **개발(dev, 개발계)**: 통합 개발 테스트
+- **스테이징(stg, 검증계, QA)**: 운영과 최대한 같은 구성에서 최종 검증
+- **운영(prd, 운영계)**: 실제 서비스
+- 설정 분리: Spring `application-{profile}.yml` + `-Dspring.profiles.active=prd`
+
+@@ 모니터링 / APM / 로그 수집 :: 모니터링 apm 로그수집 prometheus grafana elk elasticsearch kibana 제니퍼 scouter 메트릭
+- **메트릭**: 숫자 지표(CPU, 메모리, TPS, 응답시간) → Prometheus + Grafana, Zabbix
+- **APM**: 애플리케이션 성능 추적(트랜잭션별 응답시간, 느린 SQL, 외부 호출) → 제니퍼, Scouter, Pinpoint, Whatap
+- **로그 수집**: 여러 서버 로그를 한 곳에서 검색 → ELK(Elasticsearch·Logstash·Kibana), Loki
+- 핵심 지표: **TPS**(초당 처리량), **응답시간**(평균/95퍼센타일), **에러율**, **동시 사용자**, 자원 사용률
+
+@@ 성능 용어 (TPS / Latency / Throughput) :: tps latency throughput 응답시간 처리량 동시사용자 부하테스트 jmeter
+- **Latency(지연)**: 요청 하나의 응답 시간 / **Throughput(처리량)**: 단위 시간당 처리 건수
+- **TPS**: Transactions Per Second / **QPS**: Queries Per Second
+- **p95/p99**: 상위 5%/1%를 제외한 최대 응답시간 → 평균보다 체감 성능에 가까움
+- **부하 테스트**: JMeter, nGrinder, k6 로 목표 TPS에서 응답시간·에러율 측정
+
+@@ 장애 대응 기본 순서 :: 장애 대응 트러블슈팅 점검 체크리스트 원인분석 장애조치
+1. **영향 범위 파악**: 전체/일부 사용자, 특정 기능, 시작 시각
+2. **최근 변경 확인**: 배포, 설정 변경, 인증서 만료, 방화벽 작업
+3. **자원 확인**: `top`, `free -h`, `df -h`, `ss -s`
+4. **로그 확인**: WAS 로그(에러·예외), 웹서버 에러 로그, `dmesg`(OOM)
+5. **의존성 확인**: DB 세션·락, 외부 연동 응답, 네트워크(`nc -zv`)
+6. **증거 확보 후 조치**: 스레드 덤프/힙 덤프 먼저 → 재기동 → 원인 분석 → 재발 방지
+
+# 컨테이너 / 클라우드
+@@ 컨테이너 vs VM :: 컨테이너 container vm 가상머신 도커 하이퍼바이저 이미지
+- **VM**: 하이퍼바이저 위에 OS 통째로 → 무겁지만 격리 강함
+- **컨테이너**: 호스트 커널을 공유, 프로세스 단위 격리 → 가볍고 빠름
+- **이미지**: 컨테이너 실행 템플릿 (읽기 전용 계층) / **컨테이너**: 이미지를 실행한 인스턴스
+- **레지스트리**: 이미지 저장소 (Docker Hub, Harbor, Nexus)
+
+@@ Docker 자주 쓰는 명령 :: docker 도커 run ps logs exec build images compose 컨테이너명령
+```bash
+docker ps -a                                   # 컨테이너 목록
+docker images
+docker run -d --name web -p 8080:80 -v /data:/usr/share/nginx/html nginx:1.27
+docker logs -f --tail 100 web
+docker exec -it web /bin/sh                    # 컨테이너 안으로
+docker stop web && docker rm web
+docker build -t myapp:1.0 .
+docker tag myapp:1.0 registry.local/myapp:1.0 && docker push registry.local/myapp:1.0
+docker save myapp:1.0 -o myapp.tar             # 폐쇄망 반입용 파일로
+docker load -i myapp.tar
+docker system df; docker system prune          # 용량 확인 / 정리
+docker compose up -d; docker compose logs -f; docker compose down
+```
+
+@@ Dockerfile 예시 (Java 앱) :: dockerfile 도커파일 이미지빌드 멀티스테이지 java
+```docker
+FROM eclipse-temurin:17-jdk AS build
+WORKDIR /src
+COPY . .
+RUN ./gradlew bootJar --no-daemon
+
+FROM eclipse-temurin:17-jre
+WORKDIR /app
+COPY --from=build /src/build/libs/*.jar app.jar
+ENV TZ=Asia/Seoul JAVA_OPTS="-Xms512m -Xmx512m"
+EXPOSE 8080
+USER 1000
+ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]
+```
+
+@@ docker-compose.yml 예시 :: docker compose yml 컴포즈 여러컨테이너
+```yaml
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+  app:
+    image: myapp:1.0
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+    restart: unless-stopped
+volumes:
+  dbdata:
+```
+
+@@ Kubernetes 핵심 개념 :: kubernetes k8s 쿠버네티스 pod deployment service ingress configmap namespace
+- **Pod**: 컨테이너 실행 최소 단위 (보통 컨테이너 1개)
+- **Deployment**: Pod 개수 유지·롤링 업데이트 관리 / **ReplicaSet**: 복제본 수 유지
+- **Service**: Pod 묶음에 고정 주소 제공 (ClusterIP 내부 / NodePort / LoadBalancer)
+- **Ingress**: 외부 HTTP(S) → 도메인·경로별로 Service에 라우팅
+- **ConfigMap / Secret**: 설정값 / 비밀값 분리
+- **Namespace**: 논리적 구획 (팀·환경별)
+- **Node**: 실제 서버 / **HPA**: 부하에 따라 Pod 자동 증감
+
+@@ kubectl 자주 쓰는 명령 :: kubectl k8s 명령 get pods logs describe exec apply rollout
+```bash
+kubectl get pods -n myns -o wide
+kubectl get all -n myns
+kubectl describe pod mypod-xxx -n myns          # 이벤트 (CrashLoopBackOff, ImagePullBackOff 원인)
+kubectl logs -f mypod-xxx -n myns --tail=200
+kubectl logs mypod-xxx -n myns --previous       # 재시작 전 로그
+kubectl exec -it mypod-xxx -n myns -- /bin/sh
+kubectl apply -f deploy.yaml
+kubectl rollout restart deployment/myapp -n myns
+kubectl rollout undo deployment/myapp -n myns   # 이전 버전으로
+kubectl scale deployment/myapp --replicas=3 -n myns
+kubectl port-forward svc/myapp 8080:80 -n myns
+kubectl top pods -n myns
+```
+
+@@ 클라우드 기본 용어 (IaaS / PaaS / SaaS) :: iaas paas saas 클라우드 리전 가용영역 az 온프레미스
+- **온프레미스**: 자체 전산실에 서버 보유
+- **IaaS**: 서버·네트워크·스토리지를 빌려 씀 (EC2, 가상 서버)
+- **PaaS**: 실행 환경까지 제공, 코드만 올림 (관리형 DB, App Service)
+- **SaaS**: 완성된 서비스 사용 (메일, 협업 도구)
+- **리전**: 지리적 위치 / **가용 영역(AZ)**: 리전 안의 독립된 데이터센터 → 다중 AZ로 이중화
+
+# 웹서버 설정
+@@ Nginx 리버스 프록시 설정 :: nginx 리버스프록시 proxy_pass upstream 설정 로드밸런싱 conf
+```conf
+upstream was {
+    server 10.0.0.11:8080 max_fails=3 fail_timeout=10s;
+    server 10.0.0.12:8080 max_fails=3 fail_timeout=10s;
+}
+server {
+    listen 80;
+    server_name app.company.local;
+    client_max_body_size 50m;                 # 업로드 크기 (413 오류)
+
+    location /static/ { root /app/web; expires 7d; }
+
+    location / {
+        proxy_pass http://was;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;               # 504 발생 시 조정
+    }
+}
+```
+```bash
+nginx -t && systemctl reload nginx     # 문법 검사 후 적용
+```
+
+@@ Nginx HTTPS 설정 :: nginx https ssl 인증서 443 리다이렉트 tls 설정
+```conf
+server {
+    listen 80;
+    server_name app.company.com;
+    return 301 https://$host$request_uri;
+}
+server {
+    listen 443 ssl;
+    server_name app.company.com;
+    ssl_certificate     /etc/nginx/ssl/fullchain.crt;   # 서버 + 중간 인증서
+    ssl_certificate_key /etc/nginx/ssl/server.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    location / { proxy_pass http://was; }
+}
+```
+
+@@ Tomcat 주요 경로 / 설정 :: tomcat 톰캣 server.xml catalina.out 포트 설정 경로 maxthreads
+- `conf/server.xml`: 포트(`Connector port="8080"`), `maxThreads`, `connectionTimeout`, `URIEncoding="UTF-8"`
+- `conf/context.xml`: JNDI DataSource 설정
+- `bin/setenv.sh`: `JAVA_OPTS`/`CATALINA_OPTS` (힙 크기 등) — 직접 만들어 사용
+- `logs/catalina.out`: 표준출력 로그 / `logs/localhost_access_log.*`: 접근 로그
+- `webapps/`: 배포 디렉토리 (`ROOT.war` → `/` 경로)
+```bash
+$CATALINA_HOME/bin/startup.sh
+$CATALINA_HOME/bin/shutdown.sh
+tail -f $CATALINA_HOME/logs/catalina.out
+```
+
+# 개발 용어
+@@ REST API 설계 기본 :: rest api restful 설계 url 규칙 리소스 엔드포인트
+- URL은 **명사(자원)**, 행위는 **HTTP 메서드**로: `GET /users/3`, `POST /users`, `DELETE /users/3`
+- 복수형, 소문자, 하이픈: `/order-items` / 계층: `/users/3/orders`
+- 필터·정렬·페이징은 쿼리스트링: `/orders?status=done&sort=-date&page=2&size=20`
+- 응답 코드를 의미에 맞게 (생성 201, 검증 실패 400, 권한 403, 없음 404)
+
+@@ 동기 / 비동기 / 블로킹 / 논블로킹 :: 동기 비동기 sync async blocking non-blocking 블로킹
+- **동기**: 결과를 받을 때까지 기다린 뒤 다음 작업 / **비동기**: 요청만 보내고 결과는 나중에(콜백·이벤트)
+- **블로킹**: 호출한 스레드가 멈춰 대기 / **논블로킹**: 바로 반환하고 다른 일 수행
+- 배치·외부 연동에서는 타임아웃·재시도·멱등성(같은 요청을 여러 번 보내도 결과가 같음)을 함께 설계
+
+@@ 트랜잭션 ACID / 격리 수준 :: 트랜잭션 acid 격리수준 isolation dirty read phantom 원자성 일관성
+- **A**tomicity(원자성: 전부 성공 or 전부 실패) / **C**onsistency(일관성) / **I**solation(격리) / **D**urability(지속성)
+- 격리 수준: READ UNCOMMITTED < **READ COMMITTED**(Oracle 기본) < REPEATABLE READ(MySQL 기본) < SERIALIZABLE
+- 문제 현상: Dirty Read(커밋 전 데이터 읽음), Non-repeatable Read(다시 읽으니 값이 바뀜), Phantom Read(없던 행이 생김)
+
+@@ 인코딩 (UTF-8 / EUC-KR / MS949) 깨짐 :: 인코딩 한글깨짐 utf-8 euc-kr ms949 cp949 encoding 깨짐 bom
+- **UTF-8**: 한글 3바이트, 표준 / **EUC-KR**: 한글 2바이트, 완성형 2,350자만 / **MS949(CP949)**: EUC-KR 확장 (윈도우 기본)
+- 깨짐 위치 확인: 파일 인코딩(`file -i`), DB 캐릭터셋, WAS `URIEncoding`, 응답 `Content-Type; charset`, JVM `-Dfile.encoding`
+- 엑셀 CSV 한글 깨짐 → UTF-8 **BOM** 추가
+- Oracle 캐릭터셋 확인: `SELECT value FROM nls_database_parameters WHERE parameter = 'NLS_CHARACTERSET';`
+
+@@ 빌드 도구 (Maven / Gradle) :: maven gradle 빌드 mvn pom.xml build.gradle 의존성 nexus
+```bash
+mvn clean package -DskipTests           # target/*.jar|war
+mvn dependency:tree                      # 의존성 트리 (충돌 확인)
+mvn -o package                           # 오프라인 모드
+./gradlew clean build -x test            # build/libs/*.jar
+./gradlew dependencies --configuration runtimeClasspath
+```
+폐쇄망에서는 사내 **Nexus/Artifactory**를 저장소로 지정(`settings.xml`의 mirror, `init.gradle`)합니다.
+</script>
+<script type="text/x-devdict" data-id="git" data-name="Git" data-lang="bash">
+# 기본
+@@ 처음 설정 :: git config 사용자 이름 이메일 설정 초기설정 crlf
+```bash
+git config --global user.name "홍길동"
+git config --global user.email "me@company.com"
+git config --global core.autocrlf input      # Windows는 true
+git config --global core.quotepath false     # 한글 파일명 깨짐 방지
+git config --global init.defaultBranch main
+git config --list
+```
+
+@@ 저장소 만들기 / 복제 :: git init clone 저장소 복제 원격
+```bash
+git init
+git clone http://gitlab.company.local/team/app.git
+git clone -b develop --depth 1 <url>        # 특정 브랜치, 최신 커밋만
+git remote -v
+git remote add origin <url>
+git remote set-url origin <새url>
+```
+
+@@ 상태 확인 / 스테이징 / 커밋 :: git status add commit 커밋 스테이징 diff
+```bash
+git status -s
+git diff                     # 스테이징 안 된 변경
+git diff --staged            # 스테이징된 변경
+git add file.java
+git add -p                   # 변경 덩어리별로 골라 담기
+git commit -m "주문 조회 페이징 추가"
+git commit --amend           # 직전 커밋 메시지/내용 수정 (push 전만)
+```
+
+@@ 커밋 이력 보기 :: git log 이력 히스토리 graph oneline blame 누가수정
+```bash
+git log --oneline --graph --all -20
+git log -p -- src/Order.java          # 파일 변경 이력 + 내용
+git log --author="kim" --since="2 weeks ago"
+git log -S "TB_USER"                  # 해당 문자열이 추가/삭제된 커밋
+git show <커밋해시>
+git blame -L 100,120 Order.java       # 줄별 마지막 수정자
+```
+
+# 브랜치
+@@ 브랜치 생성 / 전환 / 삭제 :: git branch switch checkout 브랜치 생성 삭제
+```bash
+git branch -a                  # 전체 (원격 포함)
+git switch -c feature/login    # 생성 + 전환 (구: git checkout -b)
+git switch develop
+git branch -d feature/login    # 병합된 브랜치 삭제
+git branch -D feature/login    # 강제 삭제
+git push origin --delete feature/login
+```
+
+@@ 원격 동기화 (fetch / pull / push) :: git fetch pull push 원격 업로드 동기화 upstream
+```bash
+git fetch origin
+git pull                       # fetch + merge
+git pull --rebase              # merge 커밋 없이 내 커밋을 위로
+git push -u origin feature/login   # 처음 push 시 추적 설정
+git push
+```
+
+@@ merge / rebase / 충돌 해결 :: git merge rebase conflict 충돌 병합 해결
+```bash
+git switch develop && git merge feature/login
+# 충돌 시: 파일에서 <<<<<<< ======= >>>>>>> 부분 정리 후
+git add 충돌파일 && git commit             # merge 중일 때
+git rebase --continue                      # rebase 중일 때
+git merge --abort / git rebase --abort     # 취소
+```
+이미 push한 공용 브랜치는 rebase 하지 마세요(이력이 바뀜).
+
+@@ 특정 커밋만 가져오기 (cherry-pick) :: git cherry-pick 커밋 가져오기 핫픽스
+```bash
+git cherry-pick <커밋해시>
+git cherry-pick A^..B              # A부터 B까지
+```
+
+# 되돌리기
+@@ 변경 취소 (restore / reset / revert) :: git restore reset revert 되돌리기 취소 롤백
+```bash
+git restore file.java              # 작업 중 변경 버리기
+git restore --staged file.java     # add 취소
+git reset --soft HEAD~1            # 직전 커밋 취소 (변경은 스테이징에 남김)
+git reset --hard HEAD~1            # 직전 커밋 + 변경 모두 삭제 (주의)
+git revert <커밋해시>              # 되돌리는 새 커밋 생성 → 이미 push한 경우 이 방법
+```
+
+@@ 임시 저장 (stash) :: git stash 임시저장 작업보관 pop
+```bash
+git stash push -m "작업중"         # 변경 임시 보관
+git stash list
+git stash pop                      # 꺼내기 (목록에서 제거)
+git stash apply stash@{1}          # 꺼내기 (목록 유지)
+```
+
+@@ 잃어버린 커밋 찾기 (reflog) :: git reflog 복구 실수 reset 되살리기
+reset --hard 로 날린 커밋도 reflog에 남아 있습니다.
+```bash
+git reflog
+git reset --hard HEAD@{3}
+```
+
+@@ 태그 :: git tag 태그 릴리즈 버전
+```bash
+git tag -a v1.2.0 -m "1.2.0 릴리즈"
+git push origin v1.2.0
+git tag -l "v1.*"
+```
+
+@@ .gitignore 예시 :: gitignore 제외 무시 파일
+```text
+# 빌드 결과
+target/
+build/
+*.class
+# IDE
+.idea/
+*.iml
+.vscode/
+# 로그·환경
+*.log
+.env
+application-local.yml
+```
+이미 커밋된 파일은 `git rm --cached 파일` 후 커밋해야 무시됩니다.
+</script>
+
+<script>
+(function(){
+"use strict";
+
+/* ───────── 데이터 파싱 ─────────
+   각 <script type="text/x-devdict"> 블록이 한 분류입니다. 형식:
+     # 하위분류
+     @@ 제목 :: 검색 키워드(공백 구분)
+     설명 문단 (`인라인코드`, **굵게**)
+     - 목록
+     ```언어
+     코드
+     ```
+*/
+const CATS = [];
+const ALL = [];
+document.querySelectorAll('script[type="text/x-devdict"]').forEach(function(s){
+  const cat = { id:s.dataset.id, name:s.dataset.name, lang:s.dataset.lang||'text', entries:[], subs:[] };
+  CATS.push(cat);
+  parse(cat, s.textContent);
+});
+
+function parse(cat, src){
+  const lines = src.replace(/\r/g,'').split('\n');
+  let sub = '일반', e = null, code = null;
+  function flush(){
+    if(!e) return;
+    e.id = cat.id + ':' + e.title;
+    e.hay = {
+      title: e.title.toLowerCase(),
+      keys: e.keys.toLowerCase(),
+      sub: e.sub.toLowerCase(),
+      desc: e.body.filter(function(b){return b.t!=='code';}).map(function(b){return b.text;}).join(' ').toLowerCase(),
+      code: e.body.filter(function(b){return b.t==='code';}).map(function(b){return b.text;}).join(' ').toLowerCase()
+    };
+    cat.entries.push(e); ALL.push(e);
+    e = null;
+  }
+  for(let i=0;i<lines.length;i++){
+    const raw = lines[i];
+    if(code){
+      if(/^```\s*$/.test(raw)){
+        while(code.lines.length && !code.lines[code.lines.length-1].trim()) code.lines.pop();
+        e.body.push({t:'code', lang:code.lang, text:code.lines.join('\n')}); code = null;
+      } else code.lines.push(raw);
+      continue;
+    }
+    if(raw.startsWith('# ')){ flush(); sub = raw.slice(2).trim(); if(cat.subs.indexOf(sub)<0) cat.subs.push(sub); continue; }
+    if(raw.startsWith('@@ ')){
+      flush();
+      const h = raw.slice(3); const k = h.indexOf(' :: ');
+      e = { cat:cat.id, sub:sub, title:(k<0?h:h.slice(0,k)).trim(), keys:(k<0?'':h.slice(k+4)).trim(), body:[] };
+      if(cat.subs.indexOf(sub)<0) cat.subs.push(sub);
+      continue;
+    }
+    if(!e) continue;
+    const m = raw.match(/^```([\w+-]*)\s*$/);
+    if(m){ code = { lang:(m[1]||cat.lang), lines:[] }; continue; }
+    if(!raw.trim()) continue;
+    if(/^- /.test(raw)) e.body.push({t:'li', text:raw.slice(2)});
+    else e.body.push({t:'p', text:raw});
+  }
+  if(code && e) e.body.push({t:'code', lang:code.lang, text:code.lines.join('\n')});
+  flush();
+}
+const CAT = {}; CATS.forEach(function(c){ CAT[c.id] = c; });
+
+/* ───────── 코드 하이라이트 (언어별 간단 토크나이저) ───────── */
+const W = function(s){ const o = Object.create(null); s.split(/\s+/).forEach(function(w){ if(w) o[w]=1; }); return o; };
+const LANG = {
+  java: { label:'Java', ci:false,
+    kw:W('abstract assert boolean break byte case catch char class continue default do double else enum extends final finally float for if implements import instanceof int interface long native new package private protected public return short static super switch synchronized this throw throws transient try void volatile while var record yield true false null sealed permits'),
+    fn:W(''), cm:'\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/', str:'"""[\\s\\S]*?"""|"(?:\\\\.|[^"\\\\\\n])*"|\'(?:\\\\.|[^\'\\\\\\n])*\'', at:true, types:true },
+  js: { label:'JavaScript', ci:false,
+    kw:W('async await break case catch class const continue debugger default delete do else export extends finally for from function if import in instanceof let new of return static super switch this throw try typeof var void while with yield true false null undefined'),
+    fn:W('console document window JSON Math Object Array Promise Date String Number Map Set RegExp Error localStorage sessionStorage parseInt parseFloat setTimeout setInterval clearTimeout clearInterval structuredClone'),
+    cm:'\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/', str:'`(?:\\\\.|[^`\\\\])*`|"(?:\\\\.|[^"\\\\\\n])*"|\'(?:\\\\.|[^\'\\\\\\n])*\'' },
+  py: { label:'Python', ci:false,
+    kw:W('and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield match case self'),
+    fn:W('print len range enumerate zip map filter sorted reversed sum min max abs open int str float list dict set tuple bool type isinstance input any all round super format repr iter next'),
+    cm:'(?:^|(?<=\\s))#[^\\n]*', str:'[rbfRBF]{0,2}"""[\\s\\S]*?"""|[rbfRBF]{0,2}\'\'\'[\\s\\S]*?\'\'\'|[rbfRBF]{0,2}"(?:\\\\.|[^"\\\\\\n])*"|[rbfRBF]{0,2}\'(?:\\\\.|[^\'\\\\\\n])*\'', at:true },
+  sql: { label:'SQL', ci:true,
+    kw:W('select from where and or not in is null like between exists join inner left right full outer cross on using group by order having union all minus intersect insert into values update set delete merge when matched then else end case create table view index sequence synonym alter drop truncate add modify rename column primary key foreign references unique constraint default commit rollback savepoint grant revoke to with as distinct connect prior start level over partition rows range unbounded preceding following current row asc desc nulls first last fetch next only offset begin declare exception if elsif loop for while exit return procedure function package body trigger before after each replace cursor open close type rowtype varchar2 number date timestamp clob blob char integer pivot unpivot dual rownum rowid sysdate systimestamp siblings nocycle cascade purge global temporary preserve escape interval within percent ties lock nowait wait of explain plan immediate bulk collect forall execute raise others notfound found isopen is'),
+    fn:W('count sum avg min max nvl nvl2 decode coalesce nullif to_char to_date to_number to_timestamp substr substrb instr length lengthb trim ltrim rtrim lpad rpad replace upper lower initcap concat round trunc ceil floor mod abs add_months months_between last_day next_day extract listagg row_number rank dense_rank lag lead first_value last_value ntile ratio_to_report sys_connect_by_path connect_by_root connect_by_isleaf regexp_like regexp_substr regexp_replace regexp_instr regexp_count greatest least cast sys_guid dbms_output put_line dbms_xplan display_cursor display chr ascii xmlagg xmlelement wm_concat sign power sqrt userenv sys_context'),
+    cm:'--[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/', str:'\'(?:\'\'|[^\'])*\'' },
+  bash: { label:'Shell', ci:false,
+    kw:W('if then else elif fi for in do done while until case esac function return export local readonly source alias unset set shift exit break continue'),
+    fn:W('sudo echo cd ls cat grep find awk sed xargs sort uniq head tail cut tr wc chmod chown cp mv rm mkdir ln ps kill top df du tar ssh scp rsync curl wget systemctl journalctl git docker kubectl printf read test'),
+    cm:'(?:^|(?<=\\s))#[^\\n]*', str:'"(?:\\\\.|[^"\\\\])*"|\'[^\'\\n]*\'', vars:'\\$\\{[^}\\n]*\\}|\\$\\([^)\\n]*\\)|\\$[A-Za-z_]\\w*|\\$[@#?*!$0-9]' },
+  yaml: { label:'YAML', ci:false, kw:W('true false null yes no'), fn:W(''), cm:'(?:^|(?<=\\s))#[^\\n]*', str:'"(?:\\\\.|[^"\\\\\\n])*"|\'[^\'\\n]*\'', yamlKey:true },
+  conf: { label:'Config', ci:false, kw:W('server location listen proxy_pass proxy_set_header root index upstream include return rewrite try_files ssl_certificate ssl_certificate_key server_name worker_processes events http'), fn:W(''), cm:'(?:^|(?<=\\s))#[^\\n]*', str:'"(?:\\\\.|[^"\\\\\\n])*"|\'[^\'\\n]*\'' },
+  docker: { label:'Dockerfile', ci:false, kw:W('FROM RUN CMD ENTRYPOINT COPY ADD ENV ARG WORKDIR EXPOSE VOLUME USER LABEL HEALTHCHECK AS'), fn:W(''), cm:'(?:^|(?<=\\s))#[^\\n]*', str:'"(?:\\\\.|[^"\\\\\\n])*"' },
+  xml: { label:'XML', ci:false, kw:W(''), fn:W(''), cm:'<!--[\\s\\S]*?-->', str:'"[^"\\n]*"|\'[^\'\\n]*\'', tags:true },
+  text: { label:'Text', plain:true }
+};
+const ALIAS = { javascript:'js', ts:'js', python:'py', sh:'bash', shell:'bash', plsql:'sql', oracle:'sql', nginx:'conf', ini:'conf', properties:'conf', dockerfile:'docker', html:'xml', yml:'yaml', txt:'text' };
+function langOf(l){ l = (l||'text').toLowerCase(); l = ALIAS[l]||l; return LANG[l] ? l : 'text'; }
+
+const RX = {};
+function rxFor(id){
+  if(RX[id]) return RX[id];
+  const L = LANG[id]; const parts = []; const kinds = [];
+  function add(k, p){ if(p){ parts.push('('+p+')'); kinds.push(k); } }
+  add('cm', L.cm); add('str', L.str);
+  if(L.vars) add('var', L.vars);
+  if(L.tags) add('kw', '<\\/?[\\w:.-]+|\\/?>');
+  if(L.at) add('at', '@[A-Za-z_][\\w.]*');
+  if(L.yamlKey) add('fn', '^[ \\t-]*[\\w.\\-/]+(?=\\s*:)');
+  add('num', '\\b\\d+(?:\\.\\d+)?[lLfFdD]?\\b');
+  add('w', '[A-Za-z_][\\w]*');
+  return RX[id] = { re:new RegExp(parts.join('|'), 'gm'), kinds:kinds };
+}
+function esc(s){ return s.replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function highlight(code, lang){
+  const id = langOf(lang); const L = LANG[id];
+  if(L.plain) return esc(code);
+  const R = rxFor(id); const re = R.re; re.lastIndex = 0;
+  let out = '', last = 0, m;
+  while((m = re.exec(code))){
+    if(m[0] === ''){ re.lastIndex++; continue; }
+    out += esc(code.slice(last, m.index));
+    let gi = 1; while(m[gi] === undefined) gi++;
+    let k = R.kinds[gi-1]; const t = m[0];
+    if(k === 'w'){
+      const key = L.ci ? t.toLowerCase() : t;
+      if(L.kw[key]) k = 'kw';
+      else if(L.fn[key]) k = 'fn';
+      else if(L.types && /^[A-Z][a-z0-9]\w*$/.test(t)) k = 'type';
+      else if(code.charAt(m.index + t.length) === '(' && (id==='java'||id==='js'||id==='py')) k = 'fn';
+      else k = null;
+    }
+    out += k ? '<span class="t-'+k+'">'+esc(t)+'</span>' : esc(t);
+    last = m.index + t.length;
+  }
+  return out + esc(code.slice(last));
+}
+
+/* ───────── 인라인 서식 ───────── */
+function inline(s){
+  return s.split('`').map(function(part, i){
+    if(i % 2) return '<code class="ic" title="클릭하여 복사">'+esc(part)+'</code>';
+    return esc(part).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  }).join('');
+}
+
+/* ───────── 상태 ───────── */
+const LS = {
+  get:function(k, d){ try{ const v = localStorage.getItem('devdict.'+k); return v == null ? d : JSON.parse(v); }catch(_){ return d; } },
+  set:function(k, v){ try{ localStorage.setItem('devdict.'+k, JSON.stringify(v)); }catch(_){} }
+};
+let favs = new Set(LS.get('fav', []));
+const st = { q:'', cat:'all', sub:null };
+const PAGE = 80;
+let shown = PAGE, results = [], active = -1;
+
+const $ = function(id){ return document.getElementById(id); };
+const qEl = $('q'), listEl = $('list'), sideEl = $('side'), mainEl = $('main');
+
+/* ───────── 검색 ───────── */
+function terms(q){ return q.toLowerCase().split(/\s+/).filter(Boolean); }
+function score(e, ts){
+  let s = 0; const h = e.hay;
+  for(let i=0;i<ts.length;i++){
+    const t = ts[i]; let best = 0;
+    if(h.title.indexOf(t) >= 0) best = h.title.indexOf(t) === 0 ? 14 : 10;
+    if(best < 7 && h.keys.indexOf(t) >= 0) best = 7;
+    if(best < 5 && h.sub.indexOf(t) >= 0) best = 5;
+    if(best < 3 && h.desc.indexOf(t) >= 0) best = 3;
+    if(best < 1 && h.code.indexOf(t) >= 0) best = 1;
+    if(!best) return 0;
+    s += best;
+  }
+  if(ts.length > 1 && h.title.indexOf(ts.join(' ')) >= 0) s += 6;
+  return s;
+}
+function inScope(e){
+  if(st.cat === 'fav') return favs.has(e.id);
+  if(st.cat !== 'all' && e.cat !== st.cat) return false;
+  if(st.sub && e.sub !== st.sub) return false;
+  return true;
+}
+function run(){
+  const ts = terms(st.q);
+  const counts = { all:0, fav:0 };
+  CATS.forEach(function(c){ counts[c.id] = 0; });
+  const subCounts = {};
+  const hits = [];
+  ALL.forEach(function(e, idx){
+    const sc = ts.length ? score(e, ts) : 1;
+    if(!sc) return;
+    counts.all++; counts[e.cat]++;
+    if(favs.has(e.id)) counts.fav++;
+    if(e.cat === st.cat) subCounts[e.sub] = (subCounts[e.sub]||0) + 1;
+    if(inScope(e)) hits.push({ e:e, s:sc, i:idx });
+  });
+  if(ts.length) hits.sort(function(a, b){ return b.s - a.s || a.i - b.i; });
+  results = hits.map(function(h){ return h.e; });
+  shown = PAGE; active = -1;
+  renderSide(counts, subCounts);
+  renderList(ts);
+  $('stat').textContent = ts.length ? results.length + '건 검색됨' : '총 ' + ALL.length + '개 항목';
+  $('sb').classList.toggle('has', !!st.q);
+  saveHash();
+}
+
+/* ───────── 렌더링 ───────── */
+function renderSide(counts, subCounts){
+  let h = '<h4>분류</h4><div class="nav">';
+  h += navBtn('all', '전체', 'var(--accent)', counts.all, st.cat === 'all');
+  h += navBtn('fav', '★ 즐겨찾기', 'var(--c-fav)', counts.fav, st.cat === 'fav');
+  CATS.forEach(function(c){
+    h += navBtn(c.id, c.name, 'var(--c-'+c.id+')', counts[c.id], st.cat === c.id && !st.sub);
+    if(st.cat === c.id){
+      h += '<div class="subs">';
+      c.subs.forEach(function(s){
+        const n = subCounts[s] || 0;
+        h += '<button data-sub="'+esc(s)+'" class="'+(st.sub === s ? 'on' : '')+'">'+esc(s)+'<span class="cnt'+(n?'':' zero')+'">'+n+'</span></button>';
+      });
+      h += '</div>';
+    }
+  });
+  h += '</div>';
+  h += '<div class="help"><div><span class="kbd">/</span><span class="kbd">Ctrl K</span>검색</div>'
+     + '<div><span class="kbd">↑</span><span class="kbd">↓</span>항목 이동</div>'
+     + '<div><span class="kbd">Enter</span>선택 항목 코드 복사</div>'
+     + '<div><span class="kbd">Esc</span>검색어 지우기</div>'
+     + '<div style="margin-top:8px">코드 블록의 <b>복사</b> 버튼이나<br>회색 <code class="ic">인라인코드</code>를 누르면 복사됩니다.</div></div>';
+  sideEl.innerHTML = h;
+}
+function navBtn(id, name, color, n, on){
+  return '<button data-cat="'+id+'" class="'+(on?'on':'')+'"><span class="dot" style="background:'+color+'"></span>'+esc(name)+'<span class="cnt'+(n?'':' zero')+'">'+n+'</span></button>';
+}
+
+function cardHTML(e, idx){
+  const c = CAT[e.cat];
+  let h = '<article class="card" data-idx="'+idx+'" id="'+esc(anchor(e))+'"><div class="card-h"><h3>'+esc(e.title)+'</h3>';
+  if(st.q || st.cat === 'all' || st.cat === 'fav') h += '<span class="badge c" style="color:var(--c-'+e.cat+')">'+esc(c.name)+'</span>';
+  if(st.q || st.cat === 'fav') h += '<span class="badge">'+esc(e.sub)+'</span>';
+  h += '<span class="acts"><button class="ibtn'+(favs.has(e.id)?' fav':'')+'" data-act="fav" title="즐겨찾기">'+(favs.has(e.id)?'★':'☆')+'</button>'
+     + '<button class="ibtn" data-act="link" title="이 항목 링크 복사">🔗</button></span></div>';
+  let inList = false;
+  e.body.forEach(function(b, bi){
+    if(b.t === 'li'){ if(!inList){ h += '<ul>'; inList = true; } h += '<li>'+inline(b.text)+'</li>'; return; }
+    if(inList){ h += '</ul>'; inList = false; }
+    if(b.t === 'p') h += '<p>'+inline(b.text)+'</p>';
+    else h += '<div class="code"><div class="code-h"><span>'+esc(LANG[langOf(b.lang)].label)+'</span><button class="copy" data-act="copy" data-b="'+bi+'">복사</button></div><pre><code>'+highlight(b.text, b.lang)+'</code></pre></div>';
+  });
+  if(inList) h += '</ul>';
+  return h + '</article>';
+}
+function anchor(e){ return 'e-' + e.cat + '-' + e.title.replace(/[^\w가-힣]+/g, '_').slice(0, 60); }
+
+function renderList(ts){
+  if(!results.length){
+    listEl.innerHTML = st.cat === 'fav' && !st.q
+      ? '<div class="empty"><b>즐겨찾기가 비어 있습니다.</b><br>항목 오른쪽 위 ☆ 를 눌러 자주 쓰는 항목을 모아 두세요.</div>'
+      : '<div class="empty"><b>"'+esc(st.q)+'"</b> 에 맞는 항목이 없습니다.<br><br>· 띄어쓰기로 여러 단어를 넣으면 모두 포함된 항목만 찾습니다. 단어를 줄여 보세요.<br>· 한글/영문 둘 다 시도해 보세요 (예: <b>날짜</b> / <b>date</b>).<br>· 왼쪽에서 <b>전체</b> 분류를 선택했는지 확인하세요.</div>';
+    return;
+  }
+  const grouped = !ts.length;
+  let h = '', lastKey = '';
+  const n = Math.min(shown, results.length);
+  for(let i=0;i<n;i++){
+    const e = results[i];
+    if(grouped){
+      const key = e.cat + '|' + e.sub;
+      if(key !== lastKey){
+        const cnt = results.filter(function(x){ return x.cat === e.cat && x.sub === e.sub; }).length;
+        h += '<div class="group-h"><span class="cat" style="color:var(--c-'+e.cat+')">'+esc(CAT[e.cat].name)+'</span><h2>'+esc(e.sub)+'</h2><span class="n">'+cnt+'</span></div>';
+        lastKey = key;
+      }
+    }
+    h += cardHTML(e, i);
+  }
+  if(results.length > n) h += '<button class="more" id="more">더 보기 ('+(results.length - n)+'개 남음)</button>';
+  listEl.innerHTML = h;
+  if(ts.length) markTerms(listEl, ts);
+}
+
+function markTerms(root, ts){
+  const re = new RegExp('(' + ts.map(function(t){ return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).sort(function(a,b){ return b.length - a.length; }).join('|') + ')', 'gi');
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode:function(n){
+    const p = n.parentNode; if(!p || p.closest('button,.code-h,.badge')) return NodeFilter.FILTER_REJECT;
+    re.lastIndex = 0; return re.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+  }});
+  const nodes = []; while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(function(node){
+    const frag = document.createDocumentFragment(); const s = node.nodeValue; let last = 0, m;
+    re.lastIndex = 0;
+    while((m = re.exec(s))){
+      if(m.index > last) frag.appendChild(document.createTextNode(s.slice(last, m.index)));
+      const mk = document.createElement('mark'); mk.textContent = m[0]; frag.appendChild(mk);
+      last = m.index + m[0].length;
+    }
+    if(last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
+    node.parentNode.replaceChild(frag, node);
+  });
+}
+
+/* ───────── 복사 ───────── */
+function copyText(text, msg){
+  function fallback(){
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast(msg || '복사했습니다'); }catch(_){ toast('복사 실패: 직접 선택해 복사하세요'); }
+    document.body.removeChild(ta);
+  }
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(function(){ toast(msg || '복사했습니다'); }, fallback);
+  } else fallback();
+}
+let toastT;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove('show'); }, 1300); }
+
+function firstCode(e){ for(let i=0;i<e.body.length;i++) if(e.body[i].t === 'code') return e.body[i].text; return null; }
+
+/* ───────── 이벤트 ───────── */
+let qT;
+qEl.addEventListener('input', function(){ clearTimeout(qT); qT = setTimeout(function(){ st.q = qEl.value.trim(); run(); mainEl.scrollTop = 0; }, 90); });
+$('clear').addEventListener('click', function(){ qEl.value = ''; st.q = ''; run(); qEl.focus(); });
+
+sideEl.addEventListener('click', function(ev){
+  const b = ev.target.closest('button'); if(!b) return;
+  if(b.dataset.cat){ st.cat = b.dataset.cat; st.sub = null; }
+  else if(b.dataset.sub != null){ st.sub = st.sub === b.dataset.sub ? null : b.dataset.sub; }
+  run(); mainEl.scrollTop = 0;
+});
+
+listEl.addEventListener('click', function(ev){
+  if(ev.target.id === 'more'){ shown += PAGE; renderList(terms(st.q)); return; }
+  const ic = ev.target.closest('.ic');
+  if(ic){ copyText(ic.textContent, '복사: ' + (ic.textContent.length > 40 ? ic.textContent.slice(0, 40) + '…' : ic.textContent)); return; }
+  const b = ev.target.closest('[data-act]'); if(!b) return;
+  const card = b.closest('.card'); const e = results[+card.dataset.idx];
+  if(b.dataset.act === 'copy'){
+    copyText(e.body[+b.dataset.b].text, '코드를 복사했습니다');
+    b.textContent = '✓ 복사됨'; b.classList.add('done');
+    setTimeout(function(){ b.textContent = '복사'; b.classList.remove('done'); }, 1200);
+  } else if(b.dataset.act === 'fav'){
+    if(favs.has(e.id)) favs.delete(e.id); else favs.add(e.id);
+    LS.set('fav', Array.from(favs));
+    const keep = mainEl.scrollTop; run(); mainEl.scrollTop = keep;
+  } else if(b.dataset.act === 'link'){
+    const url = location.href.split('#')[0] + '#q=' + encodeURIComponent(e.title) + '&cat=' + e.cat;
+    copyText(url, '이 항목으로 바로 가는 링크를 복사했습니다');
+  }
+});
+
+function setActive(i){
+  const cards = listEl.querySelectorAll('.card'); if(!cards.length) return;
+  i = Math.max(0, Math.min(cards.length - 1, i));
+  if(active >= 0 && cards[active]) cards[active].classList.remove('active');
+  active = i; cards[i].classList.add('active');
+  cards[i].scrollIntoView({ block:'nearest', behavior:'smooth' });
+}
+
+document.addEventListener('keydown', function(ev){
+  const inInput = ev.target === qEl;
+  if((ev.key === '/' && !inInput && !/INPUT|TEXTAREA/.test(ev.target.tagName)) || (ev.key.toLowerCase() === 'k' && (ev.ctrlKey || ev.metaKey))){
+    ev.preventDefault(); qEl.focus(); qEl.select(); return;
+  }
+  if(ev.key === 'Escape'){
+    if(qEl.value){ qEl.value = ''; st.q = ''; run(); }
+    qEl.focus(); return;
+  }
+  if(ev.key === 'ArrowDown' && (inInput || active >= 0)){ ev.preventDefault(); setActive(active + 1); return; }
+  if(ev.key === 'ArrowUp' && (inInput || active >= 0)){ ev.preventDefault(); setActive(active - 1); return; }
+  if(ev.key === 'Enter' && (inInput || active >= 0) && results.length){
+    ev.preventDefault();
+    const e = results[Math.max(active, 0)]; const code = firstCode(e);
+    if(code) copyText(code, '「' + e.title + '」 코드를 복사했습니다'); else toast('이 항목에는 코드가 없습니다');
+    if(active < 0) setActive(0);
+  }
+});
+
+/* 테마 */
+function applyTheme(t){ if(t) document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme'); }
+applyTheme(LS.get('theme', null));
+$('theme').addEventListener('click', function(){
+  const cur = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const nx = cur === 'dark' ? 'light' : 'dark'; applyTheme(nx); LS.set('theme', nx);
+});
+
+/* URL 해시로 상태 저장 (#q=검색어&cat=java) — 북마크·공유용, 통신 없음 */
+function saveHash(){
+  const p = [];
+  if(st.q) p.push('q=' + encodeURIComponent(st.q));
+  if(st.cat !== 'all') p.push('cat=' + encodeURIComponent(st.cat));
+  if(st.sub) p.push('sub=' + encodeURIComponent(st.sub));
+  try{ history.replaceState(null, '', p.length ? '#' + p.join('&') : location.pathname + location.search); }catch(_){}
+}
+function loadHash(){
+  const h = location.hash.slice(1); if(!h) return;
+  h.split('&').forEach(function(kv){
+    const i = kv.indexOf('='); if(i < 0) return;
+    const k = kv.slice(0, i); let v = ''; try{ v = decodeURIComponent(kv.slice(i + 1)); }catch(_){ return; }
+    if(k === 'q') st.q = v;
+    if(k === 'cat' && (v === 'all' || v === 'fav' || CAT[v])) st.cat = v;
+    if(k === 'sub') st.sub = v;
+  });
+  qEl.value = st.q;
+}
+window.addEventListener('hashchange', function(){ loadHash(); run(); });
+
+loadHash();
+run();
+if(!st.q) qEl.focus();
+})();
+</script>
+</body>
+</html>

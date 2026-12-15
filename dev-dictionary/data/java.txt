@@ -1,0 +1,724 @@
+!meta java|Java|java
+# 문자열
+@@ 문자열 비교 (equals) :: string equals equalsignorecase 비교 같은지 == null안전
+문자열은 `==`(참조 비교)가 아니라 `equals()`로 비교합니다. null일 수 있는 값은 상수를 앞에 두거나 `Objects.equals`를 씁니다.
+```java
+"Y".equals(flag);                 // flag가 null이어도 NPE 없음
+str.equalsIgnoreCase("abc");      // 대소문자 무시
+Objects.equals(a, b);             // 둘 다 null이면 true
+```
+
+@@ 빈 문자열 / null 체크 :: isempty isblank null 공백 체크 strip
+Java 11+ `isBlank()`는 공백만 있는 문자열도 true입니다.
+```java
+if (s == null || s.isEmpty()) { }      // null 또는 ""
+if (s == null || s.isBlank()) { }      // null, "", "   " (Java 11+)
+if (s == null || s.trim().isEmpty()) { } // Java 8 이하
+// Apache Commons Lang 사용 시
+StringUtils.isEmpty(s); StringUtils.isBlank(s);
+```
+
+@@ 문자열 자르기 / 찾기 :: substring indexof lastindexof contains startswith endswith charat
+```java
+String s = "hello-world.txt";
+s.substring(0, 5);          // "hello" (끝 인덱스 미포함)
+s.substring(6);             // "world.txt"
+s.indexOf("-");             // 5 (없으면 -1)
+s.lastIndexOf(".");         // 11
+s.contains("world");        // true
+s.startsWith("he"); s.endsWith(".txt");
+s.charAt(0);                // 'h'
+String ext = s.substring(s.lastIndexOf('.') + 1); // 확장자 "txt"
+```
+
+@@ 문자열 분리 / 합치기 :: split join 구분자 콤마 stringjoiner
+`split`은 정규식을 받으므로 `.` `|` 같은 문자는 이스케이프해야 합니다.
+```java
+String[] arr = "a,b,,c".split(",");      // [a, b, , c]
+"a.b.c".split("\\.");                    // 점으로 분리
+"a|b".split("\\|");                      // 파이프로 분리
+"a,b,,".split(",", -1);                  // 끝의 빈 값까지 유지
+String joined = String.join(", ", list); // "a, b, c"
+String csv = list.stream().collect(Collectors.joining(",", "[", "]"));
+```
+
+@@ 문자열 치환 / 대소문자 / 공백 제거 :: replace replaceall touppercase tolowercase trim strip
+```java
+s.replace("a", "b");              // 모든 "a" → "b" (정규식 아님)
+s.replaceAll("\\s+", " ");        // 정규식: 연속 공백 → 한 칸
+s.replaceFirst("^0+", "");        // 앞쪽 0 제거
+s.toUpperCase(); s.toLowerCase();
+s.trim();                          // 앞뒤 공백(ASCII) 제거
+s.strip();                         // 유니코드 공백까지 제거 (Java 11+)
+```
+
+@@ 문자열 포맷 / 0 채우기 :: string.format printf 자리수 lpad 0채우기 formatted
+```java
+String.format("%05d", 42);               // "00042"
+String.format("%,d", 1234567);           // "1,234,567"
+String.format("%.2f", 3.14159);          // "3.14"
+String.format("%-10s|", "left");         // 왼쪽 정렬 10칸
+String.format("%s님 %d건", name, cnt);
+"%s-%s".formatted(a, b);                 // Java 15+
+```
+
+@@ StringBuilder (문자열 누적) :: stringbuilder append 성능 반복문 문자열 더하기
+반복문에서 `+`로 문자열을 이어 붙이면 매번 새 객체가 생깁니다. `StringBuilder`를 쓰세요.
+```java
+StringBuilder sb = new StringBuilder();
+for (String s : list) {
+    sb.append(s).append(",");
+}
+if (sb.length() > 0) sb.setLength(sb.length() - 1); // 마지막 콤마 제거
+String result = sb.toString();
+sb.insert(0, "["); sb.reverse(); sb.deleteCharAt(0);
+```
+
+@@ 텍스트 블록 (여러 줄 문자열) :: text block 멀티라인 """ sql 문자열 java15
+Java 15+에서 SQL·JSON을 여러 줄 그대로 쓸 수 있습니다.
+```java
+String sql = """
+    SELECT id, name
+      FROM users
+     WHERE status = ?
+    """;
+```
+
+@@ 문자열 ↔ 숫자 변환 :: parseint valueof tostring 형변환 numberformatexception 숫자변환
+```java
+int n = Integer.parseInt("123");
+long l = Long.parseLong("123");
+double d = Double.parseDouble("3.14");
+BigDecimal bd = new BigDecimal("123.45");
+String s1 = String.valueOf(123);     // null 안전 X → "null" 문자열 주의
+String s2 = Integer.toString(123);
+// 변환 실패 대비
+try { n = Integer.parseInt(input); } catch (NumberFormatException e) { n = 0; }
+```
+
+@@ 정규식 (Pattern / Matcher) :: regex pattern matcher matches find group 정규표현식
+```java
+Pattern p = Pattern.compile("(\\d{3})-(\\d{4})-(\\d{4})");
+Matcher m = p.matcher("010-1234-5678");
+if (m.matches()) {           // 전체 일치
+    String mid = m.group(2); // "1234"
+}
+Matcher m2 = Pattern.compile("\\d+").matcher("a1b22c333");
+while (m2.find()) System.out.println(m2.group()); // 1, 22, 333
+boolean ok = "abc@x.com".matches("^[\\w.-]+@[\\w.-]+\\.\\w+$");
+```
+
+# 컬렉션
+@@ List 생성 / 기본 조작 :: arraylist list.of arrays.aslist add remove get size 리스트
+```java
+List<String> list = new ArrayList<>();
+list.add("a"); list.add(0, "first");
+list.get(0); list.set(0, "x"); list.remove("a"); list.size();
+list.contains("x"); list.indexOf("x"); list.isEmpty(); list.clear();
+
+List<String> fixed = List.of("a", "b");          // 불변 (Java 9+), null 불가
+List<String> view  = Arrays.asList("a", "b");    // 크기 고정 (add/remove 불가)
+List<String> copy  = new ArrayList<>(fixed);     // 수정 가능한 복사본
+```
+
+@@ Map 기본 / 반복 :: hashmap map getordefault put entryset keyset 맵 순회
+```java
+Map<String, Integer> map = new HashMap<>();
+map.put("a", 1);
+map.get("a");                       // 없으면 null
+map.getOrDefault("b", 0);
+map.putIfAbsent("a", 10);
+map.containsKey("a"); map.remove("a");
+
+for (Map.Entry<String, Integer> e : map.entrySet()) {
+    System.out.println(e.getKey() + "=" + e.getValue());
+}
+map.forEach((k, v) -> System.out.println(k + "=" + v));
+```
+
+@@ Map 카운트 / 그룹 누적 (merge, computeIfAbsent) :: merge computeifabsent 카운트 개수세기 그룹 multimap
+```java
+Map<String, Integer> cnt = new HashMap<>();
+for (String w : words) cnt.merge(w, 1, Integer::sum);   // 단어 개수 세기
+
+Map<String, List<User>> byDept = new HashMap<>();
+for (User u : users) {
+    byDept.computeIfAbsent(u.getDept(), k -> new ArrayList<>()).add(u);
+}
+```
+
+@@ Map 종류 선택 (Hash / Linked / Tree / Concurrent) :: linkedhashmap treemap concurrenthashmap 순서 정렬 스레드안전
+- `HashMap`: 순서 없음, 가장 빠름
+- `LinkedHashMap`: 넣은 순서 유지 (JSON 응답 순서 맞출 때)
+- `TreeMap`: 키 정렬 유지, `firstKey()` `floorKey()` 등 범위 조회
+- `ConcurrentHashMap`: 멀티스레드 안전 (null 키/값 불가)
+```java
+Map<String, Object> ordered = new LinkedHashMap<>();
+TreeMap<Integer, String> tm = new TreeMap<>(Comparator.reverseOrder());
+Map<String, Long> cache = new ConcurrentHashMap<>();
+```
+
+@@ Set (중복 제거) :: hashset set 중복제거 distinct linkedhashset treeset
+```java
+Set<String> set = new HashSet<>(list);          // 중복 제거
+Set<String> keepOrder = new LinkedHashSet<>(list); // 순서 유지 + 중복 제거
+Set<String> sorted = new TreeSet<>(list);       // 정렬 + 중복 제거
+set.add("a");     // 이미 있으면 false 반환
+set.retainAll(other);  // 교집합
+set.addAll(other);     // 합집합
+set.removeAll(other);  // 차집합
+```
+
+@@ 정렬 (Comparator) :: sort comparator comparing thencomparing reversed 정렬 내림차순 nullsfirst
+```java
+list.sort(Comparator.comparing(User::getAge));                     // 나이 오름차순
+list.sort(Comparator.comparing(User::getAge).reversed());          // 내림차순
+list.sort(Comparator.comparing(User::getDept)
+                    .thenComparing(User::getName));                // 다중 정렬
+list.sort(Comparator.comparing(User::getName,
+          Comparator.nullsLast(Comparator.naturalOrder())));       // null 뒤로
+Collections.sort(strList);                 // 자연 순서
+strList.sort(Comparator.reverseOrder());
+Arrays.sort(intArr);
+```
+
+@@ 배열 ↔ 리스트 변환 / 배열 유틸 :: array toarray arrays tostring copyof fill 배열출력
+```java
+String[] arr = list.toArray(new String[0]);
+List<String> list = new ArrayList<>(Arrays.asList(arr));
+int[] nums = {3, 1, 2};
+List<Integer> boxed = Arrays.stream(nums).boxed().collect(Collectors.toList());
+int[] back = boxed.stream().mapToInt(Integer::intValue).toArray();
+
+Arrays.toString(nums);          // "[3, 1, 2]" (출력용)
+Arrays.copyOf(nums, 5);         // 크기 늘려 복사
+Arrays.fill(nums, 0);
+```
+
+@@ 반복 중 삭제 (ConcurrentModificationException) :: removeif iterator concurrentmodificationexception 삭제 루프
+for-each 안에서 `list.remove()` 하면 예외가 납니다.
+```java
+list.removeIf(s -> s.startsWith("tmp"));
+
+Iterator<String> it = list.iterator();
+while (it.hasNext()) {
+    if (it.next().isEmpty()) it.remove();
+}
+```
+
+@@ Queue / Deque / Stack :: queue deque arraydeque stack priorityqueue 큐 스택 우선순위
+```java
+Deque<Integer> stack = new ArrayDeque<>();
+stack.push(1); stack.pop(); stack.peek();
+
+Queue<Integer> q = new ArrayDeque<>();
+q.offer(1); q.poll(); q.peek();     // 비면 null
+
+PriorityQueue<Integer> pq = new PriorityQueue<>();                  // 최소 힙
+PriorityQueue<Integer> max = new PriorityQueue<>(Comparator.reverseOrder()); // 최대 힙
+```
+
+# 스트림 / 람다
+@@ 스트림 기본 (filter / map / collect) :: stream filter map collect tolist 람다 lambda
+```java
+List<String> names = users.stream()
+    .filter(u -> u.getAge() >= 20)
+    .map(User::getName)
+    .collect(Collectors.toList());   // Java 16+: .toList() (불변)
+
+long cnt = users.stream().filter(User::isActive).count();
+boolean any = users.stream().anyMatch(u -> u.getAge() > 60);
+boolean all = users.stream().allMatch(u -> u.getName() != null);
+```
+
+@@ 스트림 groupingBy (그룹별 묶기 / 집계) :: groupingby counting summingint group by 그룹 집계 partitioningby
+```java
+Map<String, List<User>> byDept = users.stream()
+    .collect(Collectors.groupingBy(User::getDept));
+
+Map<String, Long> cntByDept = users.stream()
+    .collect(Collectors.groupingBy(User::getDept, Collectors.counting()));
+
+Map<String, Integer> sumByDept = users.stream()
+    .collect(Collectors.groupingBy(User::getDept, Collectors.summingInt(User::getSalary)));
+
+Map<Boolean, List<User>> adult = users.stream()
+    .collect(Collectors.partitioningBy(u -> u.getAge() >= 20));
+```
+
+@@ 스트림 → Map (toMap) :: tomap 키중복 illegalstateexception duplicate key 맵변환
+키가 중복되면 `IllegalStateException`이 나므로 merge 함수를 주는 습관을 들이세요.
+```java
+Map<Long, User> byId = users.stream()
+    .collect(Collectors.toMap(User::getId, u -> u));
+
+Map<String, User> byName = users.stream()
+    .collect(Collectors.toMap(User::getName, u -> u, (a, b) -> a, LinkedHashMap::new));
+```
+
+@@ 스트림 정렬 / 중복제거 / 개수제한 :: sorted distinct limit skip 페이징 top n
+```java
+List<User> top3 = users.stream()
+    .sorted(Comparator.comparing(User::getScore).reversed())
+    .limit(3)
+    .toList();
+List<String> uniq = list.stream().distinct().toList();
+List<User> page2 = users.stream().skip(10).limit(10).toList();
+```
+
+@@ 스트림 합계 / 평균 / 최대 :: sum average max min mapToInt summarystatistics reduce
+```java
+int sum = users.stream().mapToInt(User::getAge).sum();
+double avg = users.stream().mapToInt(User::getAge).average().orElse(0);
+Optional<User> oldest = users.stream().max(Comparator.comparing(User::getAge));
+IntSummaryStatistics st = users.stream().mapToInt(User::getAge).summaryStatistics();
+BigDecimal total = items.stream().map(Item::getPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
+```
+
+@@ flatMap (리스트 안의 리스트 펼치기) :: flatmap 중첩리스트 펼치기 flatten
+```java
+List<String> allTags = posts.stream()
+    .flatMap(p -> p.getTags().stream())
+    .distinct()
+    .toList();
+```
+
+@@ IntStream 범위 반복 :: intstream range rangeclosed 숫자반복 인덱스
+```java
+IntStream.range(0, 5).forEach(i -> System.out.println(i));      // 0~4
+IntStream.rangeClosed(1, 10).sum();                              // 55
+IntStream.range(0, list.size())
+    .filter(i -> i % 2 == 0).mapToObj(list::get).toList();      // 짝수 인덱스
+```
+
+@@ Optional (null 안전 처리) :: optional orelse orelseget orelsethrow ifpresent ofnullable map null처리
+```java
+Optional<User> opt = Optional.ofNullable(findUser(id));
+String name = opt.map(User::getName).orElse("unknown");
+User u = opt.orElseThrow(() -> new IllegalArgumentException("사용자 없음: " + id));
+opt.ifPresent(x -> log.info("found {}", x));
+// orElse(...)는 항상 실행됨 / orElseGet(() -> ...)은 비었을 때만 실행
+User u2 = opt.orElseGet(() -> createDefault());
+```
+
+@@ 함수형 인터페이스 / 메서드 참조 :: function supplier consumer predicate bifunction 메서드참조 ::
+- `Function<T,R>`: T → R / `Supplier<T>`: () → T / `Consumer<T>`: T → void / `Predicate<T>`: T → boolean
+```java
+Function<String, Integer> len = String::length;
+Supplier<List<String>> sup = ArrayList::new;
+Consumer<String> printer = System.out::println;
+Predicate<String> notEmpty = Predicate.not(String::isEmpty);
+BiFunction<Integer, Integer, Integer> add = Integer::sum;
+```
+
+# 날짜 / 시간
+@@ 현재 날짜·시간 (java.time) :: localdate localdatetime now 오늘 현재시간 java8 date
+```java
+LocalDate today = LocalDate.now();                 // 2026-12-15
+LocalDateTime now = LocalDateTime.now();           // 2026-12-15T14:30:12.123
+LocalTime t = LocalTime.now();
+ZonedDateTime kst = ZonedDateTime.now(ZoneId.of("Asia/Seoul"));
+long epochMs = System.currentTimeMillis();
+Instant inst = Instant.now();
+```
+
+@@ 날짜 포맷 / 파싱 (DateTimeFormatter) :: datetimeformatter format parse yyyymmdd yyyy-mm-dd 날짜포맷 문자열변환
+```java
+DateTimeFormatter f = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+String s = LocalDateTime.now().format(f);                  // "2026-12-15 14:30:12"
+LocalDateTime dt = LocalDateTime.parse("2026-12-15 09:00:00", f);
+LocalDate d = LocalDate.parse("20261215", DateTimeFormatter.BASIC_ISO_DATE);
+String ymd = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+```
+`MM`=월, `mm`=분, `HH`=24시, `hh`=12시. 대소문자 주의!
+
+@@ 날짜 계산 (더하기 / 빼기 / 차이) :: plusdays minusmonths between chronounit period duration 날짜차이 일수
+```java
+LocalDate d = LocalDate.now();
+d.plusDays(7); d.minusMonths(1); d.plusYears(1);
+d.withDayOfMonth(1);                              // 이번 달 1일
+d.with(TemporalAdjusters.lastDayOfMonth());       // 이번 달 말일
+long days = ChronoUnit.DAYS.between(start, end);  // 일수 차이
+Period p = Period.between(birth, LocalDate.now()); // p.getYears() → 만 나이
+Duration dur = Duration.between(t1, t2);           // dur.toMillis()
+d.isBefore(other); d.isAfter(other); d.getDayOfWeek();
+```
+
+@@ Date / Timestamp ↔ java.time 변환 :: date timestamp sql.date 변환 레거시 simpledateformat
+```java
+// java.util.Date ↔ LocalDateTime
+LocalDateTime ldt = date.toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime();
+Date date = Date.from(ldt.atZone(ZoneId.systemDefault()).toInstant());
+// java.sql.Timestamp / java.sql.Date
+Timestamp ts = Timestamp.valueOf(ldt);   LocalDateTime l2 = ts.toLocalDateTime();
+java.sql.Date sd = java.sql.Date.valueOf(localDate);
+// 레거시 SimpleDateFormat (스레드 안전 X → 공유 필드로 쓰지 말 것)
+String s = new SimpleDateFormat("yyyyMMddHHmmss").format(new Date());
+```
+
+# 숫자 / 계산
+@@ BigDecimal (금액 계산) :: bigdecimal 금액 소수점 반올림 setscale roundingmode compareto 정밀도
+`double`로 금액을 계산하면 오차가 생깁니다. 생성은 문자열로, 비교는 `compareTo`로 합니다.
+```java
+BigDecimal a = new BigDecimal("10.25");     // new BigDecimal(10.25) 는 오차 발생
+BigDecimal b = BigDecimal.valueOf(3);
+a.add(b); a.subtract(b); a.multiply(b);
+a.divide(b, 2, RoundingMode.HALF_UP);       // 나누기는 자릿수·반올림 필수
+a.setScale(0, RoundingMode.DOWN);           // 소수점 버림
+a.compareTo(b) > 0;                          // equals는 scale까지 비교함 (1.0 != 1.00)
+```
+
+@@ 숫자 포맷 (천 단위 콤마) :: decimalformat 콤마 천단위 numberformat 통화
+```java
+new DecimalFormat("#,###").format(1234567);       // "1,234,567"
+new DecimalFormat("#,##0.00").format(1234.5);     // "1,234.50"
+NumberFormat.getCurrencyInstance(Locale.KOREA).format(5000); // "₩5,000"
+```
+
+@@ 랜덤 / UUID :: random uuid 난수 랜덤 threadlocalrandom securerandom
+```java
+int r = ThreadLocalRandom.current().nextInt(1, 101);   // 1~100
+String id = UUID.randomUUID().toString();               // 고유 ID
+SecureRandom sr = new SecureRandom();                   // 보안용 (토큰·비밀번호)
+```
+
+@@ Math 유틸 :: math max min abs round ceil floor pow 올림 내림
+```java
+Math.max(a, b); Math.min(a, b); Math.abs(-3);
+Math.round(2.5);   // 3      Math.ceil(2.1);  // 3.0     Math.floor(2.9); // 2.0
+Math.pow(2, 10);   // 1024.0 Math.sqrt(16);   // 4.0
+Math.floorMod(-7, 3);       // 2 (음수 나머지 보정)
+Math.addExact(a, b);        // 오버플로 시 예외
+```
+
+# 예외 처리
+@@ try-with-resources (자원 자동 해제) :: try with resources autocloseable close 자원해제 finally
+`AutoCloseable`을 구현한 자원(Connection, Stream, Reader 등)은 블록이 끝나면 자동으로 닫힙니다.
+```java
+try (Connection con = ds.getConnection();
+     PreparedStatement ps = con.prepareStatement(sql);
+     ResultSet rs = ps.executeQuery()) {
+    while (rs.next()) { /* ... */ }
+} catch (SQLException e) {
+    log.error("조회 실패", e);
+}
+```
+
+@@ 사용자 정의 예외 :: custom exception runtimeexception 예외클래스 businessexception
+```java
+public class BizException extends RuntimeException {
+    private final String code;
+    public BizException(String code, String message) {
+        super(message);
+        this.code = code;
+    }
+    public BizException(String code, String message, Throwable cause) {
+        super(message, cause);   // 원인 예외를 꼭 넘겨야 스택트레이스가 남음
+        this.code = code;
+    }
+    public String getCode() { return code; }
+}
+```
+
+@@ 멀티 catch / 예외 스택트레이스 문자열 :: multi catch printstacktrace stacktrace 문자열 getmessage
+```java
+try { ... }
+catch (IOException | SQLException e) { log.error("오류: {}", e.getMessage(), e); }
+
+// 스택트레이스를 문자열로
+StringWriter sw = new StringWriter();
+e.printStackTrace(new PrintWriter(sw));
+String trace = sw.toString();
+```
+
+@@ 자주 보는 예외 정리 :: nullpointerexception classcastexception arrayindexoutofbounds numberformatexception 예외종류
+- `NullPointerException`: null 객체의 메서드/필드 접근 → 메시지에 어떤 변수가 null인지 나옴(Java 14+)
+- `ArrayIndexOutOfBoundsException` / `IndexOutOfBoundsException`: 인덱스 범위 초과
+- `ClassCastException`: 잘못된 형변환 → `instanceof` 확인
+- `NumberFormatException`: 숫자가 아닌 문자열 파싱
+- `ConcurrentModificationException`: 반복 중 컬렉션 수정 → `removeIf`/Iterator
+- `IllegalArgumentException` / `IllegalStateException`: 잘못된 인자 / 잘못된 상태 (직접 던질 때 사용)
+- `OutOfMemoryError`: 힙 부족 → `-Xmx` 확인, 힙 덤프 분석
+- `StackOverflowError`: 무한 재귀
+
+# 파일 / IO
+@@ 파일 읽기 (전체 / 줄 단위) :: files readstring readalllines lines bufferedreader 파일읽기 utf-8
+```java
+Path path = Paths.get("/data/in.txt");          // Java 11+: Path.of(...)
+String all = Files.readString(path);             // Java 11+, UTF-8
+List<String> lines = Files.readAllLines(path, StandardCharsets.UTF_8);
+
+// 큰 파일은 스트림으로 한 줄씩
+try (Stream<String> s = Files.lines(path, StandardCharsets.UTF_8)) {
+    s.filter(l -> l.contains("ERROR")).forEach(System.out::println);
+}
+// 인코딩이 EUC-KR인 파일
+try (BufferedReader br = Files.newBufferedReader(path, Charset.forName("MS949"))) {
+    String line;
+    while ((line = br.readLine()) != null) { }
+}
+```
+
+@@ 파일 쓰기 :: files write writestring bufferedwriter append 파일쓰기 파일생성
+```java
+Files.writeString(path, "내용", StandardCharsets.UTF_8);                       // 덮어쓰기
+Files.write(path, lines, StandardCharsets.UTF_8, StandardOpenOption.CREATE,
+            StandardOpenOption.APPEND);                                          // 이어쓰기
+try (BufferedWriter w = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
+    w.write("line1"); w.newLine();
+}
+```
+
+@@ 파일·디렉토리 조작 :: files exists createdirectories copy move delete walk list 디렉토리 폴더
+```java
+Files.exists(p); Files.isDirectory(p); Files.size(p);
+Files.createDirectories(Paths.get("/data/out/2026"));   // 상위 폴더까지 생성
+Files.copy(src, dst, StandardCopyOption.REPLACE_EXISTING);
+Files.move(src, dst, StandardCopyOption.ATOMIC_MOVE);
+Files.deleteIfExists(p);
+try (Stream<Path> w = Files.walk(dir)) {               // 하위 전체 탐색
+    w.filter(f -> f.toString().endsWith(".log")).forEach(System.out::println);
+}
+```
+
+@@ Properties 파일 읽기 :: properties load getproperty 설정파일 config
+```java
+Properties props = new Properties();
+try (InputStream in = getClass().getClassLoader().getResourceAsStream("app.properties")) {
+    props.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+}
+String url = props.getProperty("db.url", "기본값");
+```
+
+@@ 클래스패스 리소스 읽기 :: getresourceasstream classpath resource 리소스 jar내부
+```java
+try (InputStream in = MyClass.class.getResourceAsStream("/templates/mail.html")) {
+    String html = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+}
+```
+
+# 클래스 / 문법
+@@ record (불변 데이터 클래스) :: record dto 불변 java16 데이터클래스
+Java 16+. 생성자, getter(`name()`), `equals/hashCode/toString`이 자동 생성됩니다.
+```java
+public record UserDto(Long id, String name, int age) {
+    public UserDto {                       // 검증용 compact 생성자
+        if (age < 0) throw new IllegalArgumentException("age");
+    }
+}
+UserDto u = new UserDto(1L, "kim", 30);
+u.name();
+```
+
+@@ enum 활용 :: enum 열거형 valueof values switch 코드값
+```java
+public enum Status {
+    READY("R", "대기"), DONE("D", "완료");
+    private final String code; private final String label;
+    Status(String code, String label) { this.code = code; this.label = label; }
+    public String getCode() { return code; }
+    public static Status ofCode(String code) {
+        return Arrays.stream(values()).filter(s -> s.code.equals(code))
+                     .findFirst().orElseThrow(() -> new IllegalArgumentException(code));
+    }
+}
+Status.valueOf("READY"); Status.READY.name(); Status.READY.ordinal();
+```
+
+@@ switch 식 (Java 14+) :: switch expression arrow yield 스위치
+```java
+String label = switch (status) {
+    case READY -> "대기";
+    case DONE, CLOSED -> "완료";
+    default -> {
+        log.warn("unknown {}", status);
+        yield "기타";
+    }
+};
+```
+
+@@ instanceof 패턴 매칭 :: instanceof pattern matching 형변환 java16
+```java
+if (obj instanceof String s && !s.isEmpty()) {
+    System.out.println(s.length());     // 별도 캐스팅 불필요
+}
+```
+
+@@ equals / hashCode 재정의 :: equals hashcode objects.hash 재정의 override 동등성
+HashMap 키나 HashSet에 넣을 객체는 둘 다 반드시 함께 재정의합니다.
+```java
+@Override
+public boolean equals(Object o) {
+    if (this == o) return true;
+    if (!(o instanceof User)) return false;
+    User u = (User) o;
+    return Objects.equals(id, u.id);
+}
+@Override
+public int hashCode() { return Objects.hash(id); }
+```
+
+@@ 제네릭 메서드 / 와일드카드 :: generic 제네릭 와일드카드 extends super pecs
+```java
+public static <T> T firstOrNull(List<T> list) {
+    return list.isEmpty() ? null : list.get(0);
+}
+double sum(List<? extends Number> nums) { ... }    // 읽기 전용 (Producer Extends)
+void addInts(List<? super Integer> out) { ... }    // 쓰기 (Consumer Super)
+```
+
+@@ 접근제어자 / static / final :: public private protected default static final 접근제어자
+- `public`: 어디서나 / `protected`: 같은 패키지 + 자식 / (없음): 같은 패키지 / `private`: 클래스 내부
+- `static`: 객체 없이 클래스 단위로 공유 / `final`: 변수=재할당 불가, 메서드=오버라이드 불가, 클래스=상속 불가
+```java
+public static final String DATE_FMT = "yyyyMMdd";   // 상수
+```
+
+# 동시성
+@@ ExecutorService (스레드 풀) :: executorservice threadpool 스레드풀 submit future 병렬
+```java
+ExecutorService pool = Executors.newFixedThreadPool(4);
+List<Future<Integer>> futures = new ArrayList<>();
+for (Task t : tasks) futures.add(pool.submit(() -> t.run()));
+for (Future<Integer> f : futures) total += f.get();   // 결과 대기
+pool.shutdown();
+pool.awaitTermination(1, TimeUnit.MINUTES);
+```
+
+@@ CompletableFuture (비동기 조합) :: completablefuture async 비동기 supplyasync thencombine allof
+```java
+CompletableFuture<User> uf = CompletableFuture.supplyAsync(() -> userApi.get(id), pool);
+CompletableFuture<List<Order>> of = CompletableFuture.supplyAsync(() -> orderApi.list(id), pool);
+UserView v = uf.thenCombine(of, UserView::new)
+               .orTimeout(3, TimeUnit.SECONDS)
+               .exceptionally(ex -> UserView.empty())
+               .join();
+CompletableFuture.allOf(f1, f2, f3).join();
+```
+
+@@ synchronized / Atomic / Lock :: synchronized atomicinteger reentrantlock 동기화 스레드안전 volatile
+```java
+private final AtomicInteger counter = new AtomicInteger();
+counter.incrementAndGet();
+
+private final Object lock = new Object();
+synchronized (lock) { shared++; }
+
+private final ReentrantLock rl = new ReentrantLock();
+rl.lock();
+try { /* 임계 구역 */ } finally { rl.unlock(); }
+```
+
+@@ 스레드 sleep / 실행 시간 측정 :: thread sleep 측정 nanotime 실행시간 stopwatch
+```java
+Thread.sleep(500);                                   // InterruptedException 처리 필요
+long start = System.nanoTime();
+doWork();
+long ms = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+log.info("elapsed {} ms", ms);
+```
+
+# JDBC / DB
+@@ JDBC 조회 (PreparedStatement) :: jdbc preparedstatement resultset executequery 조회 sql injection
+SQL을 문자열로 이어 붙이지 말고 `?` 바인딩을 사용합니다(SQL Injection 방지).
+```java
+String sql = "SELECT id, name FROM users WHERE dept = ? AND age >= ?";
+try (Connection con = dataSource.getConnection();
+     PreparedStatement ps = con.prepareStatement(sql)) {
+    ps.setString(1, dept);
+    ps.setInt(2, 20);
+    try (ResultSet rs = ps.executeQuery()) {
+        while (rs.next()) {
+            list.add(new User(rs.getLong("id"), rs.getString("name")));
+        }
+    }
+}
+```
+
+@@ JDBC 트랜잭션 / 배치 insert :: jdbc transaction commit rollback addbatch executebatch 배치 대량insert
+```java
+try (Connection con = dataSource.getConnection()) {
+    con.setAutoCommit(false);
+    try (PreparedStatement ps = con.prepareStatement("INSERT INTO t (a, b) VALUES (?, ?)")) {
+        int i = 0;
+        for (Row r : rows) {
+            ps.setString(1, r.a()); ps.setString(2, r.b());
+            ps.addBatch();
+            if (++i % 1000 == 0) ps.executeBatch();   // 1000건 단위
+        }
+        ps.executeBatch();
+        con.commit();
+    } catch (Exception e) {
+        con.rollback();
+        throw e;
+    }
+}
+```
+
+@@ Oracle 접속 URL 형식 :: jdbc url oracle thin sid service name 접속문자열 driver
+```text
+jdbc:oracle:thin:@호스트:1521:SID                  ← SID 방식
+jdbc:oracle:thin:@//호스트:1521/서비스명            ← Service Name 방식
+jdbc:oracle:thin:@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=호스트)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=서비스명)))
+드라이버 클래스: oracle.jdbc.OracleDriver (구버전: oracle.jdbc.driver.OracleDriver)
+```
+
+# 로깅 / 기타
+@@ SLF4J 로깅 :: slf4j logger log info debug error 로그 logback 플레이스홀더
+문자열 연결 대신 `{}` 자리표시자를 쓰면 로그 레벨이 꺼져 있을 때 비용이 들지 않습니다. 예외는 마지막 인자로 넘깁니다.
+```java
+private static final Logger log = LoggerFactory.getLogger(MyService.class);
+log.debug("user={}, count={}", userId, count);
+log.error("처리 실패 id={}", id, e);      // 마지막 e → 스택트레이스 출력
+if (log.isDebugEnabled()) log.debug("big {}", toJson(obj));
+```
+
+@@ JSON 변환 (Jackson) :: jackson objectmapper json 변환 writevalueasstring readvalue typereference
+```java
+ObjectMapper om = new ObjectMapper().registerModule(new JavaTimeModule());
+String json = om.writeValueAsString(user);
+User u = om.readValue(json, User.class);
+List<User> list = om.readValue(json, new TypeReference<List<User>>() {});
+Map<String, Object> map = om.readValue(json, new TypeReference<>() {});
+String pretty = om.writerWithDefaultPrettyPrinter().writeValueAsString(user);
+```
+
+@@ 시스템 속성 / 환경변수 :: system getproperty getenv 환경변수 user.dir os.name
+```java
+System.getenv("JAVA_HOME");
+System.getProperty("user.dir");     // 현재 작업 디렉토리
+System.getProperty("os.name");
+System.getProperty("file.encoding");
+System.getProperty("app.mode", "dev");   // 실행 시 -Dapp.mode=prod
+```
+
+@@ 외부 프로세스 실행 :: processbuilder runtime exec 쉘명령 외부명령 실행
+```java
+ProcessBuilder pb = new ProcessBuilder("sh", "-c", "ls -al /data");
+pb.redirectErrorStream(true);
+Process p = pb.start();
+try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+    r.lines().forEach(System.out::println);
+}
+int exit = p.waitFor();
+```
+
+@@ java / javac 실행 및 JVM 옵션 :: java -jar classpath xmx xms jvm 옵션 heap 힙 실행
+```bash
+javac -encoding UTF-8 -d out src/com/app/Main.java
+java -cp "out:lib/*" com.app.Main          # Windows는 ; 구분
+java -Xms512m -Xmx2g -Dfile.encoding=UTF-8 -jar app.jar
+java -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/logs/heap.hprof -jar app.jar
+java -version
+```
+
+@@ 스레드 덤프 / 힙 덤프 (jcmd, jstack, jmap) :: jstack jmap jcmd jps threaddump heapdump 행 걸림 분석
+WAS가 멈췄을 때(행) 스레드 덤프를 5초 간격으로 3번 정도 떠서 비교합니다.
+```bash
+jps -lv                                   # 자바 프로세스 PID 확인
+jcmd <PID> Thread.print > thread_$(date +%H%M%S).txt
+jstack -l <PID> > thread.txt
+jcmd <PID> GC.heap_dump /tmp/heap.hprof   # 힙 덤프 (운영 중 부하 주의)
+jmap -histo:live <PID> | head -30         # 객체별 메모리 상위
+jstat -gcutil <PID> 1000                  # 1초마다 GC 현황
+```

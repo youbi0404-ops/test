@@ -1,0 +1,723 @@
+!meta sql|Oracle SQL|sql
+# 조회 기본
+@@ SELECT 기본 / 별칭 / 정렬 :: select order by alias 별칭 정렬 nulls last 조회
+```sql
+SELECT e.emp_no      AS 사번,
+       e.emp_nm      "직원 이름",          -- 공백·한글 별칭은 큰따옴표
+       e.sal * 12    annual_sal
+  FROM emp e
+ WHERE e.dept_cd = '10'
+ ORDER BY e.sal DESC NULLS LAST, e.emp_nm;
+```
+
+@@ WHERE 조건 (IN / BETWEEN / LIKE / NULL) :: where in between like is null escape 조건 와일드카드
+```sql
+WHERE dept_cd IN ('10', '20')
+  AND hire_dt BETWEEN DATE '2026-01-01' AND DATE '2026-12-31'
+  AND emp_nm LIKE '김%'              -- % 0개 이상, _ 한 글자
+  AND email LIKE '%\_%' ESCAPE '\'   -- _ 자체를 찾을 때
+  AND mgr_no IS NULL                 -- = NULL 은 항상 거짓!
+  AND NVL(del_yn, 'N') = 'N'
+```
+
+@@ DISTINCT / 중복 행 찾기 :: distinct 중복 duplicate having count 중복찾기
+```sql
+SELECT DISTINCT dept_cd FROM emp;
+
+-- 중복된 값 찾기
+SELECT email, COUNT(*)
+  FROM member
+ GROUP BY email
+HAVING COUNT(*) > 1;
+```
+
+@@ 중복 행 삭제 (하나만 남기기) :: 중복삭제 rowid delete duplicate 중복제거
+```sql
+DELETE FROM member a
+ WHERE a.ROWID > (SELECT MIN(b.ROWID)
+                    FROM member b
+                   WHERE b.email = a.email);
+```
+
+@@ DUAL 테이블 / 간단 계산 :: dual sysdate 테스트 계산
+```sql
+SELECT SYSDATE, USER, 10 * 3 FROM DUAL;
+SELECT SYS_CONTEXT('USERENV', 'DB_NAME'), SYS_CONTEXT('USERENV', 'IP_ADDRESS') FROM DUAL;
+```
+
+# 조인 / 서브쿼리
+@@ INNER / OUTER JOIN (ANSI) :: join inner left outer right full 조인 ansi
+```sql
+SELECT e.emp_nm, d.dept_nm
+  FROM emp e
+  JOIN dept d ON d.dept_cd = e.dept_cd           -- INNER JOIN
+  LEFT JOIN emp m ON m.emp_no = e.mgr_no;        -- 매니저 없어도 직원은 나옴
+```
+
+@@ 오라클 (+) 아우터 조인 :: (+) outer join 오라클조인 레거시
+`(+)`는 **데이터가 없을 수도 있는 쪽**에 붙입니다. 아래는 `e LEFT JOIN d`와 같습니다.
+```sql
+SELECT e.emp_nm, d.dept_nm
+  FROM emp e, dept d
+ WHERE e.dept_cd = d.dept_cd(+)
+   AND d.use_yn(+) = 'Y';      -- 아우터 쪽 조건에도 (+) 를 붙여야 행이 유지됨
+```
+
+@@ EXISTS / NOT EXISTS :: exists not exists 존재여부 서브쿼리 반조인
+`NOT IN`은 서브쿼리에 NULL이 하나라도 있으면 결과가 0건이 됩니다. `NOT EXISTS`가 안전합니다.
+```sql
+SELECT d.*
+  FROM dept d
+ WHERE EXISTS (SELECT 1 FROM emp e WHERE e.dept_cd = d.dept_cd);
+
+SELECT c.*
+  FROM customer c
+ WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.cust_id = c.cust_id);
+```
+
+@@ 스칼라 서브쿼리 / 인라인 뷰 :: scalar subquery inline view 서브쿼리 인라인뷰
+```sql
+SELECT e.emp_nm,
+       (SELECT d.dept_nm FROM dept d WHERE d.dept_cd = e.dept_cd) AS dept_nm   -- 스칼라 (1행 1열)
+  FROM emp e;
+
+SELECT *
+  FROM (SELECT dept_cd, AVG(sal) avg_sal FROM emp GROUP BY dept_cd) v          -- 인라인 뷰
+ WHERE v.avg_sal > 3000;
+```
+
+@@ WITH 절 (CTE) :: with cte 공통테이블식 subquery factoring materialize
+```sql
+WITH dept_sum AS (
+    SELECT dept_cd, SUM(sal) tot FROM emp GROUP BY dept_cd
+), top_dept AS (
+    SELECT * FROM dept_sum WHERE tot > 10000
+)
+SELECT d.dept_nm, t.tot
+  FROM top_dept t JOIN dept d ON d.dept_cd = t.dept_cd;
+```
+
+@@ UNION / UNION ALL / MINUS / INTERSECT :: union union all minus intersect 집합 차집합 교집합
+- `UNION`: 중복 제거(정렬 비용) / `UNION ALL`: 그대로 합침(빠름) / `MINUS`: 차집합 / `INTERSECT`: 교집합
+```sql
+SELECT emp_no FROM emp_2025
+MINUS
+SELECT emp_no FROM emp_2026;    -- 2025엔 있고 2026엔 없는 사번
+```
+
+# 집계 / 분석함수
+@@ GROUP BY / HAVING / 집계함수 :: group by having count sum avg max min 집계 그룹
+```sql
+SELECT dept_cd,
+       COUNT(*)            cnt,
+       COUNT(DISTINCT job) job_cnt,
+       SUM(sal)            tot,
+       ROUND(AVG(sal), 1)  avg_sal,
+       MAX(hire_dt)        last_hire
+  FROM emp
+ GROUP BY dept_cd
+HAVING COUNT(*) >= 3
+ ORDER BY tot DESC;
+```
+
+@@ ROLLUP / CUBE / 소계·합계 :: rollup cube grouping sets 소계 총계 합계 grouping
+```sql
+SELECT DECODE(GROUPING(dept_cd), 1, '합계', dept_cd) dept,
+       DECODE(GROUPING(job), 1, '소계', job)         job,
+       SUM(sal)
+  FROM emp
+ GROUP BY ROLLUP(dept_cd, job);
+```
+
+@@ ROW_NUMBER / RANK / DENSE_RANK :: row_number rank dense_rank 순번 순위 over partition by 그룹별순번
+- `ROW_NUMBER`: 1,2,3,4 (동점도 다른 번호) / `RANK`: 1,2,2,4 / `DENSE_RANK`: 1,2,2,3
+```sql
+SELECT emp_nm, dept_cd, sal,
+       ROW_NUMBER() OVER (PARTITION BY dept_cd ORDER BY sal DESC) rn,
+       RANK()       OVER (ORDER BY sal DESC)                       rk
+  FROM emp;
+```
+
+@@ 그룹별 최신 1건 / TOP N :: 최신 1건 그룹별 top n row_number 최근 데이터 last
+```sql
+SELECT *
+  FROM (SELECT o.*,
+               ROW_NUMBER() OVER (PARTITION BY cust_id ORDER BY order_dt DESC) rn
+          FROM orders o)
+ WHERE rn = 1;          -- 고객별 가장 최근 주문
+```
+
+@@ LAG / LEAD (이전·다음 행) :: lag lead 이전행 다음행 전월대비 증감
+```sql
+SELECT ym, amt,
+       LAG(amt, 1, 0) OVER (ORDER BY ym)       prev_amt,
+       amt - LAG(amt) OVER (ORDER BY ym)       diff,
+       LEAD(ym)       OVER (ORDER BY ym)       next_ym
+  FROM monthly_sales;
+```
+
+@@ 누적합 / 이동평균 / 비율 :: 누적합 running total sum over rows between ratio_to_report 이동평균 비율
+```sql
+SELECT dt, amt,
+       SUM(amt) OVER (ORDER BY dt)                                     cum_amt,
+       AVG(amt) OVER (ORDER BY dt ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) ma7,
+       ROUND(RATIO_TO_REPORT(amt) OVER () * 100, 2)                    pct,
+       SUM(amt) OVER (PARTITION BY TO_CHAR(dt, 'YYYYMM'))              month_tot
+  FROM daily_sales;
+```
+
+@@ LISTAGG (여러 행을 한 줄 문자열로) :: listagg 문자열합치기 group_concat wm_concat 콤마 연결
+```sql
+SELECT dept_cd,
+       LISTAGG(emp_nm, ', ') WITHIN GROUP (ORDER BY emp_nm) names
+  FROM emp
+ GROUP BY dept_cd;
+-- 19c+: LISTAGG(DISTINCT emp_nm, ',') / 4000바이트 초과 시 ON OVERFLOW TRUNCATE
+```
+
+@@ PIVOT / UNPIVOT (행↔열) :: pivot unpivot 행열변환 가로 세로 크로스탭
+```sql
+SELECT *
+  FROM (SELECT dept_cd, TO_CHAR(hire_dt, 'YYYY') yy FROM emp)
+ PIVOT (COUNT(*) FOR yy IN ('2024' AS y2024, '2025' AS y2025, '2026' AS y2026));
+
+-- PIVOT 없이 (구버전 호환)
+SELECT dept_cd,
+       SUM(DECODE(TO_CHAR(hire_dt, 'YYYY'), '2025', 1, 0)) y2025,
+       SUM(CASE WHEN TO_CHAR(hire_dt, 'YYYY') = '2026' THEN 1 ELSE 0 END) y2026
+  FROM emp GROUP BY dept_cd;
+```
+
+# 페이징
+@@ 페이징 (ROWNUM 방식, 11g 이하) :: 페이징 paging rownum 게시판 페이지
+`ROWNUM`은 정렬 전에 매겨지므로 반드시 **정렬한 인라인 뷰 밖에서** 씁니다.
+```sql
+SELECT *
+  FROM (SELECT a.*, ROWNUM rnum
+          FROM (SELECT * FROM board ORDER BY reg_dt DESC) a
+         WHERE ROWNUM <= :endRow)          -- page * size
+ WHERE rnum > :startRow;                    -- (page-1) * size
+```
+
+@@ 페이징 (OFFSET FETCH, 12c+) :: offset fetch first rows only 12c 페이징 top n
+```sql
+SELECT *
+  FROM board
+ ORDER BY reg_dt DESC
+OFFSET 20 ROWS FETCH NEXT 10 ROWS ONLY;    -- 3페이지 (10개씩)
+
+SELECT * FROM emp ORDER BY sal DESC FETCH FIRST 5 ROWS ONLY;   -- TOP 5
+```
+
+@@ 전체 건수 + 페이징 한 번에 :: count over total count 전체건수 페이징
+```sql
+SELECT *
+  FROM (SELECT b.*, COUNT(*) OVER () total_cnt,
+               ROW_NUMBER() OVER (ORDER BY reg_dt DESC) rn
+          FROM board b
+         WHERE title LIKE '%' || :kw || '%')
+ WHERE rn BETWEEN 11 AND 20;
+```
+
+# 계층 쿼리
+@@ CONNECT BY 계층 조회 (트리 / 메뉴 / 조직도) :: connect by start with prior level 계층 트리 조직도 메뉴
+```sql
+SELECT LEVEL,
+       LPAD(' ', (LEVEL - 1) * 2) || menu_nm   AS menu_tree,
+       SYS_CONNECT_BY_PATH(menu_nm, ' > ')    AS path,
+       CONNECT_BY_ISLEAF                       AS is_leaf
+  FROM menu
+ START WITH parent_id IS NULL
+CONNECT BY PRIOR menu_id = parent_id          -- 부모 → 자식 방향
+ ORDER SIBLINGS BY sort_seq;
+```
+상위로 거슬러 올라가려면 `CONNECT BY PRIOR parent_id = menu_id`. 순환 데이터는 `CONNECT BY NOCYCLE`.
+
+@@ 연속 숫자 / 날짜 생성 (달력) :: connect by level 날짜생성 연속번호 달력 row generator
+```sql
+SELECT LEVEL AS n FROM DUAL CONNECT BY LEVEL <= 10;              -- 1~10
+
+SELECT TRUNC(SYSDATE, 'MM') + LEVEL - 1 AS dt                    -- 이번 달 모든 날짜
+  FROM DUAL
+CONNECT BY LEVEL <= TO_CHAR(LAST_DAY(SYSDATE), 'DD');
+```
+
+# 함수
+@@ NVL / NVL2 / COALESCE / NULLIF :: nvl nvl2 coalesce nullif null 처리 isnull ifnull
+```sql
+NVL(comm, 0)                 -- NULL이면 0
+NVL2(comm, '있음', '없음')    -- NULL 아니면 2번째, NULL이면 3번째
+COALESCE(mobile, tel, '-')   -- 처음으로 NULL 아닌 값
+NULLIF(a, b)                 -- a = b 이면 NULL (0 나누기 방지: x / NULLIF(y, 0))
+```
+오라클은 빈 문자열 `''`을 NULL로 취급합니다.
+
+@@ DECODE / CASE :: decode case when 조건분기 if else 코드변환
+```sql
+DECODE(gender, 'M', '남', 'F', '여', '기타')
+
+CASE WHEN sal >= 5000 THEN '상'
+     WHEN sal >= 3000 THEN '중'
+     ELSE '하'
+END AS grade
+
+CASE status WHEN 'R' THEN '대기' WHEN 'D' THEN '완료' END
+```
+
+@@ 문자 함수 :: substr instr length lengthb upper lower trim lpad rpad replace concat 문자열함수
+```sql
+SUBSTR('ABCDEF', 2, 3)        -- 'BCD' (1부터 시작)
+SUBSTR('ABCDEF', -2)          -- 'EF'
+INSTR('a,b,c', ',', 1, 2)     -- 4 (두 번째 콤마 위치)
+LENGTH('한글'), LENGTHB('한글')  -- 2, 6 (UTF-8 바이트)
+UPPER(s), LOWER(s), INITCAP(s)
+TRIM(s), LTRIM(s, '0'), RTRIM(s)
+LPAD(seq, 5, '0')             -- '00042'
+REPLACE(s, '-', '')
+'A' || 'B' || 'C'             -- 문자열 연결
+```
+
+@@ 정규식 함수 (REGEXP_) :: regexp_like regexp_substr regexp_replace regexp_count 정규식
+```sql
+WHERE REGEXP_LIKE(phone, '^01[0-9]-?[0-9]{3,4}-?[0-9]{4}$')
+REGEXP_REPLACE(phone, '[^0-9]', '')                -- 숫자만 남기기
+REGEXP_SUBSTR('a,b,c', '[^,]+', 1, 2)              -- 'b'
+REGEXP_COUNT('a,b,c', ',')                         -- 2
+
+-- 콤마 문자열을 행으로 분리
+SELECT REGEXP_SUBSTR(:str, '[^,]+', 1, LEVEL) v
+  FROM DUAL
+CONNECT BY REGEXP_SUBSTR(:str, '[^,]+', 1, LEVEL) IS NOT NULL;
+```
+
+@@ 숫자 함수 :: round trunc ceil floor mod abs 반올림 버림 올림 나머지
+```sql
+ROUND(123.456, 1)   -- 123.5      ROUND(123.456, -1) -- 120
+TRUNC(123.456, 1)   -- 123.4 (버림)
+CEIL(1.1)           -- 2          FLOOR(1.9)         -- 1
+MOD(10, 3)          -- 1
+```
+
+@@ TO_CHAR / TO_DATE / TO_NUMBER (형변환) :: to_char to_date to_number 날짜포맷 형변환 yyyymmdd 숫자포맷
+```sql
+TO_CHAR(SYSDATE, 'YYYY-MM-DD HH24:MI:SS')   -- '2026-12-15 14:30:00'
+TO_CHAR(SYSDATE, 'YYYYMMDD')
+TO_CHAR(SYSDATE, 'DY')                       -- 요일 (월, 화 …)
+TO_CHAR(1234567, 'FM999,999,999')            -- '1,234,567' (FM: 앞 공백 제거)
+TO_CHAR(5, 'FM00')                           -- '05'
+TO_DATE('20261215', 'YYYYMMDD')
+TO_DATE('2026-12-15 09:00', 'YYYY-MM-DD HH24:MI')
+TO_NUMBER('00123')                           -- 123
+```
+`MM`=월, `MI`=분 (자바와 다름 주의). `HH`는 12시간제 → 보통 `HH24`.
+
+@@ 날짜 계산 :: 날짜계산 add_months months_between last_day trunc 날짜차이 일수 시간차이
+```sql
+SYSDATE + 1                         -- 내일 (일 단위)
+SYSDATE + 1/24                      -- 1시간 후
+SYSDATE + INTERVAL '30' MINUTE
+ADD_MONTHS(SYSDATE, -1)             -- 한 달 전
+TRUNC(SYSDATE)                      -- 오늘 00:00:00
+TRUNC(SYSDATE, 'MM')                -- 이번 달 1일
+LAST_DAY(SYSDATE)                   -- 이번 달 말일
+TRUNC(SYSDATE, 'IW')                -- 이번 주 월요일
+MONTHS_BETWEEN(d2, d1)              -- 개월 수
+(d2 - d1)                           -- 일 수 (소수 포함)
+ROUND((d2 - d1) * 24 * 60)          -- 분 차이
+EXTRACT(YEAR FROM SYSDATE)
+```
+
+@@ 날짜 조건 인덱스 타게 쓰기 :: 날짜검색 인덱스 trunc 하루 조회 between 성능
+컬럼에 함수를 씌우면(`TRUNC(reg_dt) = ...`) 인덱스를 못 탑니다. 범위 조건으로 바꾸세요.
+```sql
+-- 나쁨
+WHERE TO_CHAR(reg_dt, 'YYYYMMDD') = '20261215'
+-- 좋음
+WHERE reg_dt >= TO_DATE('20261215', 'YYYYMMDD')
+  AND reg_dt <  TO_DATE('20261215', 'YYYYMMDD') + 1
+```
+
+# DML
+@@ INSERT (단건 / SELECT 결과 / 여러 건) :: insert into values insert select insert all 다중insert 복사
+```sql
+INSERT INTO emp (emp_no, emp_nm, dept_cd) VALUES (emp_seq.NEXTVAL, '홍길동', '10');
+
+INSERT INTO emp_bak SELECT * FROM emp WHERE dept_cd = '10';
+
+INSERT ALL
+  INTO t (a, b) VALUES (1, 'x')
+  INTO t (a, b) VALUES (2, 'y')
+SELECT * FROM DUAL;
+```
+
+@@ UPDATE (조인 업데이트 포함) :: update set 조인업데이트 서브쿼리 update 다른테이블
+```sql
+UPDATE emp SET sal = sal * 1.1, upd_dt = SYSDATE WHERE dept_cd = '10';
+
+-- 다른 테이블 값으로 갱신
+UPDATE emp e
+   SET e.dept_nm = (SELECT d.dept_nm FROM dept d WHERE d.dept_cd = e.dept_cd)
+ WHERE EXISTS (SELECT 1 FROM dept d WHERE d.dept_cd = e.dept_cd);  -- 없는 건 NULL 방지
+```
+
+@@ MERGE (있으면 UPDATE, 없으면 INSERT) :: merge upsert 있으면 update 없으면 insert
+```sql
+MERGE INTO emp t
+USING (SELECT :empNo emp_no, :empNm emp_nm FROM DUAL) s
+   ON (t.emp_no = s.emp_no)
+ WHEN MATCHED THEN
+      UPDATE SET t.emp_nm = s.emp_nm, t.upd_dt = SYSDATE
+ WHEN NOT MATCHED THEN
+      INSERT (emp_no, emp_nm, reg_dt) VALUES (s.emp_no, s.emp_nm, SYSDATE);
+```
+
+@@ DELETE / TRUNCATE 차이 :: delete truncate drop 삭제 차이 롤백
+- `DELETE`: 행 단위 삭제, ROLLBACK 가능, WHERE 사용 가능, 느림
+- `TRUNCATE`: 전체 삭제, ROLLBACK 불가(DDL), 매우 빠름, 공간 반환
+- `DROP`: 테이블 자체 삭제 (휴지통 `RECYCLEBIN`에서 복구 가능, `PURGE` 시 불가)
+```sql
+DELETE FROM log WHERE reg_dt < ADD_MONTHS(SYSDATE, -6);
+TRUNCATE TABLE tmp_work;
+```
+
+@@ COMMIT / ROLLBACK / SAVEPOINT :: commit rollback savepoint 트랜잭션
+DDL(CREATE/ALTER/DROP/TRUNCATE)은 실행 즉시 자동 COMMIT 됩니다.
+```sql
+SAVEPOINT before_upd;
+UPDATE ... ;
+ROLLBACK TO before_upd;
+COMMIT;
+```
+
+@@ 실수로 지운 데이터 복구 (Flashback) :: flashback as of timestamp 복구 실수 삭제 되돌리기 recyclebin
+UNDO 보관 시간 안이라면 과거 시점 데이터를 조회해서 되살릴 수 있습니다.
+```sql
+SELECT * FROM emp AS OF TIMESTAMP (SYSTIMESTAMP - INTERVAL '10' MINUTE)
+ WHERE emp_no = 1001;
+
+INSERT INTO emp
+SELECT * FROM emp AS OF TIMESTAMP (SYSTIMESTAMP - INTERVAL '10' MINUTE)
+ WHERE emp_no = 1001;
+
+FLASHBACK TABLE emp TO BEFORE DROP;     -- DROP한 테이블 복구 (휴지통)
+```
+
+# DDL / 객체
+@@ CREATE TABLE / 코멘트 :: create table comment 테이블생성 컬럼코멘트 primary key
+```sql
+CREATE TABLE tb_user (
+    user_id    VARCHAR2(20)   NOT NULL,
+    user_nm    VARCHAR2(100)  NOT NULL,
+    email      VARCHAR2(200),
+    use_yn     CHAR(1)        DEFAULT 'Y' NOT NULL,
+    reg_dt     DATE           DEFAULT SYSDATE,
+    CONSTRAINT pk_tb_user PRIMARY KEY (user_id)
+);
+COMMENT ON TABLE  tb_user IS '사용자';
+COMMENT ON COLUMN tb_user.user_nm IS '사용자명';
+```
+
+@@ 테이블 복사 (구조만 / 데이터 포함) :: ctas create table as select 테이블복사 백업 구조복사
+```sql
+CREATE TABLE emp_bak_20261215 AS SELECT * FROM emp;        -- 데이터 포함 백업
+CREATE TABLE emp_empty AS SELECT * FROM emp WHERE 1 = 0;  -- 구조만
+```
+CTAS는 PK·인덱스·DEFAULT 값은 복사하지 않습니다(NOT NULL만 복사).
+
+@@ ALTER TABLE (컬럼 추가 / 변경 / 삭제) :: alter table add modify drop column rename 컬럼추가 컬럼변경
+```sql
+ALTER TABLE tb_user ADD (phone VARCHAR2(20));
+ALTER TABLE tb_user MODIFY (user_nm VARCHAR2(200));
+ALTER TABLE tb_user MODIFY (email NOT NULL);
+ALTER TABLE tb_user RENAME COLUMN phone TO mobile;
+ALTER TABLE tb_user DROP COLUMN mobile;
+ALTER TABLE tb_user RENAME TO tb_member;
+```
+
+@@ 제약조건 (PK / FK / UNIQUE / CHECK) :: constraint primary key foreign key unique check 제약조건
+```sql
+ALTER TABLE orders ADD CONSTRAINT fk_orders_user
+      FOREIGN KEY (user_id) REFERENCES tb_user (user_id);
+ALTER TABLE tb_user ADD CONSTRAINT uk_user_email UNIQUE (email);
+ALTER TABLE tb_user ADD CONSTRAINT ck_user_use_yn CHECK (use_yn IN ('Y', 'N'));
+ALTER TABLE orders DISABLE CONSTRAINT fk_orders_user;   -- 대량 작업 전 일시 해제
+ALTER TABLE orders ENABLE  CONSTRAINT fk_orders_user;
+```
+
+@@ 인덱스 생성 / 확인 :: index create index unique index 인덱스 리빌드 rebuild
+```sql
+CREATE INDEX ix_orders_01 ON orders (user_id, order_dt);
+CREATE UNIQUE INDEX ux_user_email ON tb_user (email);
+CREATE INDEX ix_upper_nm ON tb_user (UPPER(user_nm));     -- 함수 기반 인덱스
+ALTER INDEX ix_orders_01 REBUILD ONLINE;
+DROP INDEX ix_orders_01;
+
+SELECT index_name, column_name, column_position
+  FROM user_ind_columns
+ WHERE table_name = 'ORDERS'
+ ORDER BY index_name, column_position;
+```
+
+@@ 시퀀스 :: sequence nextval currval 시퀀스 자동증가 identity
+```sql
+CREATE SEQUENCE seq_order START WITH 1 INCREMENT BY 1 CACHE 20 NOCYCLE;
+SELECT seq_order.NEXTVAL FROM DUAL;
+SELECT seq_order.CURRVAL FROM DUAL;      -- 같은 세션에서 NEXTVAL 이후만 가능
+ALTER SEQUENCE seq_order INCREMENT BY 100;
+
+-- 12c+ 자동 증가 컬럼
+CREATE TABLE t (id NUMBER GENERATED BY DEFAULT AS IDENTITY, nm VARCHAR2(50));
+```
+
+@@ 뷰 / 시노님 / 권한 :: view synonym grant revoke 권한 시노님 뷰
+```sql
+CREATE OR REPLACE VIEW v_active_user AS
+SELECT user_id, user_nm FROM tb_user WHERE use_yn = 'Y';
+
+CREATE OR REPLACE SYNONYM tb_user FOR app_owner.tb_user;     -- 스키마명 없이 접근
+GRANT SELECT, INSERT, UPDATE, DELETE ON tb_user TO app_user;
+REVOKE DELETE ON tb_user FROM app_user;
+```
+
+@@ 데이터 타입 정리 :: varchar2 number date timestamp clob blob char 타입 자료형
+- `VARCHAR2(n)`: 가변 문자열 (기본 BYTE 단위, 한글 UTF-8은 3바이트 → `VARCHAR2(100 CHAR)` 고려)
+- `CHAR(n)`: 고정 길이 (남는 자리 공백 채움, 비교 시 주의)
+- `NUMBER(p, s)`: 숫자 (p 전체 자리, s 소수 자리) / `NUMBER`: 제한 없음
+- `DATE`: 초 단위까지 날짜+시간 / `TIMESTAMP`: 소수 초까지
+- `CLOB`: 대용량 문자 (4000바이트 초과) / `BLOB`: 바이너리 (파일)
+
+# PL/SQL
+@@ 익명 블록 / 변수 / 출력 :: plsql declare begin dbms_output put_line 익명블록 변수
+```sql
+SET SERVEROUTPUT ON;
+DECLARE
+    v_cnt   NUMBER := 0;
+    v_nm    emp.emp_nm%TYPE;
+BEGIN
+    SELECT COUNT(*) INTO v_cnt FROM emp;
+    DBMS_OUTPUT.PUT_LINE('건수: ' || v_cnt);
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN DBMS_OUTPUT.PUT_LINE('없음');
+    WHEN OTHERS THEN DBMS_OUTPUT.PUT_LINE(SQLERRM);
+END;
+/
+```
+
+@@ 커서 FOR LOOP :: cursor for loop 반복 plsql 루프 커서
+```sql
+BEGIN
+    FOR r IN (SELECT emp_no, sal FROM emp WHERE dept_cd = '10') LOOP
+        UPDATE emp SET sal = r.sal * 1.05 WHERE emp_no = r.emp_no;
+    END LOOP;
+    COMMIT;
+END;
+/
+```
+
+@@ 프로시저 / 함수 생성 :: procedure function create or replace 프로시저 함수 in out
+```sql
+CREATE OR REPLACE PROCEDURE p_raise_sal (
+    p_dept   IN  VARCHAR2,
+    p_rate   IN  NUMBER,
+    p_cnt    OUT NUMBER
+) IS
+BEGIN
+    UPDATE emp SET sal = sal * (1 + p_rate) WHERE dept_cd = p_dept;
+    p_cnt := SQL%ROWCOUNT;
+    COMMIT;
+EXCEPTION
+    WHEN OTHERS THEN ROLLBACK; RAISE;
+END;
+/
+
+CREATE OR REPLACE FUNCTION f_dept_nm (p_cd VARCHAR2) RETURN VARCHAR2 IS
+    v_nm dept.dept_nm%TYPE;
+BEGIN
+    SELECT dept_nm INTO v_nm FROM dept WHERE dept_cd = p_cd;
+    RETURN v_nm;
+EXCEPTION WHEN NO_DATA_FOUND THEN RETURN NULL;
+END;
+/
+```
+
+@@ 프로시저 실행 / 컴파일 오류 확인 :: exec call show errors user_errors 컴파일오류 실행
+```sql
+EXEC p_raise_sal('10', 0.05, :cnt);
+
+SHOW ERRORS;    -- SQL*Plus / SQL Developer
+SELECT line, position, text FROM user_errors WHERE name = 'P_RAISE_SAL' ORDER BY sequence;
+```
+
+@@ 대량 처리 (BULK COLLECT / FORALL) :: bulk collect forall 대량처리 성능 limit
+```sql
+DECLARE
+    TYPE t_ids IS TABLE OF emp.emp_no%TYPE;
+    v_ids t_ids;
+    CURSOR c IS SELECT emp_no FROM emp WHERE retire_yn = 'Y';
+BEGIN
+    OPEN c;
+    LOOP
+        FETCH c BULK COLLECT INTO v_ids LIMIT 1000;
+        EXIT WHEN v_ids.COUNT = 0;
+        FORALL i IN 1 .. v_ids.COUNT
+            DELETE FROM emp_hist WHERE emp_no = v_ids(i);
+        COMMIT;
+    END LOOP;
+    CLOSE c;
+END;
+/
+```
+
+@@ 동적 SQL (EXECUTE IMMEDIATE) :: execute immediate 동적sql dynamic sql using
+```sql
+EXECUTE IMMEDIATE 'TRUNCATE TABLE tmp_work';
+EXECUTE IMMEDIATE 'SELECT COUNT(*) FROM ' || v_tab || ' WHERE dept_cd = :1'
+   INTO v_cnt USING v_dept;
+```
+
+# 튜닝 / 실행계획
+@@ 실행계획 보기 (EXPLAIN PLAN) :: explain plan dbms_xplan 실행계획 튜닝 plan
+```sql
+EXPLAIN PLAN FOR
+SELECT * FROM orders WHERE user_id = 'kim';
+
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);
+```
+
+@@ 실제 실행 통계 (gather_plan_statistics) :: display_cursor gather_plan_statistics allstats last 실측 실행계획
+```sql
+SELECT /*+ GATHER_PLAN_STATISTICS */ * FROM orders WHERE user_id = 'kim';
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_CURSOR(NULL, NULL, 'ALLSTATS LAST'));
+-- 다른 세션의 SQL: DISPLAY_CURSOR('sql_id', NULL, 'ALLSTATS LAST')
+```
+
+@@ 자주 쓰는 힌트 :: hint index full leading use_nl use_hash parallel 힌트
+```sql
+SELECT /*+ INDEX(o ix_orders_01) */ ...          -- 특정 인덱스 사용
+SELECT /*+ FULL(o) */ ...                         -- 풀스캔
+SELECT /*+ LEADING(a b) USE_NL(b) */ ...          -- 조인 순서 a→b, Nested Loop
+SELECT /*+ USE_HASH(b) */ ...                     -- 해시 조인 (대량)
+SELECT /*+ PARALLEL(o 4) */ ...                   -- 병렬 4
+INSERT /*+ APPEND */ INTO t SELECT ...            -- direct path insert
+```
+힌트의 테이블명은 **별칭**을 써야 합니다.
+
+@@ 인덱스를 못 타는 대표 패턴 :: 인덱스 안탐 성능 like 형변환 함수 not null 튜닝팁
+- 컬럼 가공: `WHERE SUBSTR(cd, 1, 2) = 'AB'` → `WHERE cd LIKE 'AB%'`
+- 앞 와일드카드: `LIKE '%kim'`
+- 암묵적 형변환: 문자 컬럼에 숫자 비교 `WHERE emp_no = 123` (emp_no가 VARCHAR2) → `'123'`
+- `IS NULL` 조건 (일반 B-tree 인덱스에 NULL 미저장)
+- 부정 조건 `<>`, `NOT IN`
+- 복합 인덱스의 선두 컬럼 조건 누락
+
+@@ 통계 정보 수집 :: dbms_stats gather_table_stats 통계 analyze
+```sql
+EXEC DBMS_STATS.GATHER_TABLE_STATS(ownname => 'APP', tabname => 'ORDERS', cascade => TRUE);
+SELECT table_name, num_rows, last_analyzed FROM user_tables WHERE table_name = 'ORDERS';
+```
+
+# 모니터링 / 운영
+@@ 테이블·컬럼 정보 조회 (딕셔너리) :: user_tables all_tab_columns user_tab_comments 딕셔너리 컬럼조회 테이블목록 desc
+```sql
+DESC tb_user;
+SELECT table_name, comments FROM user_tab_comments WHERE table_name LIKE 'TB_%';
+
+SELECT c.column_name, c.data_type, c.data_length, c.nullable, m.comments
+  FROM all_tab_columns c
+  LEFT JOIN all_col_comments m
+    ON m.owner = c.owner AND m.table_name = c.table_name AND m.column_name = c.column_name
+ WHERE c.owner = 'APP' AND c.table_name = 'TB_USER'
+ ORDER BY c.column_id;
+
+-- 컬럼명으로 어떤 테이블에 있는지 찾기
+SELECT owner, table_name FROM all_tab_columns WHERE column_name = 'USER_ID';
+```
+
+@@ 객체 소스 검색 (프로시저 안 문자열 찾기) :: user_source all_source 소스검색 프로시저 찾기 dependencies
+```sql
+SELECT name, type, line, text
+  FROM user_source
+ WHERE UPPER(text) LIKE '%TB_USER%'
+ ORDER BY name, line;
+
+SELECT name, type FROM user_dependencies WHERE referenced_name = 'TB_USER';  -- 참조 객체
+SELECT object_name, object_type, status FROM user_objects WHERE status = 'INVALID';
+```
+
+@@ 현재 세션 / 실행 중인 SQL :: v$session v$sql 세션 실행중 sql 조회 active
+```sql
+SELECT s.sid, s.serial#, s.username, s.status, s.machine, s.program,
+       s.sql_id, s.last_call_et AS elapsed_sec, q.sql_text
+  FROM v$session s
+  LEFT JOIN v$sql q ON q.sql_id = s.sql_id AND q.child_number = s.sql_child_number
+ WHERE s.type = 'USER' AND s.status = 'ACTIVE'
+ ORDER BY s.last_call_et DESC;
+```
+
+@@ 락(Lock) 확인 / 세션 강제 종료 :: lock 락 블로킹 blocking kill session 세션종료 v$locked_object
+```sql
+-- 누가 누구를 막고 있는지
+SELECT sid, serial#, username, blocking_session, event, seconds_in_wait
+  FROM v$session
+ WHERE blocking_session IS NOT NULL;
+
+-- 잠긴 테이블
+SELECT o.object_name, l.session_id, s.serial#, s.username, s.machine
+  FROM v$locked_object l
+  JOIN dba_objects o ON o.object_id = l.object_id
+  JOIN v$session s   ON s.sid = l.session_id;
+
+ALTER SYSTEM KILL SESSION 'sid,serial#' IMMEDIATE;   -- DBA 권한 필요
+```
+
+@@ 테이블스페이스 / 테이블 용량 :: tablespace 용량 segment dba_segments 사용량 디스크
+```sql
+SELECT segment_name, ROUND(SUM(bytes) / 1024 / 1024) AS mb
+  FROM user_segments
+ GROUP BY segment_name
+ ORDER BY mb DESC FETCH FIRST 20 ROWS ONLY;
+
+SELECT df.tablespace_name,
+       ROUND(df.tot / 1048576) total_mb,
+       ROUND((df.tot - NVL(fs.free, 0)) / 1048576) used_mb,
+       ROUND((1 - NVL(fs.free, 0) / df.tot) * 100, 1) used_pct
+  FROM (SELECT tablespace_name, SUM(bytes) tot FROM dba_data_files GROUP BY tablespace_name) df
+  LEFT JOIN (SELECT tablespace_name, SUM(bytes) free FROM dba_free_space GROUP BY tablespace_name) fs
+    ON fs.tablespace_name = df.tablespace_name;
+```
+
+@@ 자주 보는 ORA 에러 :: ora-00001 ora-00942 ora-01400 ora-01722 ora-12899 ora-01403 ora-00054 에러코드 오류
+- `ORA-00001`: 유니크 제약 위반 (중복 키)
+- `ORA-00904`: 잘못된 컬럼명 (invalid identifier)
+- `ORA-00942`: 테이블/뷰 없음 → 스키마명·시노님·권한 확인
+- `ORA-01400`: NOT NULL 컬럼에 NULL 입력
+- `ORA-01403`: no data found (PL/SQL SELECT INTO 결과 없음)
+- `ORA-01422`: SELECT INTO 결과가 여러 건
+- `ORA-01722`: 숫자 변환 실패 (invalid number)
+- `ORA-01830` / `ORA-01861`: 날짜 형식 불일치
+- `ORA-12899`: 컬럼 길이 초과 (한글 바이트 확인)
+- `ORA-00054`: 리소스 사용 중 (락 걸린 테이블에 DDL)
+- `ORA-01555`: snapshot too old (긴 쿼리 + UNDO 부족)
+- `ORA-12541` / `ORA-12514`: 리스너 없음 / 서비스명 불일치 (접속 정보 확인)
+- `ORA-28001`: 비밀번호 만료
+
+@@ 계정 잠금 해제 / 비밀번호 변경 :: account unlock password 비밀번호 계정 잠금 alter user
+```sql
+ALTER USER app_user ACCOUNT UNLOCK;
+ALTER USER app_user IDENTIFIED BY "NewPass#2026";
+SELECT username, account_status, expiry_date FROM dba_users WHERE username = 'APP_USER';
+```
+
+@@ SQL*Plus 자주 쓰는 설정 :: sqlplus set linesize pagesize spool 출력 sqlplus접속
+```sql
+-- 접속: sqlplus user/pass@//host:1521/service
+SET LINESIZE 200
+SET PAGESIZE 100
+SET TIMING ON
+SET FEEDBACK ON
+COL emp_nm FORMAT A20
+SPOOL /tmp/result.txt
+SELECT * FROM emp;
+SPOOL OFF
+@/path/script.sql
+```

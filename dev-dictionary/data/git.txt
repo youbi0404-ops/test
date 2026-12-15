@@ -1,0 +1,127 @@
+!meta git|Git|bash
+# 기본
+@@ 처음 설정 :: git config 사용자 이름 이메일 설정 초기설정 crlf
+```bash
+git config --global user.name "홍길동"
+git config --global user.email "me@company.com"
+git config --global core.autocrlf input      # Windows는 true
+git config --global core.quotepath false     # 한글 파일명 깨짐 방지
+git config --global init.defaultBranch main
+git config --list
+```
+
+@@ 저장소 만들기 / 복제 :: git init clone 저장소 복제 원격
+```bash
+git init
+git clone http://gitlab.company.local/team/app.git
+git clone -b develop --depth 1 <url>        # 특정 브랜치, 최신 커밋만
+git remote -v
+git remote add origin <url>
+git remote set-url origin <새url>
+```
+
+@@ 상태 확인 / 스테이징 / 커밋 :: git status add commit 커밋 스테이징 diff
+```bash
+git status -s
+git diff                     # 스테이징 안 된 변경
+git diff --staged            # 스테이징된 변경
+git add file.java
+git add -p                   # 변경 덩어리별로 골라 담기
+git commit -m "주문 조회 페이징 추가"
+git commit --amend           # 직전 커밋 메시지/내용 수정 (push 전만)
+```
+
+@@ 커밋 이력 보기 :: git log 이력 히스토리 graph oneline blame 누가수정
+```bash
+git log --oneline --graph --all -20
+git log -p -- src/Order.java          # 파일 변경 이력 + 내용
+git log --author="kim" --since="2 weeks ago"
+git log -S "TB_USER"                  # 해당 문자열이 추가/삭제된 커밋
+git show <커밋해시>
+git blame -L 100,120 Order.java       # 줄별 마지막 수정자
+```
+
+# 브랜치
+@@ 브랜치 생성 / 전환 / 삭제 :: git branch switch checkout 브랜치 생성 삭제
+```bash
+git branch -a                  # 전체 (원격 포함)
+git switch -c feature/login    # 생성 + 전환 (구: git checkout -b)
+git switch develop
+git branch -d feature/login    # 병합된 브랜치 삭제
+git branch -D feature/login    # 강제 삭제
+git push origin --delete feature/login
+```
+
+@@ 원격 동기화 (fetch / pull / push) :: git fetch pull push 원격 업로드 동기화 upstream
+```bash
+git fetch origin
+git pull                       # fetch + merge
+git pull --rebase              # merge 커밋 없이 내 커밋을 위로
+git push -u origin feature/login   # 처음 push 시 추적 설정
+git push
+```
+
+@@ merge / rebase / 충돌 해결 :: git merge rebase conflict 충돌 병합 해결
+```bash
+git switch develop && git merge feature/login
+# 충돌 시: 파일에서 <<<<<<< ======= >>>>>>> 부분 정리 후
+git add 충돌파일 && git commit             # merge 중일 때
+git rebase --continue                      # rebase 중일 때
+git merge --abort / git rebase --abort     # 취소
+```
+이미 push한 공용 브랜치는 rebase 하지 마세요(이력이 바뀜).
+
+@@ 특정 커밋만 가져오기 (cherry-pick) :: git cherry-pick 커밋 가져오기 핫픽스
+```bash
+git cherry-pick <커밋해시>
+git cherry-pick A^..B              # A부터 B까지
+```
+
+# 되돌리기
+@@ 변경 취소 (restore / reset / revert) :: git restore reset revert 되돌리기 취소 롤백
+```bash
+git restore file.java              # 작업 중 변경 버리기
+git restore --staged file.java     # add 취소
+git reset --soft HEAD~1            # 직전 커밋 취소 (변경은 스테이징에 남김)
+git reset --hard HEAD~1            # 직전 커밋 + 변경 모두 삭제 (주의)
+git revert <커밋해시>              # 되돌리는 새 커밋 생성 → 이미 push한 경우 이 방법
+```
+
+@@ 임시 저장 (stash) :: git stash 임시저장 작업보관 pop
+```bash
+git stash push -m "작업중"         # 변경 임시 보관
+git stash list
+git stash pop                      # 꺼내기 (목록에서 제거)
+git stash apply stash@{1}          # 꺼내기 (목록 유지)
+```
+
+@@ 잃어버린 커밋 찾기 (reflog) :: git reflog 복구 실수 reset 되살리기
+reset --hard 로 날린 커밋도 reflog에 남아 있습니다.
+```bash
+git reflog
+git reset --hard HEAD@{3}
+```
+
+@@ 태그 :: git tag 태그 릴리즈 버전
+```bash
+git tag -a v1.2.0 -m "1.2.0 릴리즈"
+git push origin v1.2.0
+git tag -l "v1.*"
+```
+
+@@ .gitignore 예시 :: gitignore 제외 무시 파일
+```text
+# 빌드 결과
+target/
+build/
+*.class
+# IDE
+.idea/
+*.iml
+.vscode/
+# 로그·환경
+*.log
+.env
+application-local.yml
+```
+이미 커밋된 파일은 `git rm --cached 파일` 후 커밋해야 무시됩니다.

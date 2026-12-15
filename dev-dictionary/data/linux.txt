@@ -1,0 +1,616 @@
+!meta linux|Linux 명령어|bash
+# 파일 / 디렉토리
+@@ ls (목록 보기) :: ls 목록 파일목록 ll 숨김파일 정렬 크기순 최신순
+```bash
+ls -al              # 숨김 파일 포함 상세
+ls -lh              # 크기를 K/M/G로
+ls -lt              # 최근 수정 순
+ls -ltr             # 오래된 순 (최신이 맨 아래 → 로그 볼 때 편함)
+ls -lS              # 크기 큰 순
+ls -d */            # 디렉토리만
+```
+
+@@ cd / pwd / 경로 :: cd pwd 이동 경로 홈 이전디렉토리
+```bash
+cd /var/log
+cd ~            # 홈
+cd -            # 직전 디렉토리로
+cd ..           # 상위
+pwd             # 현재 위치
+```
+
+@@ 복사 / 이동 / 삭제 (cp, mv, rm) :: cp mv rm 복사 이동 삭제 이름변경 rm -rf
+`rm -rf`는 되돌릴 수 없습니다. 경로 변수가 비어 있으면 `rm -rf /`가 될 수 있으니 주의하세요.
+```bash
+cp file.txt /backup/
+cp -r src/ dst/                  # 디렉토리 복사
+cp -p file file.bak              # 권한·시간 유지
+cp app.conf app.conf.$(date +%Y%m%d)   # 날짜 붙여 백업
+mv old.txt new.txt               # 이름 변경
+mv *.log /archive/
+rm file.txt
+rm -i *.tmp                      # 하나씩 확인
+rm -rf ./build                   # 디렉토리 강제 삭제
+```
+
+@@ 디렉토리 생성 / 심볼릭 링크 :: mkdir ln 심볼릭링크 바로가기 symlink
+```bash
+mkdir -p /app/logs/2026/12        # 상위까지 한 번에
+ln -s /app/releases/v2 /app/current    # 심볼릭 링크 (바로가기)
+ln -sfn /app/releases/v3 /app/current  # 링크 대상 교체
+readlink -f /app/current          # 실제 경로
+```
+
+@@ 파일 내용 보기 (cat, less, head, tail) :: cat less more head tail 파일보기 내용확인
+```bash
+cat file.txt
+cat -n file.txt               # 줄 번호
+less big.log                  # 스크롤 (/검색, n 다음, G 끝, q 종료)
+head -n 20 file.txt
+tail -n 100 app.log
+```
+
+@@ 실시간 로그 보기 (tail -f) :: tail -f 로그 실시간 모니터링 follow grep
+```bash
+tail -f /app/logs/app.log
+tail -F app.log                         # 로그 로테이션돼도 계속 추적
+tail -f app.log | grep --line-buffered ERROR
+tail -n 0 -f app.log                    # 지금부터 쌓이는 것만
+less +F app.log                         # Ctrl+C로 멈추고 검색, F로 재개
+```
+
+@@ 파일 생성 / 빈 파일 만들기 / 비우기 :: touch 빈파일 파일비우기 truncate 로그비우기
+실행 중인 프로세스가 쓰는 로그는 `rm` 하지 말고 비우세요(디스크가 반환되지 않음).
+```bash
+touch new.txt
+> app.log                    # 내용 비우기
+truncate -s 0 app.log
+```
+
+@@ 파일 정보 / 타입 / 인코딩 :: stat file 인코딩 확인 iconv 변환 euc-kr utf-8
+```bash
+stat file.txt                 # 크기, 수정시각, 권한
+file data.csv                 # 'UTF-8 Unicode text' 등
+iconv -f EUC-KR -t UTF-8 in.txt > out.txt
+iconv -f CP949 -t UTF-8 in.csv -o out.csv
+sed -i 's/\r$//' script.sh    # 윈도우 줄바꿈(CRLF) 제거 → ^M 오류 해결
+```
+
+# 검색
+@@ find (파일 찾기) :: find 파일찾기 name mtime size exec 오래된파일 삭제
+```bash
+find /app -name "*.log"
+find . -type f -iname "*config*"           # 대소문자 무시
+find /app/logs -mtime +30 -name "*.log"     # 30일 이전 수정
+find /app/logs -mtime +30 -name "*.log" -delete
+find . -size +100M                          # 100MB 이상
+find . -type f -mmin -10                    # 10분 내 수정
+find . -name "*.jar" -exec ls -lh {} \;
+find . -type d -empty                       # 빈 디렉토리
+```
+
+@@ grep (내용 검색) :: grep 문자열검색 내용찾기 -r -i -n -v 정규식 egrep
+```bash
+grep "ERROR" app.log
+grep -i "error" app.log            # 대소문자 무시
+grep -rn "dbUrl" /app/conf         # 하위 폴더 + 줄번호
+grep -rl "TB_USER" ./src           # 파일명만
+grep -v "DEBUG" app.log            # 제외
+grep -E "ERROR|WARN" app.log       # 여러 패턴
+grep -c "ERROR" app.log            # 개수
+grep -A 5 -B 2 "Exception" app.log # 뒤 5줄, 앞 2줄 같이
+grep -w "id" file                  # 단어 단위
+grep -o "user=[a-z]*" app.log | sort | uniq -c   # 매칭 부분만 집계
+zgrep "ERROR" app.log.gz           # 압축 파일 검색
+```
+
+@@ which / whereis / type (명령 위치) :: which whereis type 명령어위치 경로
+```bash
+which java
+type ll                # alias인지, 함수인지 확인
+whereis nginx
+readlink -f $(which java)    # 실제 JDK 경로
+```
+
+# 텍스트 처리
+@@ awk (열 단위 처리) :: awk 컬럼 열 추출 합계 필드 구분자
+```bash
+awk '{print $1, $4}' access.log                 # 1, 4번째 열 (공백 구분)
+awk -F',' '{print $2}' data.csv                 # 콤마 구분
+awk -F':' '$3 >= 1000 {print $1}' /etc/passwd    # 조건
+awk '{sum += $5} END {print sum}' file           # 합계
+awk 'NR > 1' file.csv                            # 헤더 제외
+awk '{print $NF}' file                           # 마지막 열
+awk '$9 >= 500 {print $7}' access.log | sort | uniq -c | sort -rn | head   # 5xx 많은 URL
+```
+
+@@ sed (치환 / 줄 편집) :: sed 치환 replace 줄삭제 파일수정 -i
+```bash
+sed 's/old/new/g' file                 # 출력만 (원본 그대로)
+sed -i 's/old/new/g' file              # 파일 직접 수정
+sed -i.bak 's/8080/9090/' server.conf  # 백업 남기고 수정
+sed -n '100,200p' big.log              # 100~200줄 출력
+sed '/^#/d; /^$/d' app.conf            # 주석·빈 줄 제거
+sed -i '3i 추가할 줄' file              # 3번째 줄 앞에 삽입
+sed 's|/old/path|/new/path|g' file     # 구분자 변경 (경로 치환)
+```
+
+@@ sort / uniq / wc / cut / tr :: sort uniq wc cut tr 정렬 중복 개수 줄수
+```bash
+sort file                     # 정렬
+sort -n -k2 file              # 2번째 열 숫자 정렬
+sort -t',' -k3 -rn data.csv   # 콤마 구분 3열 숫자 내림차순
+sort -u file                  # 정렬 + 중복 제거
+sort file | uniq -c | sort -rn  # 빈도 집계
+wc -l file                    # 줄 수
+cut -d',' -f1,3 data.csv      # 1, 3번째 필드
+cut -c1-10 file               # 1~10번째 글자
+tr 'a-z' 'A-Z' < file         # 대문자로
+tr -d '\r' < win.txt > unix.txt
+```
+
+@@ 두 파일 비교 (diff) :: diff 비교 차이 comm vimdiff sdiff
+```bash
+diff a.conf b.conf
+diff -u a.conf b.conf             # 통합 형식 (git diff 형태)
+diff -r dir1 dir2                 # 디렉토리 비교
+diff <(sort a.txt) <(sort b.txt)  # 정렬 후 비교
+comm -23 <(sort a) <(sort b)      # a에만 있는 줄
+md5sum a.jar b.jar                # 파일 동일 여부 (해시)
+```
+
+@@ xargs (결과를 인자로 넘기기) :: xargs 파이프 인자 일괄처리 병렬
+```bash
+find . -name "*.tmp" | xargs rm -f
+find . -name "*.log" -print0 | xargs -0 gzip     # 공백 포함 파일명 안전
+cat hosts.txt | xargs -I{} ssh {} "uptime"
+ls *.csv | xargs -P 4 -I{} sh -c 'process {}'    # 4개 병렬
+```
+
+@@ 리다이렉션 / 파이프 :: 리다이렉션 redirect 파이프 > >> 2>&1 /dev/null tee 표준에러
+```bash
+cmd > out.txt           # 덮어쓰기
+cmd >> out.txt          # 이어쓰기
+cmd 2> err.txt          # 에러만
+cmd > all.log 2>&1      # 표준출력 + 에러 같이
+cmd > /dev/null 2>&1    # 출력 버리기
+cmd | tee out.txt       # 화면에도 보이고 파일에도 저장
+cmd | tee -a out.txt
+```
+
+# 권한 / 사용자
+@@ chmod (권한 변경) :: chmod 권한 755 644 실행권한 rwx permission
+`r=4 w=2 x=1` → 소유자/그룹/기타 순. `755` = rwxr-xr-x, `644` = rw-r--r--
+```bash
+chmod 755 run.sh
+chmod +x run.sh           # 실행 권한 추가
+chmod -R 750 /app/bin
+chmod u+w,g-w,o-rwx file
+find /app -type d -exec chmod 755 {} \;   # 디렉토리만
+find /app -type f -exec chmod 644 {} \;   # 파일만
+```
+
+@@ chown (소유자 변경) :: chown chgrp 소유자 그룹 변경
+```bash
+chown app:app file.txt
+chown -R tomcat:tomcat /app/tomcat
+```
+
+@@ 사용자 / 그룹 관리 :: useradd usermod passwd groupadd id whoami su sudo 사용자 계정
+```bash
+whoami; id                         # 현재 사용자·그룹
+useradd -m -s /bin/bash appuser    # 홈 디렉토리 생성
+passwd appuser
+usermod -aG wheel appuser          # 그룹 추가 (-a 빠뜨리면 기존 그룹 제거됨!)
+groupadd devs
+su - appuser                       # 사용자 전환 (환경변수까지)
+sudo -u appuser ./run.sh
+sudo -i                            # root 쉘
+last; w; who                       # 로그인 이력 / 접속자
+chage -l appuser                   # 비밀번호 만료 정보
+```
+
+# 프로세스
+@@ ps (프로세스 확인) :: ps 프로세스 확인 pid java 실행중 aux ef pgrep
+```bash
+ps -ef | grep java
+ps -ef | grep [t]omcat              # grep 자기 자신 제외 트릭
+ps aux --sort=-%mem | head          # 메모리 많이 쓰는 순
+ps aux --sort=-%cpu | head
+pgrep -f "app.jar"                  # PID만
+ps -o pid,ppid,etime,cmd -p 1234    # 실행 시간 등
+ps -eLf | grep 1234 | wc -l         # 스레드 수
+```
+
+@@ kill (프로세스 종료) :: kill 종료 -9 pkill killall sigterm 강제종료
+먼저 `kill`(SIGTERM, 정상 종료)을 시도하고, 안 죽을 때만 `-9`(강제)를 씁니다.
+```bash
+kill 1234
+kill -9 1234
+pkill -f "app.jar"
+kill -3 1234       # 자바: 스레드 덤프를 stdout(catalina.out)에 출력 (종료 안 됨)
+```
+
+@@ top / htop (실시간 자원) :: top htop cpu 메모리 load average 부하 실시간
+```bash
+top                    # P: CPU순, M: 메모리순, 1: 코어별, k: kill, q: 종료
+top -H -p 1234         # 특정 프로세스의 스레드별 CPU (자바 CPU 100% 분석)
+printf '%x\n' 5678     # 스레드 ID를 16진수로 → jstack의 nid 와 매칭
+htop
+uptime                 # load average (1, 5, 15분)
+nproc                  # CPU 코어 수
+```
+
+@@ 백그라운드 실행 (nohup, &, jobs) :: nohup 백그라운드 & jobs fg bg 터미널종료 disown screen tmux
+```bash
+nohup ./batch.sh > batch.log 2>&1 &     # 터미널 종료해도 계속 실행
+echo $!                                  # 방금 실행한 PID
+jobs; fg %1; bg %1                       # Ctrl+Z로 멈춘 작업 관리
+disown -h %1
+tmux new -s work     # 세션 유지 (Ctrl+b d 로 분리, tmux attach -t work 로 복귀)
+screen -S work       # (Ctrl+a d 분리, screen -r work 복귀)
+```
+
+@@ lsof (열린 파일 / 포트 사용 프로세스) :: lsof 포트 사용중 파일 열림 deleted 디스크
+```bash
+lsof -i :8080              # 8080 포트 쓰는 프로세스
+lsof -p 1234 | wc -l       # 열린 파일 수 (Too many open files 확인)
+lsof +D /app/logs          # 디렉토리 안 파일을 연 프로세스
+lsof | grep deleted        # 지웠는데 공간 반환 안 된 파일
+```
+
+# 디스크 / 메모리
+@@ df / du (디스크 용량) :: df du 디스크 용량 꽉참 사용량 큰폴더 disk full
+```bash
+df -h                              # 파일시스템별 사용량
+df -i                              # inode 사용량 (작은 파일 많을 때)
+du -sh /app/logs                   # 폴더 총 크기
+du -sh * | sort -rh | head         # 현재 위치에서 큰 것 순
+du -h --max-depth=1 /app | sort -rh
+ncdu /                             # 대화형 (설치 필요)
+```
+
+@@ free / vmstat (메모리) :: free vmstat 메모리 swap 사용량 buff cache
+`available` 값이 실제로 쓸 수 있는 메모리입니다. buff/cache는 필요하면 반환됩니다.
+```bash
+free -h
+vmstat 1 5           # 1초 간격 5번 (r, si/so, wa 확인)
+cat /proc/meminfo
+swapon --show
+```
+
+@@ iostat / sar (I/O, 과거 이력) :: iostat sar 디스크io 성능 과거 부하 sysstat
+```bash
+iostat -x 1          # %util, await 확인
+sar -u 1 5           # CPU
+sar -r               # 메모리 (오늘 이력)
+sar -f /var/log/sa/sa15   # 15일 기록 보기
+```
+
+@@ 마운트 / 디스크 장치 :: mount umount lsblk fstab nfs 마운트
+```bash
+lsblk                         # 디스크·파티션 구조
+mount | column -t
+mount -t nfs 10.0.0.5:/share /mnt/share
+umount /mnt/share
+cat /etc/fstab                # 부팅 시 자동 마운트
+blkid
+```
+
+# 네트워크
+@@ 포트 열림 / 리슨 확인 (ss, netstat) :: ss netstat 포트 listen 리슨 확인 사용중 포트확인
+```bash
+ss -tlnp                       # TCP LISTEN 포트 + 프로세스
+ss -tlnp | grep 8080
+netstat -tlnp                  # 구버전
+ss -tan state established | wc -l      # 연결 수
+ss -tan | awk '{print $1}' | sort | uniq -c   # 상태별 개수 (TIME-WAIT 등)
+```
+
+@@ 원격 포트 연결 테스트 (telnet, nc, curl) :: telnet nc 포트 연결 방화벽 확인 통신테스트 /dev/tcp
+방화벽이 열렸는지 확인할 때 씁니다.
+```bash
+telnet 10.0.0.10 1521
+nc -zv 10.0.0.10 1521               # 연결 되면 succeeded
+nc -zv -w 3 10.0.0.10 8000-8010     # 포트 범위
+timeout 3 bash -c '</dev/tcp/10.0.0.10/1521' && echo OPEN || echo CLOSED   # 도구 없을 때
+curl -v telnet://10.0.0.10:1521
+```
+
+@@ curl (HTTP 호출) :: curl http 요청 api 테스트 post json 헤더 응답코드
+```bash
+curl -i http://localhost:8080/health          # 헤더 포함
+curl -s -o /dev/null -w "%{http_code} %{time_total}s\n" http://localhost:8080/
+curl -X POST -H "Content-Type: application/json" \
+     -d '{"name":"kim"}' http://localhost:8080/api/users
+curl -k https://10.0.0.10/            # 인증서 검증 무시 (테스트용)
+curl -x http://proxy:3128 http://example.com   # 프록시 경유
+curl -O http://repo/file.tar.gz       # 파일 다운로드
+curl -u user:pass http://host/api
+```
+
+@@ ping / traceroute / DNS 조회 :: ping traceroute nslookup dig host dns 도메인 경로
+```bash
+ping -c 4 10.0.0.1
+traceroute 10.0.0.1          # 경로 추적 (tracepath)
+nslookup api.company.local
+dig +short api.company.local
+cat /etc/hosts               # 로컬 호스트 매핑
+cat /etc/resolv.conf         # DNS 서버 설정
+```
+
+@@ IP / 라우팅 / 호스트명 :: ip addr route hostname 아이피 확인 게이트웨이 ifconfig
+```bash
+ip addr                 # (구) ifconfig
+ip -4 a | grep inet
+ip route                # 기본 게이트웨이
+hostname; hostname -I
+hostnamectl set-hostname web01
+```
+
+@@ 방화벽 (firewalld / iptables / ufw) :: firewall-cmd iptables ufw 방화벽 포트오픈
+```bash
+# RHEL/CentOS/Rocky (firewalld)
+firewall-cmd --list-all
+firewall-cmd --permanent --add-port=8080/tcp
+firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="10.0.0.0/24" port port="1521" protocol="tcp" accept'
+firewall-cmd --reload
+# Ubuntu (ufw)
+ufw status; ufw allow 8080/tcp
+# iptables
+iptables -L -n --line-numbers
+```
+
+@@ tcpdump (패킷 캡처) :: tcpdump 패킷 캡처 통신확인 wireshark pcap
+```bash
+tcpdump -i any port 8080 -nn
+tcpdump -i eth0 host 10.0.0.10 and port 1521 -nn
+tcpdump -i any port 80 -A -s 0          # 내용(ASCII) 출력
+tcpdump -i any port 443 -w /tmp/cap.pcap   # 파일로 저장 → Wireshark 분석
+```
+
+# 원격 / 전송
+@@ ssh 접속 / 키 인증 :: ssh 접속 키 ssh-keygen ssh-copy-id 비밀번호없이 config
+```bash
+ssh user@10.0.0.10
+ssh -p 2222 user@host
+ssh-keygen -t ed25519 -C "my-pc"         # 키 생성 (~/.ssh/id_ed25519)
+ssh-copy-id user@host                    # 공개키 등록 → 비밀번호 없이 접속
+ssh user@host "df -h; uptime"            # 원격 명령만 실행
+ssh -J bastion user@internal             # 점프 서버 경유
+```
+`~/.ssh/config`에 등록하면 `ssh web01`처럼 짧게 접속할 수 있습니다.
+```conf
+Host web01
+    HostName 10.0.0.10
+    User app
+    Port 22
+    IdentityFile ~/.ssh/id_ed25519
+```
+
+@@ ssh 터널링 (포트 포워딩) :: ssh tunnel 터널 포트포워딩 -L -R 우회 db접속
+```bash
+ssh -L 15210:db-server:1521 user@bastion   # 내 PC 15210 → (bastion 경유) → db-server:1521
+ssh -N -f -L 8080:localhost:8080 user@host # 백그라운드로 터널만
+ssh -R 9000:localhost:3000 user@host       # 원격 9000 → 내 PC 3000
+```
+
+@@ scp / rsync (파일 전송) :: scp rsync 파일전송 복사 서버간 동기화 sftp
+```bash
+scp app.jar user@host:/app/                  # 올리기
+scp user@host:/app/logs/app.log .            # 내려받기
+scp -r -P 2222 dist/ user@host:/app/web/
+rsync -avz --progress dist/ user@host:/app/web/        # 변경분만
+rsync -avz --delete src/ dst/                # 대상에서 원본에 없는 것 삭제 (주의)
+rsync -avzn src/ dst/                        # -n: 실제 실행 없이 미리보기
+sftp user@host
+```
+
+# 압축
+@@ tar / gzip / zip :: tar gzip zip unzip 압축 해제 tar.gz tgz
+```bash
+tar -czvf backup.tar.gz /app/conf          # 압축 (c=create z=gzip v=verbose f=file)
+tar -xzvf backup.tar.gz                    # 해제
+tar -xzvf backup.tar.gz -C /tmp/restore    # 특정 위치에 해제
+tar -tzvf backup.tar.gz                    # 내용 목록만
+tar -czvf logs.tgz --exclude="*.tmp" logs/
+gzip app.log; gunzip app.log.gz; zcat app.log.gz | less
+zip -r web.zip dist/; unzip web.zip -d /tmp/web
+unzip -l app.war                           # war/jar 안 목록
+```
+
+# 서비스 / 로그
+@@ systemctl (서비스 관리) :: systemctl service 서비스 시작 중지 재시작 상태 enable 부팅자동
+```bash
+systemctl status nginx
+systemctl start|stop|restart nginx
+systemctl reload nginx            # 설정만 다시 읽기
+systemctl enable --now nginx      # 부팅 시 자동 시작 + 지금 시작
+systemctl list-units --type=service --state=running
+systemctl daemon-reload           # 유닛 파일 수정 후
+```
+
+@@ systemd 서비스 파일 만들기 :: systemd unit service 파일 등록 자동시작 java 서비스등록
+```conf
+# /etc/systemd/system/myapp.service
+[Unit]
+Description=My App
+After=network.target
+
+[Service]
+User=app
+WorkingDirectory=/app
+ExecStart=/usr/bin/java -Xmx1g -jar /app/app.jar
+Restart=on-failure
+Environment=SPRING_PROFILES_ACTIVE=prod
+
+[Install]
+WantedBy=multi-user.target
+```
+```bash
+systemctl daemon-reload && systemctl enable --now myapp
+```
+
+@@ journalctl (시스템 로그) :: journalctl 로그 systemd 서비스로그 부팅로그
+```bash
+journalctl -u nginx -f                  # 서비스 로그 실시간
+journalctl -u myapp --since "1 hour ago"
+journalctl -u myapp --since "2026-12-15 09:00" --until "2026-12-15 10:00"
+journalctl -p err -b                    # 이번 부팅 이후 에러
+journalctl --disk-usage
+```
+
+@@ 주요 로그 위치 :: /var/log messages secure syslog 로그위치 dmesg
+- `/var/log/messages` (RHEL) / `/var/log/syslog` (Ubuntu): 시스템 전반
+- `/var/log/secure` / `/var/log/auth.log`: 로그인·sudo 기록
+- `/var/log/cron`: 크론 실행 기록
+- `dmesg -T`: 커널 메시지 (OOM Killer, 디스크 오류)
+```bash
+dmesg -T | grep -i -E "killed process|out of memory"   # OOM으로 죽은 프로세스
+```
+
+@@ crontab (예약 작업) :: crontab cron 예약 스케줄 배치 주기 실행
+형식: `분 시 일 월 요일 명령` (요일 0=일요일)
+```bash
+crontab -l            # 목록
+crontab -e            # 편집
+# 매일 02:30 백업
+30 2 * * * /app/bin/backup.sh >> /app/logs/backup.log 2>&1
+# 5분마다
+*/5 * * * * /app/bin/health.sh > /dev/null 2>&1
+# 평일 09시
+0 9 * * 1-5 /app/bin/report.sh
+# 매월 1일 00:10
+10 0 1 * * /app/bin/monthly.sh
+```
+cron은 환경변수가 거의 없으므로 스크립트 안에서 `PATH`, `JAVA_HOME` 등을 직접 지정하거나 `source ~/.bash_profile` 하세요. `%`는 `\%`로 이스케이프해야 합니다.
+
+# 쉘 / 스크립트
+@@ 환경변수 / PATH :: export 환경변수 path bashrc bash_profile env source
+```bash
+export JAVA_HOME=/usr/lib/jvm/java-17
+export PATH=$JAVA_HOME/bin:$PATH
+echo $PATH
+env | grep JAVA
+source ~/.bash_profile        # 설정 다시 읽기 (또는 . ~/.bash_profile)
+```
+영구 적용은 `~/.bash_profile` 또는 `~/.bashrc`에 추가합니다.
+
+@@ 쉘 스크립트 기본 틀 :: shell script bash 스크립트 기본 set -e 인자 변수
+```bash
+#!/bin/bash
+set -euo pipefail            # 에러 시 중단, 미정의 변수 에러, 파이프 실패 감지
+
+BASE_DIR=$(cd "$(dirname "$0")" && pwd)
+TODAY=$(date +%Y%m%d)
+LOG="$BASE_DIR/logs/run_$TODAY.log"
+
+if [ $# -lt 1 ]; then
+    echo "사용법: $0 <대상일자>" >&2
+    exit 1
+fi
+TARGET=$1
+
+echo "[$(date '+%F %T')] start $TARGET" | tee -a "$LOG"
+```
+
+@@ 조건문 / 비교 연산자 :: if test 조건 비교 -f -d -z -eq 파일존재 문자열비교
+```bash
+if [ -f "$FILE" ]; then echo "파일 있음"; fi
+if [ ! -d "$DIR" ]; then mkdir -p "$DIR"; fi
+if [ -z "$VAR" ]; then echo "비어있음"; fi
+if [ "$A" = "$B" ]; then ...; fi          # 문자열 같음
+if [ "$N" -gt 10 ]; then ...; fi           # 숫자: -eq -ne -lt -le -gt -ge
+if [[ "$S" == *error* ]]; then ...; fi      # 패턴 매칭 (bash)
+command -v java >/dev/null || { echo "java 없음"; exit 1; }
+```
+
+@@ 반복문 (for / while) :: for while loop 반복 파일별 줄단위 읽기
+```bash
+for f in /app/logs/*.log; do
+    gzip "$f"
+done
+for i in {1..5}; do echo $i; done
+for host in web01 web02 web03; do ssh $host "uptime"; done
+while read -r line; do
+    echo "$line"
+done < list.txt
+while IFS=',' read -r id name; do echo "$id:$name"; done < data.csv
+```
+
+@@ 날짜 명령 (date) :: date 날짜 포맷 어제 yyyymmdd 타임스탬프
+```bash
+date +%Y%m%d                  # 20261215
+date '+%Y-%m-%d %H:%M:%S'
+date -d "1 day ago" +%Y%m%d   # 어제 (GNU)
+date -d "+7 days" +%F
+date +%s                      # epoch 초
+date -d @1765778400           # epoch → 날짜
+timedatectl                   # 타임존 확인
+```
+
+@@ alias / history :: alias history 단축 명령이력 ctrl r
+```bash
+alias ll='ls -alF'
+alias logs='cd /app/logs && ls -ltr'
+history | grep ssh
+!123          # 123번 명령 다시 실행
+!!            # 직전 명령 (sudo !!)
+# Ctrl+R : 이전 명령 검색
+```
+
+@@ vi / vim 핵심 단축키 :: vi vim 편집기 저장 종료 검색 치환 단축키
+```text
+i / a / o        입력 모드 (현재 위치 / 다음 칸 / 아래 새 줄)
+Esc              명령 모드
+:w  :q  :wq  :q! 저장 / 종료 / 저장후종료 / 저장안하고종료
+/단어  n  N       검색 / 다음 / 이전
+:%s/old/new/g    전체 치환
+dd  yy  p        줄 삭제(잘라내기) / 줄 복사 / 붙여넣기
+u  Ctrl+r        실행 취소 / 다시 실행
+gg  G  :100      맨 위 / 맨 아래 / 100번째 줄
+:set nu          줄 번호 표시
+:set paste       붙여넣기 시 자동 들여쓰기 방지
+```
+
+# 시스템 정보
+@@ OS / 커널 / 하드웨어 정보 :: uname os-release 버전 커널 cpu 정보 lscpu
+```bash
+cat /etc/os-release           # 배포판·버전
+uname -a                      # 커널
+lscpu                         # CPU
+free -h; df -h
+uptime
+dmidecode -t system           # 하드웨어 (root)
+```
+
+@@ 패키지 관리 (yum / dnf / apt) :: yum dnf apt rpm 패키지 설치 업데이트 dpkg
+```bash
+# RHEL 계열
+dnf install -y nginx          # (구) yum
+dnf list installed | grep java
+rpm -qa | grep openssl
+rpm -ivh package.rpm          # 폐쇄망: rpm 파일 직접 설치
+# Ubuntu/Debian
+apt update && apt install -y nginx
+dpkg -l | grep nginx
+dpkg -i package.deb
+```
+
+@@ ulimit (열린 파일 수 제한) :: ulimit too many open files nofile 제한 limits.conf
+`Too many open files` 오류 시 확인합니다.
+```bash
+ulimit -a
+ulimit -n                     # 현재 쉘의 최대 열린 파일 수
+cat /proc/1234/limits         # 실행 중 프로세스 실제 제한
+# 영구 설정: /etc/security/limits.conf
+# app  soft  nofile  65535
+# app  hard  nofile  65535
+```
+
+@@ 시간 동기화 (NTP / chrony) :: ntp chrony 시간동기화 timedatectl 시간틀림
+```bash
+timedatectl
+chronyc sources -v
+timedatectl set-timezone Asia/Seoul
+```
