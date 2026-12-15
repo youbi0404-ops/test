@@ -173,6 +173,18 @@ body.locked>*:not(#lock){display:none!important}
 .fchips button{font-size:11px;padding:1px 8px;border-radius:10px;color:var(--mute)}
 .fchips button.on{color:var(--accent);border-color:var(--accent);background:var(--accent-bg);font-weight:600}
 .filter select{width:100%;margin-bottom:6px}
+.fmtov{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
+.fmtbar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.fmtbar b{font-size:14px;margin-right:4px}.fmtbar .sp,.fph .sp{flex:1}
+.fmtbar .grp{display:inline-flex;gap:8px;align-items:center;white-space:nowrap}
+.fmtbar label{white-space:nowrap}.fmtbar select{width:auto;min-width:0}.fdet{color:var(--mute);font-size:12px}
+.fpanes{flex:1;display:flex;min-height:0;gap:1px;background:var(--line)}
+.fpanes>div{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--panel)}
+.fph{display:flex;gap:8px;align-items:center;padding:5px 12px;border-bottom:1px solid var(--line);font-weight:600;font-size:12.5px}
+.fph button{font-size:11.5px;padding:1px 8px;font-weight:400}
+.fpanes textarea{flex:1;border:0;outline:0;resize:none;padding:8px 12px;font:12px/1.55 var(--mono);tab-size:4;background:var(--panel);color:var(--text);white-space:pre}
+.fpanes pre.fout{flex:1;margin:0}
+pre.src .l.chg{box-shadow:inset 3px 0 var(--accent)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50}
 .mbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;width:min(680px,92vw);max-height:90vh;overflow:auto}
 .mbox h3{margin:0 0 6px}
@@ -230,6 +242,7 @@ svg text{font-family:var(--mono);font-size:11.5px;fill:var(--text)}
   </label>
   <button id="btnFind" class="hide" title="모든 소스에서 문자열 찾기 (Ctrl+Shift+F)">소스 검색</button>
   <button id="btnMsg" class="hide" title="전문(고정길이 문자열)을 붙여 넣고 IVO/EVO 레이아웃으로 항목별로 나누어 보기">전문 매핑</button>
+  <button id="btnFmt" title="Java · XPLATFORM 스크립트 · XML · SQL 코드 정렬 (붙여넣기 또는 파일 열기)">코드 정렬</button>
   <button id="btnCfg" title="클래스명 접미사로 계층(Controller/Service/DAO…)을 나누는 규칙">설정</button>
   <button id="btnOpen" class="pri">프로젝트 폴더 선택</button>
   <input type="file" id="dir" webkitdirectory multiple class="hide">
@@ -1041,12 +1054,14 @@ function useFile(p){
   return !outside(r,BIN_DIR)||/\.(sh|ksh|bat|cmd)$/i.test(p);
 }
 let LAST=null;
-function decode(buf,mode){
-  if(mode!=='auto')return new TextDecoder(mode).decode(buf);
+const FENC=new Map(); // 파일별로 읽을 때 쓴 인코딩 (코드 정렬 결과 저장용)
+function decode(buf,mode,path){
+  const put=(e,t)=>{if(path)FENC.set(path,/euc|949|ks_c/i.test(e)?'euc-kr':'utf-8');return t;};
+  if(mode!=='auto')return put(mode,new TextDecoder(mode).decode(buf));
   const head=new TextDecoder('latin1').decode(buf.slice(0,200));
   const m=head.match(/encoding\s*=\s*["']([\w-]+)["']/i);
-  if(m){try{return new TextDecoder(m[1].toLowerCase()==='ms949'?'euc-kr':m[1]).decode(buf);}catch(e){}}
-  try{return new TextDecoder('utf-8',{fatal:true}).decode(buf);}catch(e){return new TextDecoder('euc-kr').decode(buf);}
+  if(m){try{return put(m[1],new TextDecoder(m[1].toLowerCase()==='ms949'?'euc-kr':m[1]).decode(buf));}catch(e){}}
+  try{return put('utf-8',new TextDecoder('utf-8',{fatal:true}).decode(buf));}catch(e){return put('euc-kr',new TextDecoder('euc-kr').decode(buf));}
 }
 const tick=()=>new Promise(r=>setTimeout(r,0));
 function progress(r,msg){const p=$('prog');p.style.display='block';p.firstElementChild.style.width=Math.round(r*100)+'%';$('pmsg').textContent=msg||'';}
@@ -1084,7 +1099,7 @@ async function analyze(items,name){
 }
 async function fromInput(files){
   const mode=$('enc').value;
-  const items=Array.from(files).map(f=>({path:(f.webkitRelativePath||f.name).replace(/\\/g,'/'),read:async()=>decode(await f.arrayBuffer(),mode)}));
+  const items=Array.from(files).map(f=>{const p=(f.webkitRelativePath||f.name).replace(/\\/g,'/');return {path:p,read:async()=>decode(await f.arrayBuffer(),mode,p)};});
   const name=items.length?items[0].path.split('/')[0]:'';
   await analyze(items,name);
 }
@@ -1093,7 +1108,7 @@ async function fromDrop(dt){
   const roots=Array.from(dt.items).map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
   progress(0,'폴더 읽는 중…');
   async function walk(en,top){
-    if(en.isFile){if(SRC_EXT.test(en.name)||MAP_FILE.test(en.name))items.push({path:en.fullPath.replace(/^\//,''),read:()=>new Promise((res,rej)=>en.file(async f=>{try{res(decode(await f.arrayBuffer(),mode));}catch(e){rej(e);}},rej))});}
+    if(en.isFile){if(SRC_EXT.test(en.name)||MAP_FILE.test(en.name))items.push({path:en.fullPath.replace(/^\//,''),read:()=>new Promise((res,rej)=>en.file(async f=>{try{res(decode(await f.arrayBuffer(),mode,en.fullPath.replace(/^\//,'')));}catch(e){rej(e);}},rej))});}
     else if(en.isDirectory&&(top||!skipDir(en.fullPath.replace(/^\/[^\/]*\//,'')+'/'))){const rd=en.createReader();for(;;){const batch=await new Promise((res,rej)=>rd.readEntries(res,rej));if(!batch.length)break;for(const c of batch)await walk(c);}}
   }
   for(const r of roots)await walk(r,true);
@@ -2043,7 +2058,8 @@ function focusDetail(it){
       h('button',{onclick:()=>{S.tab='flow';select({t:'m',m});}},'이 메서드 기준 흐름'),
       h('button',{onclick:()=>{S.hl=it.line?{m,line:it.line}:null;select({t:'m',m});S.tab='logic';render();}},it.line?'로직 개요에서 이 줄 보기':'로직 개요'),
       h('button',{onclick:()=>{select({t:'m',m});S.tab='rev';render();}},'역추적'),
-      h('button',{onclick:()=>select({t:'c',cls:m.cls})},'클래스 보기')));
+      h('button',{onclick:()=>select({t:'c',cls:m.cls})},'클래스 보기'),
+      h('button',{title:'이 파일 전체를 코드 정렬 화면에서 엽니다',onclick:()=>openFmt(DB.srcs.get(m.cls.file)||'',m.cls.file)},'코드 정렬')));
     sec.appendChild(chainBox(m,it.line));
     {const vos=relatedVOs(m);if(vos.length){const d=h('div',{style:'margin-top:8px'},h('div',{class:'kv',text:'이 메서드가 다루는 VO (펼치면 항목과 주석 표시)'}));
       vos.forEach((c,i)=>{const det=h('details',Object.assign({class:'vo'},vos.length===1?{open:''}:{}),h('summary',null,badge(c.layer),' '+c.simple+(c.sum?'  — '+c.sum:'')),h('div',{class:'scroll'},fieldTable(c)));d.appendChild(det);});sec.appendChild(d);}}
@@ -2058,16 +2074,17 @@ function focusDetail(it){
     if(s.tables.length)sec.appendChild(h('div',{class:'kv',style:'margin-top:4px'},s.tables.map(t=>h('span',{class:'tag tb',text:t.name+' ('+t.ops+')',onclick:()=>select({t:'table',tb:DB.tables.get(t.name)})}))));
     {const vs=sqlVariants(s);if(vs.length>1){const d=h('div',{class:'kv',style:'margin-top:4px'},'같은 ID의 다른 파일(DB별 등): ');vs.slice(0,12).forEach(q=>d.appendChild(h('span',{class:'chip',title:q.file,onclick:()=>focusDetail({t:'sql',sql:q})},(q===s?'● ':'')+(DB.projs.length>1?q.proj+' / ':'')+q.file.split('/').pop())));if(vs.length>12)d.appendChild(h('span',{class:'tag',text:'외 '+(vs.length-12)}));sec.appendChild(d);}}
     {const oc=s.fb&&s.kind!=='inline'?[...new Set((DB.bySimple.get(s.own||'')||[]).concat(DB.bySimple.get(s.fb)||[]))].filter(c=>!c.ui&&(DB.projs.length<2||c.proj===s.proj)):[];if(oc.length){const d=h('div',{class:'kv',style:'margin-top:4px'},'이름이 같은 클래스: ');oc.slice(0,4).forEach(c=>d.appendChild(h('span',{class:'chip',onclick:()=>select({t:'c',cls:c})},badge(c.layer),c.simple)));sec.appendChild(d);}}
-    sec.appendChild(h('div',{class:'acts'},h('button',{onclick:()=>select({t:'sql',sql:s})},'이 SQL을 쓰는 곳 역추적')));
+    sec.appendChild(h('div',{class:'acts'},h('button',{onclick:()=>select({t:'sql',sql:s})},'이 SQL을 쓰는 곳 역추적'),h('button',{title:'이 SQL을 정렬해서 봅니다',onclick:()=>openFmt(s.text,'','sql')},'SQL 정렬')));
     box.appendChild(sec);box.appendChild(h('pre',{class:'sql',text:s.text.replace(/\n[ \t]{6,}/g,'\n    ')}));
   }else if(it.t==='file'){
     const sec=h('div',{class:'dsec'}),i=it.path.lastIndexOf('/');
     sec.appendChild(h('h4',{text:it.path.slice(i+1)}));sec.appendChild(h('div',{class:'kv',text:it.path+(it.line?' : '+it.line+'행':'')}));
-    if(it.line)sec.appendChild(h('div',{class:'acts'},h('button',{onclick:()=>select({t:'f',path:it.path})},'파일 구조 보기')));
+    sec.appendChild(h('div',{class:'acts'},it.line?h('button',{onclick:()=>select({t:'f',path:it.path})},'파일 구조 보기'):null,kindOf(it.path)==='etc'&&!/\.sql$/i.test(it.path)?null:h('button',{onclick:()=>openFmt(DB.srcs.get(it.path)||'',it.path)},'코드 정렬')));
     box.appendChild(sec);box.appendChild(it.line?srcBlock(it.path,it.line-80,it.line+200,it.line):srcBlock(it.path,1,6000,0));
   }else if(it.t==='c'){
     const c=it.cls,sec=h('div',{class:'dsec'});
     sec.appendChild(h('h4',null,badge(c.layer),' '+c.simple));sec.appendChild(h('div',{class:'kv',text:c.file}));if(c.doc)sec.appendChild(h('div',{class:'docbox',text:c.doc}));
+    sec.appendChild(h('div',{class:'acts'},h('button',{onclick:()=>openFmt(DB.srcs.get(c.file)||'',c.file)},'코드 정렬')));
     box.appendChild(sec);box.appendChild(srcBlock(c.file,1,Math.min(c.endLine||400,c.line+400),0));
   }
   box.scrollTop=0;const hl=box.querySelector('.hl');if(hl)hl.scrollIntoView({block:'center'});
@@ -2086,6 +2103,455 @@ function gsearch(q){
   for(const m of DB.methods){if(out.length>=40)break;if(!m.acc&&!m.docFrom&&(m.cls.simple+'.'+m.name+' '+(m.sum||'')).toLowerCase().includes(q)||(!m.acc&&m.docFrom&&(m.cls.simple+'.'+m.name+' '+m.sum).toLowerCase().includes(q)&&!m.abstract))push(badge(m.cls.layer),mLabel(m),(m.sum?m.sum+' · ':'')+'메서드',()=>select({t:'m',m}));}
   if(!out.length)box.appendChild(h('div',{class:'it',style:'color:var(--mute)',text:'결과 없음'}));else out.forEach(x=>box.appendChild(x));
   box.style.display='block';
+}
+/* ---------- 코드 정렬 (페이지 안에서만 동작, 외부 통신 없음) ---------- */
+const leadW=s=>{let w=0;for(const ch of s){if(ch===' ')w++;else if(ch==='\t')w=w-w%4+4;else break;}return w;};
+function mkInd(o){const t=o.ind==='tab',w=t?4:(+o.ind||4);return {w,sp:n=>n<=0?'':t?'\t'.repeat(Math.floor(n/4))+' '.repeat(n%4):' '.repeat(n)};}
+function fmtLang(src,path){
+  const e=(/\.(\w+)$/.exec(path||'')||[])[1];
+  if(e){const x=e.toLowerCase();if(x==='java')return /\.append\s*\(/.test(src)&&!/\bclass\s+\w/.test(src)?'ap':'java';if(x==='js'||x==='xjs')return 'js';if(/^(xml|xfdl|xsql|xadl|xsd|tld)$/.test(x))return 'xml';if(x==='sql')return 'sql';}
+  const s=src.replace(/^﻿/,'');
+  if(/^\s*</.test(s))return 'xml';
+  const ls=s.split('\n').filter(l=>l.trim()&&!/^\s*(\/\/|\*|\/\*)/.test(l)),na=ls.filter(l=>/\.append\s*\(/.test(l)).length;
+  if(na>=2&&na>=ls.length*0.5)return 'ap';
+  if(/^\s*(\/\*[\s\S]*?\*\/\s*|--[^\n]*\n\s*)*(SELECT|INSERT|UPDATE|DELETE|MERGE|WITH)\b/i.test(s))return 'sql';
+  if(/\bfunction\s+[\w$]+\s*\(/.test(s)&&!/\b(class|interface)\s+\w+/.test(s)&&!/^\s*(package|import)\s/m.test(s))return 'js';
+  return 'java';
+}
+/* Java / JavaScript: 중괄호·괄호 깊이로 들여쓰기, 선택 시 토큰 사이 공백 정리 */
+const FKW=/^(if|for|while|switch|catch|synchronized|with)$/,FOPS=new Set(['=','==','!=','===','!==','+=','-=','*=','/=','%=','&=','|=','^=','<<=','>>=','>>>=','&&','||','<=','>=']),
+  FBIN=new Set(['+','-','*','/','%']),CONT_END=new Set(['=','+','-','*','/','%','&&','||','?','.','&','|','^','+=','-=','*=','/=','%=','==','!=','===','!==','<=','>=','<<','>>','instanceof']);
+function cTok(s,js,prev){
+  // 한 줄을 토큰으로. 반환: {tk:[{s,ty,ws}], open: 줄 끝에서 열린 블록 주석 여부}
+  const tk=[];let i=0,ws='';
+  while(i<s.length){
+    const c=s[i];
+    if(c===' '||c==='\t'){ws+=c;i++;continue;}
+    let j=i+1,ty='o';
+    if(c==='/'&&s[i+1]==='/'){j=s.length;ty='c';}
+    else if(c==='/'&&s[i+1]==='*'){const e=s.indexOf('*/',i+2);if(e<0){tk.push({s:s.slice(i),ty:'c',ws});return {tk,open:true};}j=e+2;ty='c';}
+    else if(c==='"'||c==="'"||c==='`'){while(j<s.length&&s[j]!==c){if(s[j]==='\\')j++;j++;}j=Math.min(s.length,j+1);ty='s';}
+    else if(js&&c==='/'&&(!prev||/^[(,=:[!&|?{};+\-*%<>~^]$|^(return|typeof|case)$/.test(prev))){let cls=false;while(j<s.length){const d=s[j];if(d==='\\')j++;else if(d==='[')cls=true;else if(d===']')cls=false;else if(d==='/'&&!cls)break;j++;}j++;while(j<s.length&&/[a-z]/i.test(s[j]))j++;ty='s';}
+    else if(/[A-Za-z_$À-￿]/.test(c)){while(j<s.length&&/[\w$À-￿]/.test(s[j]))j++;ty='w';}
+    else if(/[0-9]/.test(c)||(c==='.'&&/[0-9]/.test(s[i+1]||''))){while(j<s.length&&/[\w.]/.test(s[j]))j++;ty='n';}
+    else if('{}()[]'.includes(c))ty='p';
+    else if(c===';'||c===',')ty='p';
+    else{const m=/^(>>>=|<<=|>>=|>>>|===|!==|\.\.\.|==|!=|<=|>=|&&|\|\||\+\+|--|\+=|-=|\*=|\/=|%=|&=|\|=|\^=|->|::|<<|>>)/.exec(s.slice(i));if(m)j=i+m[1].length;}
+    const t=s.slice(i,j);tk.push({s:t,ty,ws});ws='';i=j;if(ty!=='c')prev=t;
+  }
+  return {tk,open:false};
+}
+function cSpace(tk,isKw){
+  const opnd=t=>t&&(t.ty==='w'&&!isKw(t.s)||t.ty==='n'||t.ty==='s'||t.s===')'||t.s===']'||/^(this|null|true|false)$/.test(t.s));
+  const low=t=>t&&(t.ty==='n'||t.ty==='s'||t.s==='('||t.s==='-'||t.ty==='w'&&/^[a-z_$]/.test(t.s));
+  const sp=(k)=>{const b=tk[k],n=tk[k+1];if(k>0)b.ws=' ';if(n&&n.ty!=='c')n.ws=' ';};
+  let q=0;
+  if(tk[0]&&tk[0].ty==='o'&&(FBIN.has(tk[0].s)||FOPS.has(tk[0].s)||tk[0].s==='?'||tk[0].s===':')&&tk[1]&&tk[1].ty!=='c')tk[1].ws=' ';
+  for(let k=1;k<tk.length;k++){
+    const a=tk[k-1],b=tk[k];if(a.ty==='c')continue;
+    if(b.ty==='c'){if(!b.ws)b.ws=' ';continue;}
+    const as=a.s,bs=b.s;
+    if(bs===','||bs===';')b.ws='';
+    else if(as===','||as===';'&&bs!==')')b.ws=' ';
+    else if(bs==='('&&a.ty==='w'&&FKW.test(as))b.ws=' ';
+    else if(bs==='('&&a.ty==='w'&&!isKw(as))b.ws='';
+    else if(bs==='{'&&!'([{'.includes(as)&&as!=='.')b.ws=b.ws||' ';
+    else if(as==='}'&&/^(else|catch|finally|while)$/.test(bs))b.ws=' ';
+    else if(as===')'&&b.ty==='w')b.ws=b.ws||' ';
+    else if(as==='('||as==='['||bs===')'||bs===']'||as==='.'||bs==='.'&&b.ty==='o')b.ws='';
+    if(b.ty!=='o')continue;
+    if(FOPS.has(bs)||FBIN.has(bs)&&opnd(a))sp(k);
+    else if((bs==='<'||bs==='>')&&(a.ty==='n'||as===')'||a.ty==='w'&&/^[a-z_$]/.test(as)&&!isKw(as))&&low(tk[k+1]))sp(k);
+    else if(bs==='?'&&opnd(a)){q++;sp(k);}
+    else if(bs===':'&&q>0){q--;sp(k);}
+  }
+}
+function fmtC(src,o,js){
+  const I=mkInd(o),CONT=2,isKw=w=>JKW.test(w),lines=src.replace(/\r\n?/g,'\n').split('\n'),out=[];
+  const st=[];let inCm=false,cmBase=0,cmShift=0,cmJd=false,prevSig='',prevEnd='',stmt=0,pend=-1,blank=0,lastClosed=null;
+  const scan=(tk,lvl)=>{
+    for(const t of tk){
+      if(t.ty==='c'||t.ty==='s'&&false)continue;
+      if(t.ty==='p'){
+        if(t.s==='{'){const top=st[st.length-1],stl=!top||top.t==='{';st.push({t:'{',lvl:stl?Math.min(lvl,stmt):lvl,sw:prevSig===')'&&lastClosed&&lastClosed.kw==='switch'});}
+        else if(t.s==='('||t.s==='['){st.push({t:t.s,lvl,kw:prevSig,stl:stmt});}
+        else if(t.s==='}'||t.s===')'||t.s===']'){const want=t.s==='}'?'{':t.s===')'?'(':'[';let k=st.length-1;while(k>=0&&st[k].t!==want)k--;if(k>=0){lastClosed=st[k];st.length=k;}}
+      }
+      if(t.ty!=='c')prevSig=t.s;
+    }
+  };
+  for(let li=0;li<lines.length;li++){
+    const raw=lines[li].replace(/\s+$/,'');
+    if(inCm){
+      const t=raw.trim(),e=raw.indexOf('*/');
+      out.push(!t?'':cmJd&&t[0]==='*'?I.sp(cmBase)+' '+t:I.sp(Math.max(0,leadW(raw)+cmShift))+raw.replace(/^[ \t]+/,''));
+      if(e>=0){inCm=false;const r=cTok(raw.slice(e+2),js,prevSig);scan(r.tk,stmt);if(r.open)inCm=true;}
+      continue;
+    }
+    const t=raw.trim();
+    if(!t){blank++;if(!(o.blank&&blank>1))out.push('');continue;}
+    blank=0;
+    const r=cTok(t,js,prevSig),tk=r.tk;
+    let j=st.length,k=0;while(k<tk.length&&tk[k].ty==='p'&&'})]'.includes(tk[k].s)){if(j>0)j--;k++;}
+    let lvl;const top=st[j-1],first=tk[0],isCm=first.ty==='c';
+    if(j<st.length){lvl=st[j].lvl;if(!top||top.t==='{'){stmt=lvl;pend=-1;}}
+    else if(top&&top.t!=='{')lvl=top.lvl+CONT;
+    else{
+      const base=top?top.lvl+1+(top.sw&&!/^(case|default)$/.test(first.s)?1:0):0;
+      const cont=!isCm&&(CONT_END.has(prevEnd)||first.ty==='o'&&/^(\.|\+|-|\*|\/|%|&&|\|\||\?|:|==|!=|===|!==|&|\||\^|\+=)$/.test(first.s)||first.ty==='w'&&/^(throws|extends|implements|instanceof)$/.test(first.s));
+      if(cont)lvl=stmt+CONT;
+      else if(isCm)lvl=pend>=0?pend:base;
+      else{lvl=pend>=0&&first.s!=='{'?pend:base;stmt=lvl;pend=-1;}
+    }
+    if(o.space)cSpace(tk,isKw);
+    const body=tk.map((x,i)=>(i?x.ws:'')+x.s).join('');
+    out.push(I.sp(lvl*I.w)+body);
+    if(r.open){inCm=true;const cs=tk[tk.length-1];cmJd=tk.length===1;cmBase=lvl*I.w;cmShift=lvl*I.w-leadW(raw);if(!cmJd)cmShift=0;}
+    const pc=st.length;scan(tk,lvl);
+    const sig=tk.filter(x=>x.ty!=='c');
+    if(sig.length){
+      const last=sig[sig.length-1];prevEnd=last.ty==='s'?'"':last.s;
+      if(last.s===')'&&lastClosed&&lastClosed.t==='('&&/^(if|for|while)$/.test(lastClosed.kw)&&st.length<=pc)pend=lastClosed.stl+1;
+      else if(last.s==='else'||last.s==='do')pend=stmt+1;
+    }
+  }
+  return out.join('\n');
+}
+/* XML / XFDL: 태그 깊이로 들여쓰기. 태그 사이 글(SQL 등)과 주석·CDATA는 안쪽 모양을 유지한 채 함께 옮김 */
+function xmlSplitTags(src){
+  // 같은 줄의 태그 사이(공백만 있는 곳)를 줄바꿈. 주석·CDATA·글 내용은 건드리지 않음. <a></a> 처럼 바로 닫히면 붙여 둠
+  let out='',i=0,lastOpen=null;
+  while(i<src.length){
+    if(src.startsWith('<!--',i)){const e=src.indexOf('-->',i);const j=e<0?src.length:e+3;out+=src.slice(i,j);i=j;lastOpen=null;continue;}
+    if(src.startsWith('<![CDATA[',i)){const e=src.indexOf(']]>',i);const j=e<0?src.length:e+3;out+=src.slice(i,j);i=j;lastOpen=null;continue;}
+    if(src[i]==='<'){
+      let j=i+1,q='';while(j<src.length){const c=src[j];if(q){if(c===q)q='';}else if(c==='"'||c==="'")q=c;else if(c==='>')break;j++;}
+      const tag=src.slice(i,j+1);out+=tag;i=j+1;
+      const m=/^<([\w:.-]+)/.exec(tag);lastOpen=m&&!/\/>$/.test(tag)?m[1]:null;
+      const g=/^[ \t]*(?:\r?\n[ \t]*)*/.exec(src.slice(i))[0];
+      if(src[i+g.length]==='<'&&!src.startsWith('<![CDATA[',i+g.length)&&!(lastOpen&&src.startsWith('</'+lastOpen,i+g.length))){out+='\n';i+=g.length;}
+      continue;
+    }
+    const e=src.indexOf('<',i),j=e<0?src.length:e;out+=src.slice(i,j);i=j;lastOpen=null;
+  }
+  return out;
+}
+function xmlInner(src,o){
+  // CDATA 안의 스크립트·SQL 정렬
+  const stack=[];let out='',i=0;
+  while(i<src.length){
+    const c=src.indexOf('<',i);if(c<0){out+=src.slice(i);break;}
+    out+=src.slice(i,c);i=c;
+    if(src.startsWith('<!--',i)){const e=src.indexOf('-->',i),j=e<0?src.length:e+3;out+=src.slice(i,j);i=j;continue;}
+    if(src.startsWith('<![CDATA[',i)){
+      const e=src.indexOf(']]>',i),j=e<0?src.length:e;let body=src.slice(i+9,j);const par=stack[stack.length-1]||'';
+      const lang=/^script$/i.test(par)?'js':/^\s*(\/\*[\s\S]*?\*\/\s*)*(SELECT|INSERT|UPDATE|DELETE|MERGE|WITH)\b/i.test(body)?'sql':'';
+      if(lang&&body.trim()){body='\n'+(lang==='js'?fmtC(body.replace(/^\s*\n|\n\s*$/g,''),o,true):fmtSql(body,o))+'\n';}
+      out+='<![CDATA['+body+(e<0?'':']]>');i=e<0?src.length:e+3;continue;
+    }
+    let j=i+1,q='';while(j<src.length){const ch=src[j];if(q){if(ch===q)q='';}else if(ch==='"'||ch==="'")q=ch;else if(ch==='>')break;j++;}
+    const tag=src.slice(i,j+1);out+=tag;i=j+1;
+    const m=/^<(\/?)([\w:.-]+)/.exec(tag);
+    if(m){if(m[1]){const k=stack.lastIndexOf(m[2]);if(k>=0)stack.length=k;}else if(!/\/>$/.test(tag))stack.push(m[2]);}
+  }
+  return out;
+}
+function fmtXml(src,o){
+  const I=mkInd(o);src=src.replace(/\r\n?/g,'\n');
+  if(o.xmlInner)src=xmlInner(src,o);
+  if(o.xmlSplit)src=xmlSplitTags(src);
+  const lines=src.split('\n'),info=[];
+  let depth=0,mode='',q='',tagOpen=false,tagCol=0,tagLvl=0;
+  for(const raw of lines){
+    const t=raw.trim(),startMode=mode;let it;
+    if(!t)it={k:'b'};
+    else if(startMode==='tag')it={k:'attr',col:tagCol};
+    else if(startMode==='cd'&&t.startsWith(']]>'))it={k:'tag',lvl:Math.max(0,depth-(/^\]\]>\s*<\//.test(t)?1:0))};
+    else if(startMode==='cm'||startMode==='cd'||startMode==='pi'||t[0]!=='<')it={k:'txt',lvl:depth,cm:startMode==='cm'};
+    else it={k:'tag',lvl:Math.max(0,depth-(t.startsWith('</')?1:0))};
+    it.raw=raw;info.push(it);
+    // 상태 갱신
+    const s=raw;let i=0;const lead=s.length-s.replace(/^[ \t]+/,'').length;
+    while(i<s.length){
+      if(mode==='cm'){const e=s.indexOf('-->',i);if(e<0){i=s.length;break;}mode='';i=e+3;continue;}
+      if(mode==='cd'){const e=s.indexOf(']]>',i);if(e<0){i=s.length;break;}mode='';i=e+3;continue;}
+      if(mode==='pi'){const e=s.indexOf('>',i);if(e<0){i=s.length;break;}mode='';i=e+1;continue;}
+      if(mode==='tag'){
+        for(;i<s.length;i++){const c=s[i];if(q){if(c===q)q='';}else if(c==='"'||c==="'")q=c;else if(c==='>'){mode='';if(s[i-1]!=='/'&&tagOpen)depth++;i++;break;}}
+        continue;
+      }
+      const c=s.indexOf('<',i);if(c<0)break;i=c;
+      if(s.startsWith('<!--',i)){mode='cm';i+=4;continue;}
+      if(s.startsWith('<![CDATA[',i)){mode='cd';i+=9;continue;}
+      if(s.startsWith('<?',i)||s.startsWith('<!',i)){mode='pi';i+=2;continue;}
+      if(s[i+1]==='/'){const e=s.indexOf('>',i);depth=Math.max(0,depth-1);i=e<0?s.length:e+1;continue;}
+      if(!/[\w:]/.test(s[i+1]||'')){i++;continue;}
+      tagOpen=true;mode='tag';q='';
+      const m=/^<[\w:.-]+\s+/.exec(s.slice(i));
+      const nl=(it.k==='tag'?it.lvl*I.w:lead)+(i-lead);
+      tagCol=m?nl+m[0].length:nl+2*I.w;i++;
+    }
+  }
+  // 글(SQL 등) 줄 묶음은 안쪽 상대 들여쓰기를 유지하고 시작을 깊이에 맞춤
+  const out=[];let blank=0,ash=0;
+  for(let i=0;i<info.length;){
+    const it=info[i];
+    if(it.k==='txt'){
+      let e=i;while(e<info.length&&(info[e].k==='txt'||info[e].k==='b'&&e+1<info.length&&info[e+1].k==='txt'))e++;
+      let mn=1e9;for(let x=i;x<e;x++)if(info[x].k==='txt')mn=Math.min(mn,leadW(info[x].raw));
+      const d=it.cm?ash:it.lvl*I.w-mn;
+      for(let x=i;x<e;x++){const r=info[x];if(r.k==='b'){out.push('');continue;}out.push(I.sp(leadW(r.raw)+d)+r.raw.trim());}
+      blank=0;i=e;continue;
+    }
+    if(it.k==='b'){blank++;if(!(o.blank&&blank>1))out.push('');i++;continue;}
+    blank=0;if(it.k==='tag')ash=it.lvl*I.w-leadW(it.raw);
+    out.push(it.k==='attr'?I.sp(it.col)+it.raw.trim():I.sp(it.lvl*I.w)+it.raw.trim());i++;
+  }
+  return out.join('\n');
+}
+/* SQL: 키워드를 오른쪽 맞춤(강 정렬)하고 쉼표·AND/OR 를 줄 앞에 둠 */
+const SQL_KW=new Set(('SELECT FROM WHERE AND OR NOT IN IS NULL LIKE BETWEEN EXISTS AS ON JOIN LEFT RIGHT FULL OUTER INNER CROSS GROUP BY ORDER HAVING UNION ALL MINUS INTERSECT DISTINCT INSERT INTO VALUES UPDATE SET DELETE MERGE USING WHEN MATCHED THEN ELSE END CASE ASC DESC WITH CONNECT START PRIOR NOCYCLE SIBLINGS ROWNUM SYSDATE SYSTIMESTAMP NVL NVL2 DECODE TO_CHAR TO_DATE TO_NUMBER SUBSTR SUBSTRB LENGTH LENGTHB TRIM LTRIM RTRIM LPAD RPAD COUNT SUM MAX MIN AVG ROUND TRUNC REPLACE INSTR UPPER LOWER COALESCE CAST OVER PARTITION ROW_NUMBER RANK DENSE_RANK LAG LEAD LISTAGG WITHIN ADD_MONTHS MONTHS_BETWEEN LAST_DAY ABS MOD CEIL FLOOR NEXTVAL CURRVAL DUAL FOR NOWAIT WAIT FETCH FIRST NEXT ROWS ROW ONLY OFFSET NULLS LAST ANY SOME ESCAPE TRUNCATE TABLE').split(' '));
+const SQL_CL=[['UNION','ALL'],['UNION'],['MINUS'],['INTERSECT'],['SELECT'],['FROM'],['WHERE'],['GROUP','BY'],['ORDER','SIBLINGS','BY'],['ORDER','BY'],['HAVING'],['INSERT','INTO'],['INSERT','ALL'],['INSERT'],['VALUES'],['UPDATE'],['SET'],['DELETE','FROM'],['DELETE'],['MERGE','INTO'],['USING'],['WHEN','NOT','MATCHED','THEN'],['WHEN','MATCHED','THEN'],['CONNECT','BY'],['START','WITH'],['WITH'],['LEFT','OUTER','JOIN'],['RIGHT','OUTER','JOIN'],['FULL','OUTER','JOIN'],['LEFT','JOIN'],['RIGHT','JOIN'],['FULL','JOIN'],['INNER','JOIN'],['CROSS','JOIN'],['JOIN'],['ON'],['FOR','UPDATE']];
+const SQL_NOFN=new Set('IN AND OR NOT EXISTS VALUES AS ON WHERE SELECT FROM THEN ELSE WHEN INTO USING SET BY ALL ANY SOME UNION JOIN IS LIKE BETWEEN CASE RETURN'.split(' '));
+function sqlTok(src){
+  const re=/(--[^\n]*)|(\/\*[\s\S]*?\*\/)|('(?:''|[^'])*'?)|("[^"]*"?)|(#(?:if|elseif|foreach|set)\s*\((?:[^()]|\([^()]*\))*\)|#(?:else|end)\b)|(#\{[^}]*\}|\$\{[^}]*\}|#[A-Za-z_][\w.:]*#|\$[A-Za-z_][\w.]*\$|:[A-Za-z_][\w.]*|\?)|(\(\+\))|(\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|([A-Za-z_À-￿$#@][\w$#@À-￿]*)|(\|\||<>|!=|\^=|<=|>=|=>|:=|::)|(\S)/g;
+  const out=[];let m,last=0;
+  while((m=re.exec(src))){
+    const own=/\n[ \t]*$/.test(src.slice(last,m.index))||last===0&&/^\s*$/.test(src.slice(0,m.index));
+    const ty=m[1]?'c1':m[2]?'c2':m[3]||m[4]?'s':m[5]?'dir':m[6]?'b':m[7]?'oj':m[8]?'n':m[9]?'w':m[10]?'o':m[11]==='('||m[11]===')'?'p':m[11]===','?',':m[11]===';'?';':'o';
+    out.push({s:m[0],ty,own,U:ty==='w'?m[0].toUpperCase():''});last=re.lastIndex;
+  }
+  return out;
+}
+function sqlTree(tk){
+  const root=[],st=[root];
+  for(const t of tk){
+    if(t.ty==='p'&&t.s==='('){const g={ty:'g',g:[]};st[st.length-1].push(g);st.push(g.g);}
+    else if(t.ty==='p'&&t.s===')'){if(st.length>1)st.pop();}
+    else st[st.length-1].push(t);
+  }
+  return root;
+}
+function sqlLines(o){
+  // 줄 만들기 도구: 현재 줄 cur, 토큰 사이 공백 규칙, 여러 줄 조각 끼워 넣기
+  const B={L:[],cur:'',prev:null};
+  B.nl=()=>{if(B.cur.trim())B.L.push(B.cur.replace(/\s+$/,''));B.cur='';};
+  B.add=(s,tight)=>{if(!B.cur.trim())B.cur=B.L.length&&!B.cur?' '.repeat(7):B.cur;else if(!tight&&!/[\s(]$/.test(B.cur)&&!/\.$/.test(B.cur))B.cur+=' ';B.cur+=s;};
+  B.put=ls=>{const col=B.cur.length;B.cur+=ls[0];for(let i=1;i<ls.length;i++){B.L.push(B.cur.replace(/\s+$/,''));B.cur=' '.repeat(col)+ls[i];}};
+  return B;
+}
+const sqlKc=(t,o)=>t.ty==='w'&&SQL_KW.has(t.U)?(o.kwCase==='upper'?t.U:o.kwCase==='lower'?t.s.toLowerCase():t.s):t.s;
+function sqlTight(a,t){
+  // a 뒤에 t 를 붙일 때 공백 없이 붙일지
+  if(!a)return false;
+  if(t.ty===','||t.ty===';'||t.s==='.'||t.ty==='oj')return true;
+  if(a.s==='.'||a.s==='::'||t.s==='::')return true;
+  if(t.ty==='g'&&a.ty==='w'&&!SQL_NOFN.has(a.U))return true;
+  if(t.ty==='g'&&(a.ty==='b'||a.ty==='s'))return false;
+  if(a.ty==='o'&&(a.s==='-'||a.s==='+')&&a.unary)return true;
+  return false;
+}
+function sqlInline(items,o){
+  const B=sqlLines(o);B.cur='';let a=null;
+  for(const t of items){
+    if(t.ty==='o'&&(t.s==='-'||t.s==='+')&&(!a||a.ty==='o'||a.ty===','||a.ty==='g0'||a.ty==='w'&&SQL_NOFN.has(a.U)))t.unary=true;
+    if(t.ty==='g'){B.add('',sqlTight(a,t));B.put(sqlGroup(t,o,null));}
+    else if(t.ty==='c1'){B.add(t.s);B.L.push(B.cur);B.cur=' '.repeat(Math.max(0,B.cur.length-B.cur.trimStart().length));}
+    else B.add(sqlKc(t,o),!a?true:sqlTight(a,t));
+    a=t;if(!B.cur.trim()&&!a)a={ty:'g0',s:'('};
+  }
+  B.nl();return B.L.length?B.L:[''];
+}
+function sqlSplit(items){const ps=[[]];for(const t of items){if(t.ty===',')ps.push([]);else ps[ps.length-1].push(t);}return ps;}
+function sqlGroup(g,o,ctx){
+  const f=g.g.find(t=>t.ty!=='c1'&&t.ty!=='c2');
+  if(f&&f.ty==='w'&&(f.U==='SELECT'||f.U==='WITH')){const sub=sqlBlock(g.g,o);return sub.map((l,i)=>(i?' ':'(')+l).map((l,i,a)=>i===a.length-1?l+')':l);}
+  const ls=sqlInline(g.g,o);ls[0]='('+ls[0];for(let i=1;i<ls.length;i++)ls[i]=' '+ls[i];ls[ls.length-1]+=')';return ls;
+}
+function sqlBlock(items,o){
+  const R=6,lead=o.comma!=='trail',B=sqlLines(o),rj=w=>' '.repeat(Math.max(0,R-w.length))+w;
+  let cl='',btw=false,a=null,afterTbl=false;
+  const kc=s=>o.kwCase==='upper'?s.toUpperCase():o.kwCase==='lower'?s.toLowerCase():s;
+  const start=ws=>{B.nl();const ph=ws.map(kc);B.cur=rj(ph[0])+(ph.length>1?' '+ph.slice(1).join(' '):'')+' ';};
+  const LIST=new Set(['SELECT','FROM','SET','GROUP BY','ORDER BY','ORDER SIBLINGS BY','WITH','USING']);
+  const COND=new Set(['WHERE','HAVING','ON','CONNECT BY','START WITH','JOIN']);
+  for(let i=0;i<items.length;i++){
+    const t=items[i];
+    if(t.ty==='w'){
+      let hit=null;
+      for(const ph of SQL_CL){if(ph[0]!==t.U)continue;let ok=true;for(let k=1;k<ph.length;k++){const n=items[i+k];if(!n||n.ty!=='w'||n.U!==ph[k]){ok=false;break;}}if(ok){hit=ph;break;}}
+      if(hit){
+        const key=hit.join(' ');
+        if(key==='WITH'&&cl)hit=null;
+        else if(key==='ON'&&!/JOIN|USING/.test(cl))hit=null;
+        else if((key==='SET'||key==='UPDATE')&&cl==='FOR UPDATE')hit=null;
+      }
+      if(hit){
+        const key=hit.join(' ');
+        if(/^(UNION|MINUS|INTERSECT)/.test(key)){B.nl();B.L.push(rj(kc(hit[0]))+(hit[1]?' '+kc(hit[1]):''));cl='';}
+        else{start(t.s===t.U||o.kwCase!=='keep'?hit:items.slice(i,i+hit.length).map(x=>x.s));cl=/JOIN$/.test(key)?'JOIN':key;}
+        i+=hit.length-1;a={ty:'w',U:hit[hit.length-1],s:hit[hit.length-1]};btw=false;afterTbl=false;continue;
+      }
+      if((t.U==='AND'||t.U==='OR')&&COND.has(cl)&&!btw){start([t.s]);a=t;continue;}
+      if(t.U==='BETWEEN')btw=true;else if(t.U==='AND'&&btw)btw=false;
+    }
+    if(t.ty===','&&LIST.has(cl)){if(lead){B.nl();B.cur=rj(',')+' ';}else{B.cur+=',';B.nl();B.cur=' '.repeat(R+1);}a=t;continue;}
+    if(t.ty===';'){B.cur+=';';B.nl();B.L.push('');cl='';a=null;continue;}
+    if(t.ty==='dir'){B.nl();B.L.push(' '.repeat(R+1)+t.s);a=null;continue;}
+    if((t.ty==='c1'||t.ty==='c2')&&t.own&&B.cur.trim()){B.nl();B.cur=' '.repeat(R+1);}
+    if(t.ty==='c1'){B.add(t.s);B.nl();continue;}
+    if(t.ty==='g'){
+      const parts=sqlSplit(t.g);
+      if((cl==='VALUES'||cl==='INSERT INTO'||cl==='INSERT')&&parts.length>2&&!(t.g[0]&&t.g[0].ty==='w'&&t.g[0].U==='SELECT')){
+        B.nl();parts.forEach((p,k)=>{const ls=sqlInline(p,o);B.cur=rj(k?(lead?',':''):'(')+' ';B.put(ls);if(!lead&&k<parts.length-1)B.cur+=',';B.nl();});B.L.push(rj(')'));a=t;continue;
+      }
+      B.add('',sqlTight(a,t));B.put(sqlGroup(t,o,cl));a=t;continue;
+    }
+    if(t.ty==='o'&&(t.s==='-'||t.s==='+')&&(!a||a.ty==='o'||a.ty===','||a.ty==='w'&&SQL_NOFN.has(a.U)))t.unary=true;
+    if(!B.cur&&!B.L.length)B.cur='';
+    B.add(sqlKc(t,o),sqlTight(a,t));a=t;
+  }
+  B.nl();
+  while(B.L.length&&!B.L[B.L.length-1].trim())B.L.pop();
+  return B.L.length?B.L:[''];
+}
+function fmtSql(src,o){return sqlBlock(sqlTree(sqlTok(src.replace(/\r\n?/g,'\n'))),o).join('\n');}
+/* StringBuffer.append(...) 코드 ↔ SQL */
+function jsUnesc(s){return s.replace(/\\(u[0-9a-fA-F]{4}|.)/g,(x,c)=>c[0]==='u'&&c.length===5?String.fromCharCode(parseInt(c.slice(1),16)):c==='n'?'\n':c==='t'?'\t':c==='r'?'':c);}
+function apArgs(s,i){
+  // s[i] 가 '(' 다음 위치. 짝 괄호까지 읽어 문자열은 내용, 나머지는 ${식} 으로
+  let d=1,out='',expr='',j=i;
+  const flush=()=>{const e=expr.trim().replace(/^\+|\+$/g,'').trim();if(e)out+='${'+e+'}';expr='';};
+  while(j<s.length){
+    const c=s[j];
+    if(c==='"'){let k=j+1;while(k<s.length&&s[k]!=='"'){if(s[k]==='\\')k++;k++;}if(d===1){flush();out+=jsUnesc(s.slice(j+1,k));}else expr+=s.slice(j,k+1);j=k+1;continue;}
+    if(c==="'"){let k=j+1;while(k<s.length&&s[k]!=="'"){if(s[k]==='\\')k++;k++;}expr+=s.slice(j,k+1);j=k+1;continue;}
+    if(c==='(')d++;else if(c===')'){d--;if(!d)break;}
+    if(d===1&&c==='+'){flush();j++;continue;}
+    expr+=c;j++;
+  }
+  flush();return {text:out,end:j+1};
+}
+function apToSql(src){
+  const out=[];
+  for(const raw of src.replace(/\r\n?/g,'\n').split('\n')){
+    const t=raw.trim();if(!t)continue;
+    if(/^(\/\/|\/\*|\*)/.test(t)){const c=t.replace(/^\/\/+|^\/\*+|\*+\/$|^\*+/g,'').trim();if(c)out.push('-- '+c);continue;}
+    const re=/\.append\s*\(/g;let m,txt=null,pre=null;
+    while((m=re.exec(t))){if(pre===null)pre=t.slice(0,m.index);const r=apArgs(t,m.index+m[0].length);txt=(txt||'')+r.text;re.lastIndex=r.end;}
+    const ctl=/^(}\s*)?(else\b|if\s*\(|for\s*\(|while\s*\(|switch\s*\(|case\b|default\b)/.test(t);
+    if(txt!==null){
+      if(ctl){const c=pre.replace(/\{?\s*[\w.]+\s*$/,'').trim();if(c)out.push('-- '+c);}
+      for(const l of txt.split('\n'))if(l.trim())out.push(l.replace(/\s+$/,''));
+    }else if(ctl)out.push('-- '+t.replace(/\{\s*$/,'').trim());
+  }
+  // 줄 앞 공통 공백 제거
+  let mn=1e9;for(const l of out)if(!l.startsWith('-- '))mn=Math.min(mn,leadW(l));if(mn===1e9)mn=0;
+  return out.map(l=>l.startsWith('-- ')?l:l.replace(/^[ \t]+/,x=>' '.repeat(Math.max(0,leadW(x)-mn)))).join('\n');
+}
+function sqlToAp(sql,v){
+  v=(v||'sql').trim()||'sql';
+  return sql.replace(/\r\n?/g,'\n').split('\n').filter(l=>l.trim()).map(l=>{
+    const t=l.trim();if(t.startsWith('--'))return '// '+t.replace(/^--\s*/,'');
+    return v+'.append(" '+l.replace(/\s+$/,'').replace(/\\/g,'\\\\').replace(/"/g,'\\"')+' ");';
+  }).join('\n');
+}
+function fmtRun(src,o,lang){
+  lang=lang==='auto'||!lang?fmtLang(src,o.path):lang;
+  let out;
+  if(lang==='java'||lang==='js')out=fmtC(src,o,lang==='js');
+  else if(lang==='xml')out=fmtXml(src,o);
+  else if(lang==='sql')out=fmtSql(src,o);
+  else if(lang==='ap'){out=apToSql(src);if(o.apFmt)out=fmtSql(out,o);if(o.apOut==='code')out=sqlToAp(out,o.apVar);}
+  else if(lang==='toap')out=sqlToAp(o.apFmt?fmtSql(src,o):src,o.apVar);
+  else out=src;
+  return {lang,out:out.replace(/\s+$/,'')+(/\n$/.test(src)?'\n':'')};
+}
+const FMT_DEF={lang:'auto',ind:'4',space:true,blank:true,kwCase:'upper',comma:'lead',xmlSplit:false,xmlInner:false,apOut:'sql',apFmt:true,apVar:'sql',src:'',path:''};
+let FMT=Object.assign({},FMT_DEF);
+try{const v=JSON.parse(localStorage.getItem('jfe.fmt')||'{}');for(const k in v)if(k in FMT_DEF&&k!=='src'&&k!=='path'&&k!=='lang')FMT[k]=v[k];}catch(e){}
+const FLANG=[['auto','자동 판별'],['java','Java'],['js','JavaScript (XPLATFORM .xjs)'],['xml','XML · XFDL'],['sql','SQL'],['ap','Java append → SQL 꺼내기'],['toap','SQL → Java append 코드']];
+let EUCMAP=null;
+function eucEncode(s){
+  // 브라우저에는 EUC-KR 인코더가 없어서 디코더로 역방향 표를 만든다 (처음 한 번)
+  if(!EUCMAP){EUCMAP=new Map();const d=new TextDecoder('euc-kr'),b=new Uint8Array(2);
+    for(let x=0x81;x<=0xFE;x++)for(let y=0x41;y<=0xFE;y++){b[0]=x;b[1]=y;const c=d.decode(b);if(c.length===1&&c!=='�'&&!EUCMAP.has(c))EUCMAP.set(c,x<<8|y);}}
+  const out=[];let bad=0;
+  for(const ch of s){const c=ch.codePointAt(0);if(c<0x80)out.push(c);else{const v=EUCMAP.get(ch);if(v!=null)out.push(v>>8,v&255);else{out.push(63);bad++;}}}
+  return {bytes:new Uint8Array(out),bad};
+}
+function hiSql(code){
+  const re=/(--[^\n]*|\/\*[\s\S]*?\*\/)|('(?:''|[^'\n])*'?)|\b([A-Za-z_]\w*)\b/g;let out='',last=0,m;
+  const wrap=(c,s)=>s.split('\n').map(x=>'<span class="'+c+'">'+esc(x)+'</span>').join('\n');
+  while((m=re.exec(code))){out+=esc(code.slice(last,m.index));
+    if(m[1])out+=wrap('cm',m[1]);else if(m[2])out+=wrap('st',m[2]);else out+=SQL_KW.has(m[3].toUpperCase())?'<span class="kw">'+m[3]+'</span>':m[3];
+    last=re.lastIndex;}
+  return out+esc(code.slice(last));
+}
+function openFmt(src,path,lang){
+  if(src!=null){FMT.src=src;FMT.path=path||'';FMT.lang=lang||'auto';}
+  const old=$('fmtov');if(old)old.remove();
+  const save=()=>{try{const v={};for(const k in FMT_DEF)if(k!=='src'&&k!=='path'&&k!=='lang')v[k]=FMT[k];localStorage.setItem('jfe.fmt',JSON.stringify(v));}catch(e){}};
+  const mkSel=(key,opts,title)=>{const e=h('select',{title,onchange:x=>{FMT[key]=x.target.value;save();run();}});for(const [v,l] of opts)e.appendChild(h('option',Object.assign({value:v},FMT[key]===v?{selected:''}:{}),l));return e;};
+  const mkChk=(key,label,title)=>h('label',{title},h('input',Object.assign({type:'checkbox',onchange:x=>{FMT[key]=x.target.checked;save();run();}},FMT[key]?{checked:''}:{})),' '+label);
+  const close=()=>{ov.remove();document.removeEventListener('keydown',esck,true);};
+  const esck=e=>{if(e.key==='Escape'&&!$('lock')?.offsetParent){e.preventDefault();close();}};
+  const det=h('span',{class:'fdet'}),stat=h('span',{class:'fdet'});
+  const gIdt=h('span',{class:'grp'},'들여쓰기 ',mkSel('ind',[['4','공백 4칸'],['2','공백 2칸'],['tab','탭']],'들여쓰기 한 단계의 크기'));
+  const gCode=h('span',{class:'grp'},mkChk('space','공백 정리','if ( · 쉼표 뒤 · 연산자 앞뒤 · ) { 사이 공백을 맞춥니다. 끄면 들여쓰기만 바꿉니다.'),mkChk('blank','빈 줄 1줄로','연속된 빈 줄을 한 줄로 줄입니다.'));
+  const gXml=h('span',{class:'grp'},mkChk('xmlSplit','태그마다 줄바꿈','한 줄에 붙어 있는 태그를 한 줄에 하나씩 나눕니다.'),mkChk('xmlInner','CDATA 안 SQL·스크립트도 정렬','<![CDATA[ ]]> 안의 SQL과 <Script> 안의 스크립트도 정렬합니다.'),mkChk('blank','빈 줄 1줄로',''));
+  const gSql=h('span',{class:'grp'},'키워드 ',mkSel('kwCase',[['upper','대문자'],['keep','그대로'],['lower','소문자']],'SELECT, FROM, NVL 같은 SQL 키워드의 대소문자'),
+    ' 쉼표 ',mkSel('comma',[['lead','줄 앞 (, COL)'],['trail','줄 끝 (COL,)']],'SELECT 컬럼 · FROM 테이블 · SET 항목 사이 쉼표 위치'));
+  const gAp=h('span',{class:'grp'},mkChk('apFmt','SQL 정렬','꺼낸 SQL(또는 넣을 SQL)을 정렬합니다. 끄면 줄 모양을 그대로 둡니다.'),
+    h('span',{class:'apo'},' 결과 ',mkSel('apOut',[['sql','SQL'],['code','append 코드로 다시']],'꺼낸 SQL을 그대로 볼지, 정렬한 뒤 append 코드로 다시 만들지')),
+    h('label',{title:'append 코드에 쓸 변수 이름'},' 변수 ',h('input',{type:'text',value:FMT.apVar,style:'width:70px',spellcheck:'false',oninput:e=>{FMT.apVar=e.target.value;save();run();}})));
+  const encSel=h('select',{title:'저장할 파일의 문자 인코딩. 프로젝트에서 연 파일은 원래 인코딩이 기본값입니다.'},h('option',{value:'utf-8'},'UTF-8'),h('option',{value:'euc-kr'},'EUC-KR (MS949)'));
+  encSel.value=FENC.get(FMT.path)||(($('enc')||{}).value==='euc-kr'?'euc-kr':'utf-8');
+  const fin=h('input',{type:'file',class:'hide',accept:'.java,.js,.xjs,.xfdl,.xml,.sql,.txt',onchange:async e=>{const f=e.target.files[0];if(!f)return;const t=decode(await f.arrayBuffer(),($('enc')||{}).value||'auto',f.name);ta.value=t;FMT.path=f.name;FMT.lang='auto';langSel.value='auto';encSel.value=FENC.get(f.name)||'utf-8';fname.textContent=f.name;run();e.target.value='';}});
+  const langSel=mkSel('lang',FLANG,'코드 종류. 자동 판별은 파일 확장자와 내용으로 고릅니다.');
+  const fname=h('span',{class:'fdet',title:FMT.path,text:FMT.path?FMT.path.split('/').pop():''});
+  let last=null;
+  const copyBtn=h('button',{onclick:e=>{if(!last)return;const b=e.target;const done=()=>{b.textContent='복사됨';setTimeout(()=>b.textContent='결과 복사',1200);};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(last.out).then(done,()=>{fallback();done();});else{fallback();done();}}},'결과 복사');
+  const fallback=()=>{const t=h('textarea',{style:'position:fixed;left:-9999px'});t.value=last.out;document.body.appendChild(t);t.select();try{document.execCommand('copy');}catch(e){}t.remove();};
+  const saveBtn=h('button',{title:'정렬 결과를 파일로 내려받습니다 (이 PC 안에서만 처리)',onclick:()=>{
+    if(!last)return;
+    const ext={java:'java',js:'xjs',xml:'xml',sql:'sql',ap:last.lang==='ap'&&FMT.apOut==='code'?'java':'sql',toap:'java'}[last.lang]||'txt';
+    let name=FMT.path?FMT.path.split('/').pop():'formatted.'+ext;if(last.lang==='ap'||last.lang==='toap')name=name.replace(/\.\w+$/,'')+'_'+(ext==='sql'?'query':'append')+'.'+ext;
+    name=name.replace(/[^\w.-]/g,'_');
+    let data=last.out;if(encSel.value==='euc-kr'){const r=eucEncode(last.out);data=r.bytes;if(r.bad)alert('EUC-KR로 표현할 수 없는 문자 '+r.bad+'개를 ? 로 바꿔 저장했습니다.');}
+    const a=h('a',{href:URL.createObjectURL(new Blob([data],{type:'application/octet-stream'})),download:name});document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);}},'파일로 저장');
+  const ta=h('textarea',{spellcheck:'false',wrap:'off',placeholder:'정렬할 코드를 붙여 넣으세요.\n\n· Java / XPLATFORM 스크립트(.xjs) / XML · XFDL / SQL\n· sql.append(" ... ") 코드를 붙이면 SQL만 꺼내 정렬합니다.\n· 위쪽 "파일 열기"로 PC의 파일을 열 수도 있습니다.\n\n붙여 넣은 내용은 이 페이지 밖으로 보내지 않습니다.'});
+  ta.value=FMT.src||'';
+  const out=h('pre',{class:'src fout'});
+  const ov=h('div',{id:'fmtov',class:'fmtov'},
+    h('div',{class:'fmtbar'},h('b',{text:'코드 정렬'}),langSel,det,gIdt,gCode,gXml,gSql,gAp,h('span',{class:'sp'}),
+      h('button',{onclick:()=>fin.click()},'파일 열기'),fin,copyBtn,
+      h('button',{title:'결과를 왼쪽 원본 칸으로 옮깁니다',onclick:()=>{if(last){ta.value=last.out;if(last.lang==='ap'){FMT.lang=FMT.apOut==='code'?'java':'sql';langSel.value=FMT.lang;}run();}}},'결과를 원본으로'),
+      encSel,saveBtn,h('button',{onclick:close},'닫기')),
+    h('div',{class:'fpanes'},
+      h('div',null,h('div',{class:'fph'},'원본 ',fname,h('span',{class:'sp'}),h('button',{onclick:()=>{ta.value='';FMT.path='';fname.textContent='';run();ta.focus();}},'지우기')),ta),
+      h('div',null,h('div',{class:'fph'},'결과 ',stat),out)));
+  let tm=0;ta.oninput=()=>{clearTimeout(tm);tm=setTimeout(run,200);};
+  ta.onkeydown=e=>{if(e.key==='Tab'){e.preventDefault();const s=ta.selectionStart;ta.setRangeText('\t',s,ta.selectionEnd,'end');ta.oninput();}};
+  function run(){
+    const src=ta.value;FMT.src=src;
+    for(const g of [gIdt,gCode,gXml,gSql,gAp])g.classList.add('hide');
+    if(!src.trim()){out.innerHTML='';stat.textContent='';det.textContent='';last=null;return;}
+    let r;try{r=fmtRun(src,Object.assign({},FMT),FMT.lang);}catch(e){out.textContent='정렬하지 못했습니다: '+e.message;last=null;return;}
+    last=r;const L=r.lang;
+    det.textContent=FMT.lang==='auto'?'→ '+(FLANG.find(x=>x[0]===L)||[0,L])[1]:'';
+    if(L==='java'||L==='js'){gIdt.classList.remove('hide');gCode.classList.remove('hide');}
+    else if(L==='xml'){gIdt.classList.remove('hide');gXml.classList.remove('hide');if(FMT.xmlInner)gSql.classList.remove('hide');}
+    else{gSql.classList.remove('hide');if(L==='ap'||L==='toap'){gAp.classList.remove('hide');gAp.querySelector('.apo').classList.toggle('hide',L!=='ap');}}
+    const sqlOut=L==='sql'||L==='ap'&&FMT.apOut!=='code';
+    const a=src.replace(/\r\n?/g,'\n').split('\n'),b=r.out.split('\n'),same=a.length===b.length;let n=0;
+    const html=(sqlOut?hiSql:hiJava)(r.out).split('\n');
+    out.innerHTML=html.map((x,i)=>{const c=same&&a[i].replace(/\s+$/,'')!==b[i];if(c)n++;return '<span class="l'+(c?' chg':'')+'" data-n="'+(i+1)+'">'+(x||' ')+'</span>';}).join('');
+    stat.textContent=same?'· '+b.length+'줄 중 '+n+'줄 바뀜 (왼쪽 표시)':'· '+a.length+'줄 → '+b.length+'줄';
+  }
+  document.body.appendChild(ov);document.addEventListener('keydown',esck,true);
+  run();if(!ta.value)ta.focus();
 }
 /* ---------- 이벤트 (비밀번호 확인 뒤에만 연결) ---------- */
 function initApp(){
@@ -2107,6 +2573,7 @@ function openCfg(){
   bg.appendChild(bx);document.body.appendChild(bg);
 }
 $('btnCfg').onclick=openCfg;
+$('btnFmt').onclick=()=>openFmt();
 $('btnMsg').onclick=()=>openMsg(S.sel&&S.sel.t==='c'&&S.sel.cls.layer==='model'?S.sel.cls:null);
 document.addEventListener('keydown',e=>{if(DB&&(e.ctrlKey||e.metaKey)&&e.shiftKey&&(e.key==='F'||e.key==='f')){e.preventDefault();openSearch('');}});
 $('gq').oninput=e=>gsearch(e.target.value);
