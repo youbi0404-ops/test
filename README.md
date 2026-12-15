@@ -163,7 +163,11 @@ SQL ID 불일치 의심 5건은 모두 실제 결함이었습니다. 스케줄�
 
 # 개발 사전 (Dev Dictionary)
 
-Java · Oracle SQL · JavaScript · Python · Linux 명령어 · 인프라 용어 · Git을 한곳에서 검색하고 바로 복사해 쓰는 로컬 전용 사전입니다.
+Java 6 · Java 8(금융권) · Oracle SQL · JavaScript · Python · Linux 명령어 · 인프라 용어 · Git을 한곳에서 검색하고 바로 복사해 쓰는 로컬 전용 사전입니다.
+
+- **Java 6** 분류: 모든 코드가 Java 6 문법(다이아몬드·람다·try-with-resources·java.time 없음)으로 작성되어 있고, 6↔8 대응표, TLS 1.2 문제, 고정길이 전문 처리 등을 담았습니다.
+- **Java 8 (금융권)** 분류: Java 8에서 그대로 동작하는 코드. Java 9 이상 기능은 맨 아래 "Java 9+ 신기능 (참고)"에 따로 모았습니다.
+- 모든 Java 항목에 `☕ Java 6+` / `Java 7+` / `Java 8+` / `Java 11+` / `Java 16+` 배지로 **사용 가능한 최소 버전**을 색으로 구분해 표시합니다. 검색창에 `java6`, `java8`을 함께 넣으면 해당 버전 항목이 위로 올라옵니다.
 
 - 파일 하나(`dev-dictionary.html`)가 전부입니다. 더블클릭으로 Chrome/Edge에서 열면 됩니다.
 - 외부 통신이 전혀 없습니다. CSP(`default-src 'none'`)로 네트워크 요청 자체를 막아 두어 폐쇄망에서도 그대로 동작합니다.
@@ -189,9 +193,9 @@ python3 dev-dictionary/build.py     # → dev-dictionary.html 재생성
 ```
 
 ```text
-!meta java|Java|java          ← 첫 줄: 분류ID|표시이름|기본 코드 언어
+!meta java8|Java 8 (금융권)|java|8+   ← 첫 줄: 분류ID|표시이름|기본 코드 언어|기본 자바 버전(선택)
 # 하위분류
-@@ 제목 :: 검색 키워드 (공백 구분, 한/영 동의어를 넣어 두면 찾기 쉬움)
+@@ [11+] 제목 :: 검색 키워드   ← [버전]은 선택. 생략하면 기본 자바 버전 배지
 설명 문단 (`인라인코드`, **굵게**)
 - 목록 항목
 ```java

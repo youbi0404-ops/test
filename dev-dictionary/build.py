@@ -5,9 +5,9 @@
 외부 라이브러리 없이 표준 라이브러리만 사용합니다.
 
 data/*.txt 형식
-  첫 줄   !meta 분류ID|표시이름|기본코드언어
+  첫 줄   !meta 분류ID|표시이름|기본코드언어[|기본자바버전 예: 8+]
   # 하위분류
-  @@ 제목 :: 검색 키워드(공백 구분)
+  @@ [버전] 제목 :: 검색 키워드(공백 구분)   ← [11+] 처럼 쓰면 버전 배지 (생략 시 기본 버전)
   설명 문단 (`인라인코드`, **굵게**)
   - 목록 항목
   ```언어   (java, sql, js, py, bash, yaml, conf, docker, xml, text)
@@ -19,7 +19,7 @@ import re
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-ORDER = ["java", "sql", "js", "py", "linux", "infra", "git"]
+ORDER = ["java6", "java8", "sql", "js", "py", "linux", "infra", "git"]
 
 
 def main() -> int:
@@ -29,7 +29,7 @@ def main() -> int:
     for f in files:
         text = f.read_text(encoding="utf-8").replace("\r\n", "\n")
         first, _, body = text.partition("\n")
-        m = re.match(r"!meta\s+([\w-]+)\|([^|]+)\|([\w+-]+)\s*$", first)
+        m = re.match(r"!meta\s+([\w-]+)\|([^|]+)\|([\w+-]+)(?:\|([\w+.-]+))?\s*$", first)
         if not m:
             print(f"[오류] {f.name}: 첫 줄이 '!meta id|이름|언어' 형식이 아닙니다", file=sys.stderr)
             return 1
@@ -38,12 +38,13 @@ def main() -> int:
             return 1
         if body.count("\n```") % 2:
             print(f"[경고] {f.name}: 코드 블록 ``` 짝이 맞지 않을 수 있습니다", file=sys.stderr)
-        cid, name, lang = m.groups()
+        cid, name, lang, ver = m.groups()
         n = len(re.findall(r"^@@ ", body, re.M))
         total += n
         print(f"  {cid:<6} {name:<16} {n:>4}개")
+        ver_attr = ' data-ver="%s"' % ver if ver else ""
         blocks.append(
-            f'<script type="text/x-devdict" data-id="{cid}" data-name="{name.strip()}" data-lang="{lang}">\n{body.rstrip()}\n</script>'
+            f'<script type="text/x-devdict" data-id="{cid}" data-name="{name.strip()}" data-lang="{lang}"{ver_attr}>\n{body.rstrip()}\n</script>'
         )
     out = template.replace("<!--DATA-->", "\n".join(blocks))
     dest = HERE.parent / "dev-dictionary.html"

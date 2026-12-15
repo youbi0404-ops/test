@@ -13,7 +13,7 @@
   --accent:#2457d6; --accent-bg:#e8eefc; --hover:#eef1f5; --sel:#dde7fd; --mark:#ffe27a; --ok:#0d8a5f;
   --code-bg:#f6f8fa; --code-line:#e4e8ee; --ic-bg:#eef1f5;
   --t-kw:#8a3fc4; --t-str:#0b7a3e; --t-cm:#8b95a3; --t-num:#b3530b; --t-fn:#1f5fbf; --t-type:#0e7c86; --t-var:#c2304a; --t-at:#9a6700;
-  --c-java:#c25e00; --c-sql:#c2304a; --c-js:#a07800; --c-py:#2b6cb0; --c-linux:#0d8a5f; --c-infra:#7a3fc4; --c-git:#d14b1f; --c-fav:#d4a000;
+  --c-java6:#8a5a2b; --c-java8:#c25e00; --c-sql:#c2304a; --c-js:#a07800; --c-py:#2b6cb0; --c-linux:#0d8a5f; --c-infra:#7a3fc4; --c-git:#d14b1f; --c-fav:#d4a000;
   --mono:"D2Coding",Consolas,"JetBrains Mono","Menlo","Courier New",monospace;
   --sans:"Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Segoe UI",system-ui,sans-serif;
   color-scheme: light;
@@ -23,7 +23,7 @@
   --accent:#7aa2ff; --accent-bg:#22304f; --hover:#252b35; --sel:#2a3a5e; --mark:#6d5800; --ok:#4fcf9d;
   --code-bg:#151920; --code-line:#2a313b; --ic-bg:#262c36;
   --t-kw:#c792ea; --t-str:#9ccc65; --t-cm:#6b7686; --t-num:#f5a65b; --t-fn:#82aaff; --t-type:#5fd3dc; --t-var:#f27f95; --t-at:#e5c07b;
-  --c-java:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-fav:#f2c94c;
+  --c-java6:#d9a877; --c-java8:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-fav:#f2c94c;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark){
@@ -32,7 +32,7 @@
     --accent:#7aa2ff; --accent-bg:#22304f; --hover:#252b35; --sel:#2a3a5e; --mark:#6d5800; --ok:#4fcf9d;
     --code-bg:#151920; --code-line:#2a313b; --ic-bg:#262c36;
     --t-kw:#c792ea; --t-str:#9ccc65; --t-cm:#6b7686; --t-num:#f5a65b; --t-fn:#82aaff; --t-type:#5fd3dc; --t-var:#f27f95; --t-at:#e5c07b;
-    --c-java:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-fav:#f2c94c;
+    --c-java6:#d9a877; --c-java8:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-fav:#f2c94c;
     color-scheme: dark;
   }
 }
@@ -97,10 +97,16 @@ button{cursor:pointer}
 .ibtn{border:0;background:none;color:var(--faint);padding:2px 6px;border-radius:6px;font-size:15px;line-height:1}
 .ibtn:hover{background:var(--hover);color:var(--text)}
 .ibtn.fav{color:var(--c-fav)}
+.ver{display:inline-flex;align-items:center;gap:4px;font:700 12px/1 var(--mono);padding:4px 9px 4px 7px;border-radius:6px;color:#fff;white-space:nowrap;letter-spacing:.01em}
+.ver::before{content:"☕";font-size:11px}
+.ver.v6{background:#7a5230}.ver.v7{background:#0e7c86}.ver.v8{background:#c25e00}.ver.v11{background:#2457d6}.ver.v17{background:#7a3fc4}
+:root[data-theme="dark"] .ver{filter:brightness(1.15)}
+.vlegend{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.vlegend .ver{font-size:11px;padding:3px 7px 3px 5px}
 .card p{margin:8px 0 0}
 .card ul{margin:6px 0 0;padding-left:20px}
 .card li{margin:2px 0}
-.ic{font:12.5px/1 var(--mono);background:var(--ic-bg);padding:2px 5px;border-radius:4px;cursor:copy;white-space:break-spaces}
+.ic{font:12.5px/1 var(--mono);font-variant-ligatures:none;background:var(--ic-bg);padding:2px 5px;border-radius:4px;cursor:copy;white-space:break-spaces}
 .ic:hover{outline:1px solid var(--accent)}
 .code{margin-top:10px;border:1px solid var(--code-line);border-radius:9px;background:var(--code-bg);overflow:hidden}
 .code-h{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 4px 12px;border-bottom:1px solid var(--code-line);font-size:11px;color:var(--faint);letter-spacing:.03em}
@@ -176,7 +182,7 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 const CATS = [];
 const ALL = [];
 document.querySelectorAll('script[type="text/x-devdict"]').forEach(function(s){
-  const cat = { id:s.dataset.id, name:s.dataset.name, lang:s.dataset.lang||'text', entries:[], subs:[] };
+  const cat = { id:s.dataset.id, name:s.dataset.name, lang:s.dataset.lang||'text', ver:s.dataset.ver||'', entries:[], subs:[] };
   CATS.push(cat);
   parse(cat, s.textContent);
 });
@@ -189,7 +195,7 @@ function parse(cat, src){
     e.id = cat.id + ':' + e.title;
     e.hay = {
       title: e.title.toLowerCase(),
-      keys: e.keys.toLowerCase(),
+      keys: (e.keys + (e.v ? ' java' + e.v.replace(/\D/g,'') + ' jdk' + e.v.replace(/\D/g,'') + ' 자바' + e.v.replace(/\D/g,'') : '')).toLowerCase(),
       sub: e.sub.toLowerCase(),
       desc: e.body.filter(function(b){return b.t!=='code';}).map(function(b){return b.text;}).join(' ').toLowerCase(),
       code: e.body.filter(function(b){return b.t==='code';}).map(function(b){return b.text;}).join(' ').toLowerCase()
@@ -210,7 +216,10 @@ function parse(cat, src){
     if(raw.startsWith('@@ ')){
       flush();
       const h = raw.slice(3); const k = h.indexOf(' :: ');
-      e = { cat:cat.id, sub:sub, title:(k<0?h:h.slice(0,k)).trim(), keys:(k<0?'':h.slice(k+4)).trim(), body:[] };
+      let title = (k<0?h:h.slice(0,k)).trim(), v = cat.ver;
+      const vm = title.match(/^\[([^\]]+)\]\s*/);
+      if(vm){ v = vm[1]; title = title.slice(vm[0].length); }
+      e = { cat:cat.id, sub:sub, title:title, v:v, keys:(k<0?'':h.slice(k+4)).trim(), body:[] };
       if(cat.subs.indexOf(sub)<0) cat.subs.push(sub);
       continue;
     }
@@ -385,6 +394,7 @@ function renderSide(counts, subCounts){
      + '<div><span class="kbd">↑</span><span class="kbd">↓</span>항목 이동</div>'
      + '<div><span class="kbd">Enter</span>선택 항목 코드 복사</div>'
      + '<div><span class="kbd">Esc</span>검색어 지우기</div>'
+     + '<div style="margin-top:8px">자바 버전 표기 (이상에서 동작)<div class="vlegend">'+verBadge('6+')+verBadge('7+')+verBadge('8+')+verBadge('11+')+verBadge('16+')+'</div></div>'
      + '<div style="margin-top:8px">코드 블록의 <b>복사</b> 버튼이나<br>회색 <code class="ic">인라인코드</code>를 누르면 복사됩니다.</div></div>';
   sideEl.innerHTML = h;
 }
@@ -394,8 +404,8 @@ function navBtn(id, name, color, n, on){
 
 function cardHTML(e, idx){
   const c = CAT[e.cat];
-  let h = '<article class="card" data-idx="'+idx+'" id="'+esc(anchor(e))+'"><div class="card-h"><h3>'+esc(e.title)+'</h3>';
-  if(st.q || st.cat === 'all' || st.cat === 'fav') h += '<span class="badge c" style="color:var(--c-'+e.cat+')">'+esc(c.name)+'</span>';
+  let h = '<article class="card" data-idx="'+idx+'" id="'+esc(anchor(e))+'"><div class="card-h"><h3>'+esc(e.title)+'</h3>'+verBadge(e.v);
+  if((st.q || st.cat === 'all' || st.cat === 'fav') && !e.v) h += '<span class="badge c" style="color:var(--c-'+e.cat+')">'+esc(c.name)+'</span>';
   if(st.q || st.cat === 'fav') h += '<span class="badge">'+esc(e.sub)+'</span>';
   h += '<span class="acts"><button class="ibtn'+(favs.has(e.id)?' fav':'')+'" data-act="fav" title="즐겨찾기">'+(favs.has(e.id)?'★':'☆')+'</button>'
      + '<button class="ibtn" data-act="link" title="이 항목 링크 복사">🔗</button></span></div>';
@@ -408,6 +418,12 @@ function cardHTML(e, idx){
   });
   if(inList) h += '</ul>';
   return h + '</article>';
+}
+function verClass(v){ const n = parseInt(v, 10); return n <= 6 ? 'v6' : n === 7 ? 'v7' : n <= 8 ? 'v8' : n <= 11 ? 'v11' : 'v17'; }
+function verBadge(v){
+  if(!v) return '';
+  const plus = /\+$/.test(v);
+  return '<span class="ver '+verClass(v)+'" title="'+esc('Java ' + v.replace(/\+$/, '') + (plus ? ' 이상에서 사용 가능' : ' 전용'))+'">Java '+esc(v)+'</span>';
 }
 function anchor(e){ return 'e-' + e.cat + '-' + e.title.replace(/[^\w가-힣]+/g, '_').slice(0, 60); }
 

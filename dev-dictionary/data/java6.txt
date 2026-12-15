@@ -1,0 +1,862 @@
+!meta java6|Java 6|java|6+
+# Java 6 주의사항
+@@ Java 6에서 못 쓰는 문법 (컴파일 오류 나는 것) :: java6 jdk1.6 안되는 문법 컴파일오류 diamond 람다 try-with-resources 제약
+Java 7·8 예제를 복사했다가 컴파일 오류가 나면 아래부터 확인하세요.
+- `new ArrayList<>()` 다이아몬드 → `new ArrayList<String>()` 처럼 타입을 **양쪽 다** 씁니다 (Java 7+)
+- `try (Connection c = ...)` try-with-resources → `finally`에서 직접 `close()` (Java 7+)
+- `catch (IOException | SQLException e)` 멀티 catch → catch 블록을 따로 씁니다 (Java 7+)
+- `switch ("문자열")` → `if-else` 또는 `Map`/`enum` (Java 7+)
+- `1_000_000` 숫자 밑줄, `0b1010` 2진 리터럴 (Java 7+)
+- `Objects.equals`, `StandardCharsets`, `java.nio.file.Files/Paths` (Java 7+)
+- 람다 `x -> ...`, 메서드 참조 `User::getName`, `stream()`, `Optional`, `java.time`, `String.join` (Java 8+)
+- 인터페이스 `default` 메서드 (Java 8+)
+```java
+// Java 6에서 컴파일 대상 확인
+// javac -source 1.6 -target 1.6 -encoding UTF-8 ...
+System.out.println(System.getProperty("java.version"));   // 1.6.0_xx
+```
+
+@@ Java 6 ↔ Java 8 대응표 :: 대응표 비교 java6 java8 차이 변환 마이그레이션 버전업
+같은 작업을 **Java 6 방식 → Java 8 방식**으로 정리했습니다. 회색 코드를 누르면 복사됩니다.
+- **리스트 생성**: `new ArrayList<String>()` → `new ArrayList<>()`
+- **자원 닫기**: `try { } finally { x.close(); }` → `try (Res r = ...) { }`
+- **여러 예외**: `catch 블록 여러 개` → `catch (A | B e)`
+- **null 안전 비교**: `"Y".equals(s)` → `Objects.equals(a, b)`
+- **문자열 합치기**: `StringUtils.join(list, ",")` → `String.join(",", list)`
+- **정렬**: `Collections.sort(list, new Comparator<T>() {...})` → `list.sort(Comparator.comparing(T::getX))`
+- **필터 / 변환**: `for 루프 + if` → `list.stream().filter(..).map(..)`
+- **그룹핑**: `map.get() → null 이면 put` → `Collectors.groupingBy(..)`
+- **현재 날짜**: `new Date() / Calendar.getInstance()` → `LocalDate.now() / LocalDateTime.now()`
+- **날짜 포맷**: `new SimpleDateFormat("yyyyMMdd")` → `DateTimeFormatter.ofPattern("yyyyMMdd")`
+- **날짜 계산**: `cal.add(Calendar.DATE, 7)` → `date.plusDays(7)`
+- **파일 읽기**: `new BufferedReader(new InputStreamReader(new FileInputStream(f), "UTF-8"))` → `Files.readAllLines(path, StandardCharsets.UTF_8)`
+- **인코딩 지정**: `"UTF-8" (문자열)` → `StandardCharsets.UTF_8`
+- **null 처리**: `if (x != null)` → `Optional.ofNullable(x)`
+- **클래스 영역 옵션**: `-XX:MaxPermSize=256m` → `-XX:MaxMetaspaceSize=256m`
+
+@@ Java 6 HTTPS 연결 오류 (TLS 1.2 미지원) :: tls1.2 ssl handshake 오류 https java6 sslhandshakeexception 대외연동 인증서
+공개 버전 Java 6은 기본으로 **TLS 1.0**만 사용하므로, TLS 1.2 이상만 허용하는 대외기관·API와 연결할 때 `SSLHandshakeException` / `Remote host closed connection during handshake`가 납니다.
+- Oracle 유상 지원 업데이트(6u111 이후 등)는 TLS 1.2 를 지원하므로 정확한 업데이트 번호를 먼저 확인
+- 대안: 연동 구간만 Java 8 모듈로 분리, 웹서버/프록시(Nginx 등)에서 TLS 처리 후 HTTP로 전달, BouncyCastle JSSE 프로바이더 도입
+```bash
+java -version                                             # 1.6.0_xx 업데이트 번호 확인
+java -Djavax.net.debug=ssl:handshake -jar app.jar         # 핸드셰이크 로그
+openssl s_client -connect 대상:443 -tls1                  # 대상이 TLS1.0 허용하는지
+```
+
+@@ 라이브러리 버전 호환 확인 :: 라이브러리 호환 unsupported major.minor version 51.0 52.0 classversion 버전오류
+Java 6에서 높은 버전으로 컴파일된 jar를 쓰면 `UnsupportedClassVersionError: Unsupported major.minor version 51.0` 이 납니다.
+```text
+major 50 = Java 6   51 = Java 7   52 = Java 8   55 = Java 11   61 = Java 17
+```
+```bash
+javap -verbose -cp lib/some.jar com.some.Clazz | grep major     # 클래스 컴파일 버전
+unzip -p some.jar META-INF/MANIFEST.MF                         # Build-Jdk 확인
+```
+Java 6에서 쓸 수 있는 대표 버전 예: Spring 3.x, commons-lang 2.x / 3.x 초기, log4j 1.2, Jackson 1.x, ojdbc6.jar. 도입 전 각 라이브러리의 최소 JDK를 확인하세요.
+
+# 문자열
+@@ 문자열 비교 / null 안전 비교 :: equals equalsignorecase null 비교 같은지 nullsafe
+`==`는 참조 비교입니다. `Objects.equals`(Java 7+)가 없으므로 상수를 앞에 두거나 유틸 메서드를 만듭니다.
+```java
+"Y".equals(flag);                // flag 가 null 이어도 NPE 없음
+str.equalsIgnoreCase("abc");
+
+public static boolean eq(Object a, Object b) {
+    return a == null ? b == null : a.equals(b);
+}
+// commons-lang 사용 시
+StringUtils.equals(a, b);
+```
+
+@@ 빈 문자열 / null 체크 :: isempty null 공백 체크 trim isblank stringutils
+`String.isEmpty()`는 Java 6부터 있습니다. 공백만 있는 경우는 `trim()` 후 확인합니다.
+```java
+if (s == null || s.length() == 0) { }           // null 또는 ""
+if (s == null || s.trim().length() == 0) { }    // null, "", "   "
+// commons-lang
+StringUtils.isEmpty(s);  StringUtils.isBlank(s);  StringUtils.defaultString(s, "");
+```
+
+@@ 문자열 자르기 / 찾기 :: substring indexof lastindexof startswith endswith charat 확장자
+```java
+String s = "hello-world.txt";
+s.substring(0, 5);          // "hello" (끝 인덱스 미포함)
+s.substring(6);             // "world.txt"
+s.indexOf("-");             // 5 (없으면 -1)
+s.lastIndexOf(".");
+s.indexOf("world") >= 0;    // 포함 여부 (contains 도 Java 5+ 로 사용 가능)
+s.startsWith("he"); s.endsWith(".txt");
+String ext = s.substring(s.lastIndexOf('.') + 1);
+```
+
+@@ 문자열 분리 / 합치기 (String.join 없음) :: split join 구분자 콤마 stringutils join 합치기
+```java
+String[] arr = "a,b,,c".split(",");        // [a, b, , c]
+"a.b.c".split("\\.");                      // 정규식이므로 이스케이프
+"a,b,,".split(",", -1);                    // 끝 빈 값 유지
+
+// 리스트 → "a,b,c"
+StringBuilder sb = new StringBuilder();
+for (int i = 0; i < list.size(); i++) {
+    if (i > 0) sb.append(",");
+    sb.append(list.get(i));
+}
+String joined = sb.toString();
+// commons-lang
+StringUtils.join(list, ",");
+```
+
+@@ 문자열 치환 / 대소문자 / 공백 :: replace replaceall touppercase tolowercase trim 치환
+```java
+s.replace("-", "");               // 문자열 그대로 치환 (Java 5+)
+s.replaceAll("\\s+", " ");        // 정규식
+s.replaceFirst("^0+", "");        // 앞쪽 0 제거
+s.toUpperCase(); s.toLowerCase(); s.trim();
+```
+
+@@ 문자열 포맷 / 0 채우기 :: string.format 자리수 lpad 0채우기 포맷 콤마
+`String.format`은 Java 5부터 있습니다.
+```java
+String.format("%05d", 42);            // "00042"
+String.format("%,d", 1234567);        // "1,234,567"
+String.format("%.2f", 3.14159);       // "3.14"
+String.format("%-10s|", "left");      // 왼쪽 정렬
+StringUtils.leftPad("42", 5, '0');    // commons-lang
+```
+
+@@ StringBuilder / StringBuffer :: stringbuilder stringbuffer append 문자열누적 성능
+`StringBuilder`(Java 5+)가 빠르고, `StringBuffer`는 동기화되어 멀티스레드 공유 시에만 씁니다. 레거시 코드에 `StringBuffer`로 SQL을 조립한 경우가 많습니다.
+```java
+StringBuffer sql = new StringBuffer();
+sql.append(" SELECT id, name ");
+sql.append("   FROM users    ");
+sql.append("  WHERE dept = ? ");
+String q = sql.toString();
+sb.setLength(sb.length() - 1);   // 마지막 글자 제거
+```
+
+@@ 문자열 ↔ 숫자 변환 :: parseint valueof 형변환 numberformatexception 숫자변환 tostring
+```java
+int n = Integer.parseInt("123");
+long l = Long.parseLong("123");
+BigDecimal bd = new BigDecimal("123.45");
+String s = String.valueOf(n);
+String s2 = Integer.toString(n);
+int safe;
+try { safe = Integer.parseInt(input.trim()); } catch (NumberFormatException e) { safe = 0; }
+```
+`Integer` 객체끼리 `==` 비교는 -128~127 범위만 우연히 맞습니다. `equals()`나 `intValue()`로 비교하세요.
+
+@@ 인코딩 변환 (UTF-8 / EUC-KR / MS949) :: getbytes 인코딩 euc-kr ms949 utf-8 한글깨짐 unsupportedencodingexception
+`StandardCharsets`(Java 7+)가 없으므로 문자열로 지정하고 `UnsupportedEncodingException`을 처리합니다.
+```java
+byte[] b = str.getBytes("MS949");
+String s = new String(bytes, "UTF-8");
+int byteLen = str.getBytes("EUC-KR").length;   // 한글 2바이트 기준 길이
+Charset cs = Charset.forName("MS949");          // 예외 없이 쓰려면 Charset 객체
+```
+
+@@ 바이트 기준 자르기 / 패딩 (고정길이 전문) :: 고정길이 전문 바이트 패딩 rpad lpad euc-kr 한글 잘림 대외연동
+금융 전문은 **바이트 길이** 기준이라 한글(EUC-KR 2바이트)이 중간에 잘리지 않게 처리해야 합니다.
+```java
+/** 오른쪽 공백 채움 (문자형 필드) */
+public static String rpadByte(String s, int len, String enc) throws UnsupportedEncodingException {
+    if (s == null) s = "";
+    StringBuilder sb = new StringBuilder();
+    int cur = 0;
+    for (int i = 0; i < s.length(); i++) {
+        String ch = s.substring(i, i + 1);
+        int w = ch.getBytes(enc).length;
+        if (cur + w > len) break;            // 한글이 반쪽 나지 않게 멈춤
+        sb.append(ch);
+        cur += w;
+    }
+    for (; cur < len; cur++) sb.append(' ');
+    return sb.toString();
+}
+/** 왼쪽 0 채움 (숫자형 필드) */
+public static String lpadZero(long n, int len) {
+    return String.format("%0" + len + "d", n);
+}
+// 수신 전문에서 필드 꺼내기: 바이트 배열에서 잘라야 함
+String name = new String(buf, 10, 20, "EUC-KR").trim();   // offset 10, 길이 20바이트
+```
+
+@@ 정규식 (Pattern / Matcher) :: regex pattern matcher 정규식 matches find group
+이름 있는 그룹 `(?<name>...)`은 Java 7+입니다.
+```java
+Pattern p = Pattern.compile("(\\d{3})-(\\d{4})-(\\d{4})");
+Matcher m = p.matcher("010-1234-5678");
+if (m.matches()) {
+    String mid = m.group(2);
+}
+Matcher m2 = Pattern.compile("\\d+").matcher("a1b22c333");
+while (m2.find()) System.out.println(m2.group());
+boolean ok = "20261215".matches("\\d{8}");
+```
+
+# 컬렉션
+@@ List 생성 / 기본 조작 (제네릭 명시) :: arraylist list 리스트 생성 diamond 제네릭 arrays.aslist
+다이아몬드 `<>`가 없으므로 생성자에도 타입을 씁니다.
+```java
+List<String> list = new ArrayList<String>();
+list.add("a"); list.add(0, "first"); list.get(0); list.size();
+list.contains("a"); list.indexOf("a"); list.remove("a"); list.isEmpty();
+
+List<String> view = Arrays.asList("a", "b");                         // 크기 고정
+List<String> copy = new ArrayList<String>(Arrays.asList("a", "b"));  // 수정 가능
+List<String> ro   = Collections.unmodifiableList(copy);              // 읽기 전용
+List<String> none = Collections.emptyList();
+Map<String, List<Integer>> nested = new HashMap<String, List<Integer>>();
+```
+
+@@ Map 기본 / 반복 :: hashmap map put get entryset keyset 맵 순회 containskey
+`getOrDefault`, `putIfAbsent`, `forEach`(Java 8+)가 없습니다.
+```java
+Map<String, Integer> map = new HashMap<String, Integer>();
+map.put("a", 1);
+Integer v = map.get("b");
+int val = (v == null) ? 0 : v.intValue();      // getOrDefault 대체
+if (!map.containsKey("a")) map.put("a", 10);   // putIfAbsent 대체
+
+for (Map.Entry<String, Integer> e : map.entrySet()) {
+    System.out.println(e.getKey() + "=" + e.getValue());
+}
+```
+
+@@ Map 카운트 / 그룹핑 :: 카운트 개수세기 그룹 groupby map list 누적 merge대체
+`merge`, `computeIfAbsent`, `groupingBy`(Java 8+) 대신 직접 꺼내서 넣습니다.
+```java
+// 단어 개수 세기
+Map<String, Integer> cnt = new HashMap<String, Integer>();
+for (String w : words) {
+    Integer c = cnt.get(w);
+    cnt.put(w, c == null ? 1 : c + 1);
+}
+// 부서별 묶기
+Map<String, List<User>> byDept = new LinkedHashMap<String, List<User>>();
+for (User u : users) {
+    List<User> g = byDept.get(u.getDept());
+    if (g == null) {
+        g = new ArrayList<User>();
+        byDept.put(u.getDept(), g);
+    }
+    g.add(u);
+}
+```
+
+@@ Map 종류 선택 :: linkedhashmap treemap concurrenthashmap hashtable 순서 정렬 스레드안전
+- `HashMap`: 순서 없음 / `LinkedHashMap`: 넣은 순서 유지 / `TreeMap`: 키 정렬
+- `ConcurrentHashMap`(Java 5+): 멀티스레드 안전 / `Hashtable`: 레거시 동기화 맵 (새 코드엔 비추천)
+```java
+Map<String, Object> ordered = new LinkedHashMap<String, Object>();
+TreeMap<String, String> sorted = new TreeMap<String, String>(Collections.reverseOrder());
+```
+
+@@ Set (중복 제거) :: hashset set 중복제거 linkedhashset treeset 교집합
+```java
+Set<String> set = new HashSet<String>(list);
+Set<String> keepOrder = new LinkedHashSet<String>(list);   // 순서 유지 + 중복 제거
+List<String> uniq = new ArrayList<String>(keepOrder);
+set.retainAll(other);  // 교집합
+set.addAll(other);     // 합집합
+set.removeAll(other);  // 차집합
+```
+
+@@ 정렬 (익명 Comparator) :: sort comparator 정렬 내림차순 다중정렬 collections.sort 익명클래스
+람다 대신 익명 클래스로 `Comparator`를 만듭니다. `list.sort()`는 Java 8+이므로 `Collections.sort`를 씁니다.
+```java
+Collections.sort(users, new Comparator<User>() {
+    public int compare(User a, User b) {
+        int c = a.getDept().compareTo(b.getDept());       // 부서 오름차순
+        if (c != 0) return c;
+        return b.getAge() - a.getAge();                    // 나이 내림차순
+    }
+});
+Collections.sort(names);                                    // 자연 순서
+Collections.sort(names, Collections.reverseOrder());        // 역순
+Collections.sort(names, String.CASE_INSENSITIVE_ORDER);
+```
+숫자 비교에 `a - b`는 범위가 아주 큰 값에서 오버플로가 날 수 있습니다. 그럴 땐 `a < b ? -1 : (a == b ? 0 : 1)` (`Integer.compare`는 Java 7+).
+
+@@ 필터 / 변환 / 합계 (스트림 대체) :: 필터 filter map 변환 합계 sum 루프 stream대체 for
+```java
+List<String> names = new ArrayList<String>();
+int total = 0;
+for (User u : users) {
+    if (u.getAge() < 20) continue;      // filter
+    names.add(u.getName());             // map
+    total += u.getSalary();             // sum
+}
+User oldest = null;
+for (User u : users) {
+    if (oldest == null || u.getAge() > oldest.getAge()) oldest = u;   // max
+}
+```
+
+@@ 반복 중 삭제 (Iterator) :: iterator 삭제 concurrentmodificationexception remove 루프
+`removeIf`(Java 8+)가 없으므로 `Iterator`를 씁니다.
+```java
+Iterator<String> it = list.iterator();
+while (it.hasNext()) {
+    if (it.next().startsWith("tmp")) it.remove();
+}
+```
+
+@@ 배열 ↔ 리스트 / 배열 유틸 :: array toarray arrays tostring copyof fill 배열출력
+`Arrays.copyOf`는 Java 6부터 있습니다.
+```java
+String[] arr = list.toArray(new String[list.size()]);
+List<String> l = new ArrayList<String>(Arrays.asList(arr));
+Arrays.toString(nums);          // "[3, 1, 2]"
+Arrays.sort(nums);
+int[] bigger = Arrays.copyOf(nums, 10);
+Arrays.fill(nums, 0);
+```
+
+@@ Queue / Deque / Stack :: queue deque arraydeque stack 큐 스택 linkedlist
+`ArrayDeque`는 Java 6부터 있습니다.
+```java
+Deque<Integer> stack = new ArrayDeque<Integer>();
+stack.push(1); stack.pop(); stack.peek();
+Queue<Integer> q = new LinkedList<Integer>();
+q.offer(1); q.poll(); q.peek();
+```
+
+# 날짜 / 시간
+@@ 현재 날짜 / 포맷 (SimpleDateFormat) :: simpledateformat date 날짜포맷 yyyymmdd 현재시간 format
+`SimpleDateFormat`은 **스레드에 안전하지 않습니다.** static 필드로 공유하지 말고 메서드 안에서 생성하세요.
+```java
+String ymd = new SimpleDateFormat("yyyyMMdd").format(new Date());              // 20261215
+String dt  = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
+String hms = new SimpleDateFormat("HHmmss").format(new Date());
+long now = System.currentTimeMillis();
+```
+`MM`=월, `mm`=분, `HH`=24시, `hh`=12시, `SSS`=밀리초, `E`=요일
+
+@@ 문자열 → 날짜 파싱 / 날짜 유효성 검사 :: parse 날짜검증 setlenient 유효한날짜 parseexception
+`setLenient(false)`를 안 하면 `20261332`도 다음 해 날짜로 바뀌어 통과합니다.
+```java
+public static boolean isValidDate(String ymd) {
+    SimpleDateFormat f = new SimpleDateFormat("yyyyMMdd");
+    f.setLenient(false);
+    try {
+        f.parse(ymd);
+        return ymd.length() == 8;
+    } catch (ParseException e) {
+        return false;
+    }
+}
+Date d = new SimpleDateFormat("yyyyMMddHHmmss").parse("20261215093000");   // ParseException 처리 필요
+```
+
+@@ 날짜 계산 (Calendar) :: calendar 날짜계산 add 며칠후 한달전 말일 월초 getactualmaximum
+`Calendar.MONTH`는 **0부터** 시작합니다 (1월 = 0).
+```java
+Calendar cal = Calendar.getInstance();
+cal.add(Calendar.DATE, 7);        // 7일 후
+cal.add(Calendar.MONTH, -1);      // 한 달 전
+cal.add(Calendar.HOUR_OF_DAY, 3);
+Date d = cal.getTime();
+
+cal.setTime(someDate);
+cal.set(Calendar.DAY_OF_MONTH, 1);                                       // 월초
+cal.set(Calendar.DAY_OF_MONTH, cal.getActualMaximum(Calendar.DAY_OF_MONTH)); // 말일
+int year = cal.get(Calendar.YEAR);
+int month = cal.get(Calendar.MONTH) + 1;
+int dow = cal.get(Calendar.DAY_OF_WEEK);    // 1=일 ... 7=토
+```
+
+@@ 날짜 문자열 더하기 유틸 (yyyyMMdd) :: 날짜더하기 yyyymmdd 영업일 전일 익일 유틸 adddays
+배치에서 자주 쓰는 "기준일 ± N일" 유틸입니다.
+```java
+public static String addDays(String ymd, int days) throws ParseException {
+    SimpleDateFormat f = new SimpleDateFormat("yyyyMMdd");
+    f.setLenient(false);
+    Calendar cal = Calendar.getInstance();
+    cal.setTime(f.parse(ymd));
+    cal.add(Calendar.DATE, days);
+    return f.format(cal.getTime());
+}
+addDays("20261231", 1);    // "20270101"
+addDays("20260301", -1);   // "20260228"
+```
+
+@@ 날짜 차이 (일수) :: 날짜차이 일수 between 기간 diff 밀리초
+밀리초 차이를 나누는 방식은 서머타임이 있는 지역에서 하루가 어긋날 수 있어 날짜만 비교할 땐 시각을 00:00으로 맞춥니다.
+```java
+public static long daysBetween(String from, String to) throws ParseException {
+    SimpleDateFormat f = new SimpleDateFormat("yyyyMMdd");
+    long ms = f.parse(to).getTime() - f.parse(from).getTime();
+    return ms / (24L * 60 * 60 * 1000);
+}
+daysBetween("20260101", "20261215");   // 348
+```
+날짜 계산이 많으면 Java 6에서도 쓸 수 있는 **Joda-Time** 라이브러리가 java.time과 비슷한 API를 제공합니다.
+
+@@ java.sql.Date / Timestamp 변환 :: sql.date timestamp 변환 jdbc 날짜 date변환
+```java
+java.sql.Date sd = new java.sql.Date(utilDate.getTime());
+Timestamp ts = new Timestamp(System.currentTimeMillis());
+java.util.Date ud = new java.util.Date(ts.getTime());
+ps.setTimestamp(1, new Timestamp(new Date().getTime()));
+```
+
+# 숫자 / 금액
+@@ BigDecimal (금액 계산) :: bigdecimal 금액 소수점 반올림 setscale roundingmode compareto 정밀도
+`double`로 금액을 계산하면 오차가 생깁니다. 생성은 문자열로, 비교는 `compareTo`로 합니다.
+```java
+BigDecimal a = new BigDecimal("10.25");
+BigDecimal b = new BigDecimal("3");
+a.add(b); a.subtract(b); a.multiply(b);
+a.divide(b, 2, RoundingMode.HALF_UP);     // 나누기는 자릿수·반올림 필수 (BigDecimal.ROUND_HALF_UP 도 가능)
+a.setScale(0, RoundingMode.DOWN);         // 소수점 버림
+a.compareTo(b) > 0;                        // equals 는 scale 까지 비교 (1.0 != 1.00)
+a.toPlainString();                         // 지수 표기(1E+3) 없이 문자열
+```
+
+@@ 원 단위 절사 / 이자 계산 :: 절사 원단위 10원 이자 계산 금액 버림 truncate
+```java
+BigDecimal TEN = new BigDecimal("10");
+BigDecimal amt = new BigDecimal("12345");
+BigDecimal cut10 = amt.divide(TEN, 0, RoundingMode.DOWN).multiply(TEN);   // 12340 (10원 미만 절사)
+
+// 단리 이자 = 원금 × 연이율 × 일수 / 365  (원 미만 절사)
+BigDecimal interest = principal.multiply(rate).multiply(new BigDecimal(days))
+                               .divide(new BigDecimal("365"), 0, RoundingMode.DOWN);
+```
+
+@@ 숫자 포맷 (천 단위 콤마) :: decimalformat 콤마 천단위 numberformat 금액표시
+```java
+new DecimalFormat("#,###").format(1234567);       // "1,234,567"
+new DecimalFormat("#,##0.00").format(1234.5);     // "1,234.50"
+new DecimalFormat("000000").format(42);           // "000042"
+```
+
+@@ 랜덤 / UUID / Math :: random uuid 난수 math round ceil floor
+```java
+int r = new Random().nextInt(100) + 1;       // 1~100
+String id = UUID.randomUUID().toString();
+SecureRandom sr = new SecureRandom();        // 보안용
+Math.round(2.5); Math.ceil(2.1); Math.floor(2.9); Math.abs(-3); Math.max(a, b);
+```
+
+# 예외 / 자원 해제
+@@ try-finally 자원 해제 (try-with-resources 대체) :: finally close 자원해제 커넥션누수 try-with-resources대체
+열었던 **역순**으로 `finally`에서 닫고, `close()`의 예외가 원래 예외를 덮지 않게 각각 감쌉니다.
+```java
+Connection con = null;
+PreparedStatement ps = null;
+ResultSet rs = null;
+try {
+    con = dataSource.getConnection();
+    ps = con.prepareStatement(sql);
+    rs = ps.executeQuery();
+    while (rs.next()) { /* ... */ }
+} finally {
+    if (rs != null)  try { rs.close(); }  catch (SQLException ignore) { }
+    if (ps != null)  try { ps.close(); }  catch (SQLException ignore) { }
+    if (con != null) try { con.close(); } catch (SQLException ignore) { }
+}
+```
+
+@@ closeQuietly 유틸 :: closequietly close 유틸 ioutils closeable 자원정리
+`java.io.Closeable`은 Java 5+에 있습니다. (JDBC 객체는 Java 7부터 `AutoCloseable` 이므로 6에서는 따로 만듭니다)
+```java
+public static void closeQuietly(Closeable c) {
+    if (c != null) try { c.close(); } catch (IOException ignore) { }
+}
+// commons-io
+IOUtils.closeQuietly(reader);
+// commons-dbutils
+DbUtils.closeQuietly(con, ps, rs);
+```
+
+@@ 여러 예외 처리 (멀티 catch 대체) :: catch 여러개 multi catch 대체 예외처리
+```java
+try {
+    process();
+} catch (IOException e) {
+    handle(e);
+} catch (SQLException e) {
+    handle(e);
+} catch (RuntimeException e) {
+    log.error("처리 실패", e);
+    throw e;
+}
+```
+
+@@ 사용자 정의 예외 :: custom exception runtimeexception 예외클래스 bizexception serialversionuid
+```java
+public class BizException extends RuntimeException {
+    private static final long serialVersionUID = 1L;
+    private final String code;
+    public BizException(String code, String message) {
+        super(message);
+        this.code = code;
+    }
+    public BizException(String code, String message, Throwable cause) {
+        super(message, cause);      // 원인 예외를 넘겨야 스택트레이스가 남음
+        this.code = code;
+    }
+    public String getCode() { return code; }
+}
+```
+
+@@ 스택트레이스 문자열 / 자주 보는 예외 :: printstacktrace stacktrace 문자열 nullpointerexception 예외종류
+```java
+StringWriter sw = new StringWriter();
+e.printStackTrace(new PrintWriter(sw));
+String trace = sw.toString();
+```
+- `NullPointerException`: Java 6에서는 메시지가 없으니 해당 줄의 객체들을 하나씩 확인
+- `OutOfMemoryError: PermGen space`: 클래스 정보 영역 부족 → `-XX:MaxPermSize` 확대, 재배포 반복 시 클래스로더 누수 의심
+- `OutOfMemoryError: Java heap space`: `-Xmx` 확인, 힙 덤프 분석
+- `UnsupportedClassVersionError`: 상위 버전으로 컴파일된 클래스/jar
+
+# 파일 / IO
+@@ 파일 읽기 (줄 단위, 인코딩 지정) :: bufferedreader 파일읽기 inputstreamreader utf-8 euc-kr readline
+`FileReader`는 인코딩을 지정할 수 없으니 `InputStreamReader`를 씁니다.
+```java
+BufferedReader br = null;
+try {
+    br = new BufferedReader(new InputStreamReader(new FileInputStream("/data/in.txt"), "UTF-8"));
+    String line;
+    while ((line = br.readLine()) != null) {
+        // ...
+    }
+} finally {
+    if (br != null) try { br.close(); } catch (IOException ignore) { }
+}
+```
+
+@@ 파일 쓰기 / 이어쓰기 :: bufferedwriter 파일쓰기 outputstreamwriter append 이어쓰기 파일생성
+```java
+BufferedWriter bw = null;
+try {
+    boolean append = true;
+    bw = new BufferedWriter(new OutputStreamWriter(new FileOutputStream("/data/out.txt", append), "UTF-8"));
+    bw.write("내용");
+    bw.newLine();
+    bw.flush();
+} finally {
+    if (bw != null) try { bw.close(); } catch (IOException ignore) { }
+}
+```
+
+@@ 파일 / 디렉토리 조작 (java.io.File) :: file exists mkdirs renameto delete listfiles 디렉토리 폴더 파일목록
+`renameTo`, `delete`, `mkdirs`는 실패해도 예외 없이 **false**를 반환하므로 반드시 결과를 확인합니다.
+```java
+File f = new File("/data/out/2026/a.txt");
+f.exists(); f.isFile(); f.isDirectory(); f.length(); f.lastModified();
+f.getName(); f.getParent(); f.getAbsolutePath();
+if (!f.getParentFile().exists() && !f.getParentFile().mkdirs()) throw new IOException("폴더 생성 실패");
+if (!f.renameTo(new File("/data/done/a.txt"))) throw new IOException("이동 실패");   // 다른 파일시스템 간엔 실패 가능
+File[] logs = new File("/app/logs").listFiles(new FileFilter() {
+    public boolean accept(File p) { return p.isFile() && p.getName().endsWith(".log"); }
+});
+```
+
+@@ 파일 복사 (스트림 / FileChannel) :: 파일복사 copy filechannel transferto 스트림복사
+`Files.copy`(Java 7+)가 없으므로 직접 복사합니다.
+```java
+public static void copy(File src, File dst) throws IOException {
+    FileInputStream in = null;
+    FileOutputStream out = null;
+    try {
+        in = new FileInputStream(src);
+        out = new FileOutputStream(dst);
+        FileChannel ic = in.getChannel();
+        ic.transferTo(0, ic.size(), out.getChannel());
+    } finally {
+        if (in != null)  try { in.close(); }  catch (IOException ignore) { }
+        if (out != null) try { out.close(); } catch (IOException ignore) { }
+    }
+}
+// commons-io: FileUtils.copyFile(src, dst);
+```
+
+@@ Properties / 클래스패스 리소스 읽기 :: properties load getproperty getresourceasstream 설정파일 classpath
+`Properties.load(Reader)`는 Java 6부터 있어 UTF-8 properties를 읽을 수 있습니다.
+```java
+Properties props = new Properties();
+InputStream in = null;
+try {
+    in = getClass().getClassLoader().getResourceAsStream("app.properties");
+    props.load(new InputStreamReader(in, "UTF-8"));
+} finally {
+    if (in != null) try { in.close(); } catch (IOException ignore) { }
+}
+String url = props.getProperty("db.url", "기본값");
+```
+
+# 문법 / 클래스
+@@ 익명 클래스 (람다 대체) :: 익명클래스 anonymous runnable comparator 콜백 람다대체 final
+익명 클래스 안에서 바깥 지역 변수를 쓰려면 **`final`** 이어야 합니다 (Java 8의 effectively final 없음).
+```java
+final String prefix = "[JOB]";
+Runnable r = new Runnable() {
+    public void run() {
+        System.out.println(prefix + " 실행");
+    }
+};
+new Thread(r).start();
+```
+
+@@ 문자열 switch 대체 :: switch 문자열 if else map enum 분기 string switch
+`switch(String)`은 Java 7+입니다. `if-else`, `enum`, `Map`으로 대신합니다.
+```java
+if ("R".equals(code))      { label = "대기"; }
+else if ("D".equals(code)) { label = "완료"; }
+else                       { label = "기타"; }
+
+// 코드표가 길면 Map
+private static final Map<String, String> CODE = new HashMap<String, String>();
+static {
+    CODE.put("R", "대기");
+    CODE.put("D", "완료");
+}
+String lbl = CODE.containsKey(code) ? CODE.get(code) : "기타";
+```
+
+@@ enum 활용 :: enum 열거형 valueof values 코드값 switch
+`enum`과 enum `switch`는 Java 5부터 됩니다.
+```java
+public enum Status {
+    READY("R", "대기"), DONE("D", "완료");
+    private final String code; private final String label;
+    Status(String code, String label) { this.code = code; this.label = label; }
+    public String getCode() { return code; }
+    public String getLabel() { return label; }
+    public static Status ofCode(String code) {
+        for (Status s : values()) if (s.code.equals(code)) return s;
+        throw new IllegalArgumentException("unknown code: " + code);
+    }
+}
+switch (st) { case READY: ...; break; case DONE: ...; break; }
+```
+
+@@ equals / hashCode 직접 구현 :: equals hashcode 재정의 override objects.hash대체
+`Objects.hash`(Java 7+)가 없으므로 31을 곱하는 방식으로 씁니다. Eclipse의 Source → Generate hashCode() and equals()로 만들어도 됩니다.
+```java
+@Override
+public boolean equals(Object o) {
+    if (this == o) return true;
+    if (!(o instanceof User)) return false;
+    User u = (User) o;
+    return id == null ? u.id == null : id.equals(u.id);
+}
+@Override
+public int hashCode() {
+    int h = 17;
+    h = 31 * h + (id == null ? 0 : id.hashCode());
+    return h;
+}
+```
+
+@@ 싱글톤 (getInstance) :: singleton 싱글톤 getinstance holder 레거시 static
+레거시 금융 코드에 흔한 `XxxManager.getInstance()` 형태입니다. Holder 방식은 지연 로딩 + 스레드 안전합니다.
+```java
+public class CodeManager {
+    private CodeManager() { }
+    private static class Holder {
+        static final CodeManager INSTANCE = new CodeManager();
+    }
+    public static CodeManager getInstance() { return Holder.INSTANCE; }
+}
+```
+
+@@ 가변 인자 / for-each / 오토박싱 :: varargs 가변인자 foreach autoboxing 오토박싱 java5
+Java 5부터 있는 문법이라 Java 6에서 쓸 수 있습니다. 오토박싱된 `null`을 `int`로 받으면 NPE가 납니다.
+```java
+public static String concat(String... parts) {
+    StringBuilder sb = new StringBuilder();
+    for (String p : parts) sb.append(p);
+    return sb.toString();
+}
+Integer boxed = map.get("x");
+int n = boxed;           // boxed 가 null 이면 NullPointerException
+```
+
+# 동시성
+@@ 스레드 풀 (ExecutorService + Callable) :: executorservice threadpool callable future 스레드풀 병렬 java5
+`java.util.concurrent`는 Java 5부터 있습니다. 람다 대신 익명 `Callable`을 씁니다.
+```java
+ExecutorService pool = Executors.newFixedThreadPool(4);
+List<Future<Integer>> futures = new ArrayList<Future<Integer>>();
+for (final Task t : tasks) {
+    futures.add(pool.submit(new Callable<Integer>() {
+        public Integer call() throws Exception {
+            return t.run();
+        }
+    }));
+}
+int total = 0;
+for (Future<Integer> f : futures) total += f.get(30, TimeUnit.SECONDS);
+pool.shutdown();
+```
+
+@@ synchronized / Atomic / Lock :: synchronized atomicinteger reentrantlock 동기화 스레드안전 volatile
+```java
+private final AtomicInteger counter = new AtomicInteger();
+counter.incrementAndGet();
+
+private final Object lock = new Object();
+synchronized (lock) { shared++; }
+
+private final ReentrantLock rl = new ReentrantLock();
+rl.lock();
+try { /* 임계 구역 */ } finally { rl.unlock(); }
+```
+
+# JDBC / DB
+@@ JDBC 조회 (PreparedStatement) :: jdbc preparedstatement resultset 조회 sql injection 바인딩
+```java
+String sql = "SELECT id, name FROM users WHERE dept = ? AND age >= ?";
+Connection con = null; PreparedStatement ps = null; ResultSet rs = null;
+List<User> list = new ArrayList<User>();
+try {
+    con = dataSource.getConnection();
+    ps = con.prepareStatement(sql);
+    ps.setString(1, dept);
+    ps.setInt(2, 20);
+    rs = ps.executeQuery();
+    while (rs.next()) {
+        list.add(new User(rs.getLong("id"), rs.getString("name")));
+    }
+} finally {
+    if (rs != null)  try { rs.close(); }  catch (SQLException ignore) { }
+    if (ps != null)  try { ps.close(); }  catch (SQLException ignore) { }
+    if (con != null) try { con.close(); } catch (SQLException ignore) { }
+}
+```
+
+@@ JDBC 트랜잭션 / 배치 insert :: transaction commit rollback addbatch executebatch 배치 대량insert
+```java
+Connection con = null; PreparedStatement ps = null;
+try {
+    con = dataSource.getConnection();
+    con.setAutoCommit(false);
+    ps = con.prepareStatement("INSERT INTO t (a, b) VALUES (?, ?)");
+    int i = 0;
+    for (Row r : rows) {
+        ps.setString(1, r.getA()); ps.setString(2, r.getB());
+        ps.addBatch();
+        if (++i % 1000 == 0) ps.executeBatch();
+    }
+    ps.executeBatch();
+    con.commit();
+} catch (SQLException e) {
+    if (con != null) try { con.rollback(); } catch (SQLException ignore) { }
+    throw e;
+} finally {
+    if (ps != null)  try { ps.close(); }  catch (SQLException ignore) { }
+    if (con != null) try { con.setAutoCommit(true); con.close(); } catch (SQLException ignore) { }
+}
+```
+
+@@ Oracle 드라이버 / 접속 URL :: ojdbc6 ojdbc14 드라이버 class.forname jdbc url oracle 접속
+- Java 6 → **ojdbc6.jar** / Java 8 → ojdbc8.jar / 구형 ojdbc14.jar(Java 1.4~5용)
+- JDBC 4.0(Java 6)부터 드라이버가 자동 등록되지만, 구형 드라이버나 레거시 코드는 `Class.forName`이 필요합니다.
+```java
+Class.forName("oracle.jdbc.driver.OracleDriver");
+Connection con = DriverManager.getConnection("jdbc:oracle:thin:@호스트:1521:SID", user, pw);
+// 서비스명 방식: jdbc:oracle:thin:@//호스트:1521/서비스명
+```
+
+# 로깅 / 기타
+@@ log4j 1.x / commons-logging :: log4j logger 로그 commons-logging isdebugenabled 레거시로그
+Java 6 레거시에서 흔한 구성입니다. SLF4J `{}` 자리표시자가 없으면 문자열 연결 비용을 줄이려고 레벨 체크를 감쌉니다.
+```java
+// log4j 1.x
+private static final Logger logger = Logger.getLogger(MyService.class);
+// commons-logging
+private static final Log log = LogFactory.getLog(MyService.class);
+
+if (logger.isDebugEnabled()) {
+    logger.debug("user=" + userId + ", count=" + count);
+}
+logger.error("처리 실패 id=" + id, e);
+```
+SLF4J 1.7.x 도 Java 5+를 지원하므로 `log.debug("user={}", userId)` 형태를 쓸 수 있습니다.
+
+@@ HTTP 호출 (HttpURLConnection) :: httpurlconnection http 요청 post api 호출 대외연동 timeout
+```java
+HttpURLConnection conn = null;
+try {
+    conn = (HttpURLConnection) new URL(url).openConnection();
+    conn.setRequestMethod("POST");
+    conn.setConnectTimeout(5000);
+    conn.setReadTimeout(30000);
+    conn.setDoOutput(true);
+    conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+    OutputStream os = conn.getOutputStream();
+    os.write(body.getBytes("UTF-8"));
+    os.close();
+    int status = conn.getResponseCode();
+    InputStream is = status < 400 ? conn.getInputStream() : conn.getErrorStream();
+    BufferedReader br = new BufferedReader(new InputStreamReader(is, "UTF-8"));
+    StringBuilder sb = new StringBuilder();
+    String line;
+    while ((line = br.readLine()) != null) sb.append(line);
+    br.close();
+} finally {
+    if (conn != null) conn.disconnect();
+}
+```
+
+@@ 소켓 통신 (전문 송수신) :: socket 소켓 전문 송수신 tcp 대외기관 timeout datainputstream
+고정길이 전문을 TCP 소켓으로 주고받는 기본 형태입니다. 읽을 때는 원하는 바이트 수를 다 받을 때까지 반복해야 합니다.
+```java
+Socket sock = new Socket();
+try {
+    sock.connect(new InetSocketAddress(host, port), 5000);   // 연결 타임아웃
+    sock.setSoTimeout(30000);                                // 응답 대기 타임아웃
+    OutputStream out = sock.getOutputStream();
+    out.write(reqBytes);
+    out.flush();
+    DataInputStream in = new DataInputStream(sock.getInputStream());
+    byte[] head = new byte[10];
+    in.readFully(head);                                      // 길이부 10바이트
+    int len = Integer.parseInt(new String(head, "EUC-KR").trim());
+    byte[] bodyBytes = new byte[len];
+    in.readFully(bodyBytes);
+} finally {
+    try { sock.close(); } catch (IOException ignore) { }
+}
+```
+
+@@ 시스템 속성 / 외부 프로세스 :: system getproperty getenv processbuilder 환경변수 쉘명령
+```java
+System.getenv("JAVA_HOME");
+System.getProperty("user.dir");
+System.getProperty("app.mode", "dev");       // -Dapp.mode=prod
+ProcessBuilder pb = new ProcessBuilder("sh", "-c", "ls -al /data");
+pb.redirectErrorStream(true);
+Process p = pb.start();
+BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
+String line;
+while ((line = r.readLine()) != null) System.out.println(line);
+int exit = p.waitFor();
+```
+
+@@ JVM 옵션 (PermGen) / 실행 :: jvm 옵션 permgen maxpermsize xmx 힙 java6 실행 heapdump
+Java 6·7은 클래스 정보를 **PermGen** 에 저장합니다 (Java 8에서 Metaspace로 대체).
+```bash
+java -Xms1024m -Xmx1024m -XX:PermSize=256m -XX:MaxPermSize=256m \
+     -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/logs/ \
+     -verbose:gc -XX:+PrintGCDetails -XX:+PrintGCTimeStamps -Xloggc:/logs/gc.log \
+     -Dfile.encoding=UTF-8 -jar app.jar
+```
+
+@@ 스레드 덤프 / 힙 덤프 (Java 6) :: jstack jmap jps 스레드덤프 힙덤프 kill -3 행 분석
+`jcmd`는 Java 7부터라 Java 6에서는 `jstack`, `jmap`, `kill -3`을 씁니다.
+```bash
+jps -lv                                  # PID 확인
+jstack -l <PID> > thread_$(date +%H%M%S).txt
+kill -3 <PID>                            # 표준출력(catalina.out 등)에 스레드 덤프
+jmap -dump:format=b,file=/tmp/heap.hprof <PID>
+jmap -histo <PID> | head -30
+jstat -gcutil <PID> 1000                 # P 열 = PermGen 사용률
+```
