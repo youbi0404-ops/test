@@ -145,6 +145,30 @@ body.locked>*:not(#lock){display:none!important}
 .lbox input{width:150px;margin-right:6px}
 #pwmsg{color:var(--warn);margin:12px 0 0}
 #stabs{flex-wrap:wrap}
+.gsec{margin-bottom:14px}
+.gsum{font-size:13.5px;line-height:1.75;margin:0}
+.gst{list-style:none;margin:0;padding:0}
+.gst .gst{margin-left:17px;padding-left:10px;border-left:1px dashed var(--line)}
+.gi{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;padding:3px 6px;border-radius:5px;cursor:pointer}
+.gi:hover{background:var(--hover)}
+.gi .no{font:600 12px var(--mono);color:var(--accent);min-width:30px;flex:none}
+.gi .tt{font-weight:600}
+.gi .meta{color:var(--mute);font-size:11.5px;font-family:var(--mono)}
+.gi .dt{color:var(--c-tbl);font-size:11.5px}
+.gc{font-size:11px;padding:0 7px;border-radius:9px;background:var(--accent-bg);color:var(--accent);white-space:nowrap}
+.gc.loop{color:var(--c-svc);background:transparent;border:1px solid var(--c-svc)}
+.gc.ex{color:var(--warn);background:transparent;border:1px solid var(--warn)}
+.gi.exit .tt{color:var(--warn)}
+.fc{display:flex;flex-direction:column;align-items:center}
+.fc .nd{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;width:min(620px,100%);box-sizing:border-box;cursor:pointer;font-size:13px}
+.fc .nd:hover{border-color:var(--accent)}
+.fc .nd.se{border-radius:18px;text-align:center;background:var(--panel2);width:auto;min-width:120px;cursor:default}
+.fc .nd.ex{border-color:var(--warn)}
+.fc .nd .sub{color:var(--mute);font-size:11.5px;margin-top:3px}
+.fc .ar{color:var(--mute);font-size:12px;line-height:1.2;padding:3px 0;text-align:center}
+.fc .cd{color:var(--accent);font-size:12px;padding:3px 10px;border:1px dashed var(--accent);border-radius:12px;margin:2px 0}
+.fc .cd.loop{color:var(--c-svc);border-color:var(--c-svc)}
+@media print{header,#side,#split,#detail,#mtabs,#mtool,#mhead button{display:none!important}html,body,#app,#main,#view{height:auto!important;overflow:visible!important;display:block!important}}
 .fchips{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;border-bottom:1px solid var(--line)}
 .fchips button{font-size:11px;padding:1px 8px;border-radius:10px;color:var(--mute)}
 .fchips button.on{color:var(--accent);border-color:var(--accent);background:var(--accent-bg);font-weight:600}
@@ -1099,7 +1123,7 @@ const badge=(layer,txt)=>h('span',{class:'bd '+layer,title:LAYER[layer][1],text:
 const mLabel=m=>m.cls.simple+'.'+m.name+'()';
 const mSig=m=>(m.ret?m.ret+' ':'')+m.name+'('+m.params.map(p=>(lastSeg(p.type)+' '+p.name).trim()).join(', ')+')';
 const CRUD={R:'조회',C:'등록',U:'수정',D:'삭제',M:'병합',P:'프로시저','?':'기타'};
-const S={sel:null,tab:'flow',stab:'entry',proj:'',ek:'',hist:[],depth:4,hideAcc:true,hideUtil:false,showAll:false,showDoc:true,focusEl:null};
+const S={gdepth:3,sel:null,tab:'flow',stab:'entry',proj:'',ek:'',hist:[],depth:4,hideAcc:true,hideUtil:false,showAll:false,showDoc:true,focusEl:null};
 const docSpan=x=>x&&S.showDoc?h('span',{class:'doc',text:'— '+x,title:x}):null;
 
 function showWelcome(busy){$('welcome').classList.remove('hide');$('app').classList.add('hide');}
@@ -1171,7 +1195,7 @@ function select(sel,noHist){
   if(!noHist&&S.sel)S.hist.push({sel:S.sel,tab:S.tab});
   S.sel=sel;
   if(sel){
-    if(sel.t==='m'){if(!['flow','seq','logic','rev'].includes(S.tab))S.tab='flow';}
+    if(sel.t==='m'){if(!['guide','flow','seq','logic','rev'].includes(S.tab))S.tab='flow';}
     else if(sel.t==='c')S.tab='cls';else if(sel.t==='q'||sel.t==='msg')S.tab='q';else if(sel.t==='f')S.tab='file';else S.tab='rev';
     if(sel.t==='f')focusDetail({t:'file',path:sel.path,line:0});else if(sel.t==='msg'){if(sel.cls)focusDetail({t:'c',cls:sel.cls});}else if(sel.t!=='q')focusDetail(sel.t==='m'?{t:'m',m:sel.m}:sel.t==='sql'?{t:'sql',sql:sel.sql}:sel.t==='c'?{t:'c',cls:sel.cls}:null);
   }
@@ -1191,13 +1215,15 @@ function render(){
   else if(sel.t==='sql'){head.appendChild(badge('sql'));head.appendChild(h('span',{class:'ttl',text:sel.sql.sid}));head.appendChild(h('span',{class:'sub',text:sel.sql.file}));}
   else if(sel.t==='table'){head.appendChild(badge('table'));head.appendChild(h('span',{class:'ttl',text:sel.tb.name}));head.appendChild(h('span',{class:'sub',text:'이 테이블을 사용하는 SQL과 화면(URL)'}));}
   else{head.appendChild(badge(sel.cls.layer));head.appendChild(h('span',{class:'ttl',text:sel.cls.simple}));head.appendChild(h('span',{class:'sub',text:sel.cls.fqn}));}
-  const defs=sel.t==='m'?[['flow','호출 흐름'],['seq','시퀀스 다이어그램'],['logic','로직 개요'],['rev','역추적(누가 호출?)']]:sel.t==='c'?[['cls','클래스 구조']]:[['rev','영향도 역추적']];
+  const defs=sel.t==='m'?[['guide','요약 가이드'],['flow','호출 흐름'],['seq','시퀀스 다이어그램'],['logic','로직 개요'],['rev','역추적(누가 호출?)']]:sel.t==='c'?[['cls','클래스 구조']]:[['rev','영향도 역추적']];
   tabs.classList.remove('hide');
   for(const [k,l] of defs)tabs.appendChild(h('button',{class:S.tab===k?'on':'',onclick:()=>{S.tab=k;render();}},l));
   tool.classList.remove('hide');
   const chk=(key,label)=>h('label',null,h('input',Object.assign({type:'checkbox',onchange:e=>{S[key]=e.target.checked;render();}},S[key]?{checked:''}:{})),label);
   const depthSel=()=>{const s=h('select',{onchange:e=>{S.depth=+e.target.value;render();}});for(const d of [1,2,3,4,6,8,12,20,99])s.appendChild(h('option',Object.assign({value:d},d===S.depth?{selected:''}:{}),d===99?'전체':d+'단계'));return h('label',null,'펼침 깊이 ',s);};
-  if(S.tab==='flow'){tool.append(depthSel(),chk('hideAcc','VO·getter/setter 숨김'),chk('hideUtil','Util 숨김'),chk('showDoc','주석 표시'),h('button',{onclick:copyTree},'텍스트로 복사'));renderFlow(view,sel.m);}
+  if(S.tab==='guide'){const gs=h('select',{onchange:e=>{S.gdepth=+e.target.value;render();}});for(const d of [1,2,3,4,5])gs.appendChild(h('option',Object.assign({value:d},d===S.gdepth?{selected:''}:{}),d+'단계'));
+    tool.append(h('label',{title:'처리 순서를 몇 단계까지 풀어 쓸지'},'풀어 쓸 깊이 ',gs),chk('hideUtil','Util 숨김'),h('button',{onclick:e=>guideCopy(sel.m,e.target)},'텍스트로 복사'),h('button',{onclick:()=>guideSave(sel.m)},'HTML 파일로 저장'),h('button',{onclick:()=>window.print()},'인쇄'));renderGuide(view,sel.m);}
+  else if(S.tab==='flow'){tool.append(depthSel(),chk('hideAcc','VO·getter/setter 숨김'),chk('hideUtil','Util 숨김'),chk('showDoc','주석 표시'),h('button',{onclick:copyTree},'텍스트로 복사'));renderFlow(view,sel.m);}
   else if(S.tab==='seq'){tool.append(depthSel(),chk('hideAcc','VO·getter/setter 숨김'),chk('hideUtil','Util 숨김'));renderSeq(view,sel.m);}
   else if(S.tab==='logic'){tool.append(chk('showAll','모든 문장 표시'),chk('showDoc','주석 표시'),h('span',{style:'color:var(--mute)'},'분기·반복·예외 구조와 그 안에서 일어나는 호출만 추려 보여줍니다.'));renderLogic(view,sel.m);}
   else if(S.tab==='rev'){tool.append(depthSel(),chk('showDoc','주석 표시'));renderRev(view,sel);}
@@ -1449,6 +1475,248 @@ function renderLogic(view,m){
   view.appendChild(h('p',{class:'note',text:mSig(m)+'  —  색 막대: 파랑=조건, 초록=반복, 주황=예외처리. 칩을 클릭하면 호출 대상 소스를 볼 수 있습니다.'}));
   view.appendChild(box);
   if(HL){const x=box.querySelector('.hit');if(x)x.scrollIntoView({block:'center'});else view.insertBefore(h('p',{class:'note',style:'color:var(--warn)',text:HL+'행은 문장 밖(주석 등)이거나 숨겨진 블록 안이라 개요에 표시되지 않습니다. 오른쪽 소스를 확인하세요.'}),view.firstChild);}
+}
+/* ---------- 요약 가이드 ----------
+ * 호출 트리를 그대로 보여주는 대신, 주석(호출부 위·옆 주석, @name_ko, Javadoc)과 코드 구조(조건·반복·예외·조기 종료)로
+ * "무엇을 어떤 순서로 하는지"를 설명서처럼 정리한다. 이름뿐인 중계 메서드는 접고, 깊은 단계는 사용 테이블로 요약한다.
+ * 언어 모델이 아니라 규칙 기반이므로 주석이 충실할수록 결과가 좋아진다. 외부 통신 없음. */
+const GVERB=[[/^list/,'목록 조회'],[/^(select|get|find|inquire|inq|retrieve|search|read|load|fetch|query|srch|sel)/,'조회'],[/^(insert|add|regist|register|save|ins|reg)/,'등록'],[/^(update|modify|change|upd|mod|chg)/,'변경'],[/^(delete|remove|del)/,'삭제'],
+  [/^(check|validate|valid|verify|chk|vrfy)/,'검증'],[/^(is|has|exists)/,'여부 확인'],[/^(calc|calculate|compute|cal|cmpt)/,'계산'],[/^(send|call|request|req|trans|transmit)/,'호출·전송'],[/^(make|build|create|gen|generate|set)/,'생성·설정'],
+  [/^(proc|process|execute|exec|run|do|handle|perform)/,'처리'],[/^(print|write|out|export)/,'출력'],[/^(init|initialize)/,'초기화'],[/^(convert|conv|to|parse|format|fmt)/,'변환'],[/^(fn_|gfn_)/,'']];
+function humanize(name){
+  const n=name.replace(/^(fn|gfn)_/,'');
+  for(const [re,v] of GVERB){const m=re.exec(n);if(!m)continue;const r=n.slice(m[0].length);if(r&&!/^[A-Z0-9_]/.test(r))continue;
+    const rest=r.replace(/^_+/,'').replace(/_/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2').trim();return (rest?rest+' ':'')+v||n;}
+  return n.replace(/_/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2');
+}
+const gshort=(t,n)=>{t=t.replace(/\s+/g,' ').trim();return t.length>(n||90)?t.slice(0,(n||90)-1)+'…':t;};
+function condText(raw,neg){
+  let s=raw.trim();while(/^\(.*\)$/s.test(s)&&mtParen(s))s=s.slice(1,-1).trim();
+  let m,x,empty;
+  if(!/&&|\|\|/.test(s)){
+    if((m=/^(!)?\s*(?:[\w.]+\.)?(isEmpty|isNull|isBlank|isNullOrEmpty)\(\s*((?:[^()]|\([^()]*\))+?)\s*\)$/.exec(s))){x=m[3];empty=!m[1];}
+    else if((m=/^(!)?\s*(?:[\w.]+\.)?(isNotEmpty|isNotNull|isNotBlank)\(\s*((?:[^()]|\([^()]*\))+?)\s*\)$/.exec(s))){x=m[3];empty=!!m[1];}
+    else if((m=/^(!)?\s*([\w.()\[\]]+?)\.isEmpty\(\)$/.exec(s))){x=m[2];empty=!m[1];}
+    else if((m=/^([\w.()\[\]]+)\s*(==|!=)\s*null$/.exec(s))||(m=/^null\s*(==|!=)\s*([\w.()\[\]]+)$/.exec(s))){x=m[1]==='=='||m[1]==='!='?m[2]:m[1];empty=(m[2]==='=='||m[1]==='==');}
+    if(x!==undefined)return x+(empty!==!!neg?' 값이 없음':' 값이 있음');
+    if((m=/^(!)?\s*"([^"]*)"\.equals(?:IgnoreCase)?\(\s*((?:[^()]|\([^()]*\))+?)\s*\)$/.exec(s))||(m=/^(!)?\s*([\w.()\[\]]+?)\.equals(?:IgnoreCase)?\(\s*"([^"]*)"\s*\)$/.exec(s))){
+      const v=/^"/.test(s.replace(/^!\s*/,''))?[m[3],m[2]]:[m[2],m[3]];return v[0]+((!!m[1])!==!!neg?' ≠ ':' = ')+'"'+v[1]+'"';}
+  }
+  {const mc=/^(!)?\s*(?:[\w.]+\.)?(\w+)\(((?:[^()]|\([^()]*\))*)\)$/.exec(s);if(mc&&!/&&|\|\|/.test(s)){const ok=!mc[1]!==!!neg;return humanize(mc[2])+(ok?' 결과 참':' 결과 거짓');}}
+  return neg?'아님: '+gshort(s,70):gshort(s,80);
+}
+function mtParen(s){let d=0;for(let i=0;i<s.length;i++){if(s[i]==='(')d++;else if(s[i]===')'){d--;if(d===0&&i<s.length-1)return false;}}return true;}
+function loopText(kw,raw){
+  const s=raw.trim();let m;
+  if((m=/^(?:final\s+)?[\w.<>\[\], ]+?\s+(\w+)\s*:\s*(.+)$/.exec(s)))return gshort(m[2],50)+' 의 각 건마다';
+  if((m=/;\s*\w+\s*<=?\s*([\w.()]+?)\.(size\(\)|length\(\)|length|getRowCount\(\)|rowcount|getRowCnt\(\))\s*;/.exec(s)))return m[1]+' 건수만큼';
+  if((m=/^\s*([\w.]+)\.(read|next|hasNext|fetch|readLine)\(\)\s*(!=\s*null)?\s*$/.exec(s)))return m[1]+' 에서 한 건씩 읽는 동안';
+  return (kw==='for'?'':'')+gshort(s,70)+(kw==='for'?' 동안':' 인 동안');
+}
+const stackText=e=>e.k==='if'?'조건 ▸ '+condText(e.t):e.k==='else'?'그 외 ▸ '+condText(e.t,true):e.k==='loop'?'반복 ▸ '+loopText(e.kw,e.t):e.k==='catch'?'예외 발생 시 ▸ '+gshort(e.t.replace(/\s+\w+$/,''),50):e.k==='case'?'분기 ▸ '+gshort(e.t,60):e.k==='fin'?'항상(finally)':'';
+/* 메서드 본문의 줄 → {조건·반복 스택, 그 문장 위/옆 주석}, 조기 종료(return/throw) 목록 */
+function bodyCtx(m){
+  if(m._ctx)return m._ctx;
+  const ctx=m._ctx={at:new Map(),exits:[]};
+  if(m.abstract||m.bodyA==null)return ctx;
+  const src=DB.srcs.get(m.cls.file);if(!src)return ctx;
+  const CM=[];let T,nodes;
+  try{T=tokenize(src.slice(m.bodyA,m.bodyB),m.bodyA,m.bl,CM,m.js);nodes=parseStmts(T,1,T.length-1);}catch(e){return ctx;}
+  const txt=(a,b)=>{if(b<=a||!T[a])return '';return src.slice(T[a].a,T[Math.min(b,T.length)-1].b).replace(/\s+/g,' ').trim();};
+  const flat=[];
+  const reg=(a,b,st)=>{if(!T[a])return null;const e=T[Math.min(Math.max(b-1,a),T.length-1)];const f={a:T[a].a,b:e.b,l0:T[a].l,l1:e.l,st};flat.push(f);return f;};
+  const walk=(l,st)=>{for(const n of l||[])node(n,st);};
+  const node=(n,st)=>{
+    switch(n.k){
+      case 'if':{const hd=reg(n.p0,n.hb+1,st),c=txt(n.ha,n.hb);walk(n.then,st.concat({k:'if',t:c,h:hd}));
+        if(n.els){if(n.els.length===1&&n.els[0].elif)node(n.els[0],st.concat({k:'else',t:c,h:hd}));else walk(n.els,st.concat({k:'else',t:c,h:hd}));}break;}
+      case 'loop':{const hd=reg(n.p0,n.hb+1,st);walk(n.body,st.concat({k:'loop',kw:n.kw,t:txt(n.ha,n.hb),h:hd}));break;}
+      case 'switch':{const hd=reg(n.p0,n.hb+1,st),sw=txt(n.ha,n.hb);for(const c of n.cases)walk(c.body,st.concat({k:'case',t:sw+' = '+txt(c.ha,c.hb).replace(/^(case|default)\s*/,'')||'기타',h:hd}));break;}
+      case 'try':walk(n.body,st);for(const c of n.catches)walk(c.body,st.concat({k:'catch',t:txt(c.ha,c.hb)}));if(n.fin)walk(n.fin,st.concat({k:'fin'}));break;
+      case 'block':walk(n.body,st);break;
+      default:{const f=reg(n.p0,n.p1+1,st);if(n.k==='return'||n.k==='throw')ctx.exits.push({k:n.k,l:n.l,st,t:txt(n.ha,n.hb),f});}
+    }
+  };
+  walk(nodes,[]);
+  flat.sort((x,y)=>x.a-y.a);
+  for(const c of CM){
+    const d=makeDoc(c.text,c.l);if(!d)continue;const t=(d.sum||d.text.split('\n')[0]||'').trim();
+    if(!t||/[;{}]\s*$/.test(d.text)||/^[\s\-=*#~_\/.]*$/.test(t))continue;
+    let tr=null;for(const f of flat)if(f.l1===c.l&&f.b<=c.a)tr=f;
+    if(tr&&!tr.cmT){tr.cmT=t;continue;}
+    const nx=flat.find(f=>f.a>=c.b);if(nx&&!nx.cm)nx.cm=t;
+  }
+  for(const f of flat)for(let l=f.l0;l<=f.l1;l++){const o=ctx.at.get(l);if(!o||(f.l1-f.l0)<(o.l1-o.l0))ctx.at.set(l,f);}
+  return ctx;
+}
+const fCm=f=>f?(f.cm||f.cmT||'').replace(/^\s*(\d+(\.\d+)*[.)]|\(\d+\)|[①-⑳]|[-*•▶▷■□○●])\s*/,'').trim():'';
+function msgTypes(m){
+  if(m._mt)return m._mt;const out=new Set();
+  for(const n of m.params.map(p=>p.type).concat([m.ret],Object.values(m.locals||{}))){if(!n)continue;const c=resolveType(n.replace(/<.*$/,''),m.cls);if(c&&msgKind(c))out.add(c);
+    const g=/<\s*([\w.$]+)\s*>/.exec(n);if(g){const c2=resolveType(g[1],m.cls);if(c2&&msgKind(c2))out.add(c2);}}
+  return m._mt=[...out];
+}
+function reachData(m){
+  if(m._rd)return m._rd;
+  const tb=new Map(),ext=new Set(),seen=new Set([m]),q=[[m,0]];let dep=0,poly=0,dyn=0,qi=0;
+  while(qi<q.length&&seen.size<4000){const [x,d]=q[qi++];dep=Math.max(dep,d);
+    for(const c of msgTypes(x))ext.add(c);
+    for(const e of x.out){if(e.targets.length>1&&x.cls.layer!=='screen')poly++;if(e.dyn)dyn++;
+      for(const sq of e.sqls)for(const t of sq.tables){if(!tb.has(t.name))tb.set(t.name,{ops:new Set(),sqls:new Set()});const o=tb.get(t.name);for(const ch of t.ops)o.ops.add(ch);o.sqls.add(sq);}
+      for(const t of e.targets)if(!seen.has(t)){seen.add(t);q.push([t,d+1]);}}}
+  return m._rd={tb,ext:[...ext],n:seen.size-1,dep,poly,dyn};
+}
+const OPK={R:'조회',C:'등록',U:'수정',D:'삭제',M:'병합'};
+function dataText(tbMap,max){
+  const rd=[],wr=[];for(const [n,o] of tbMap){const w=[...o.ops].filter(c=>c!=='R');if(w.length)wr.push(n+'('+w.map(c=>OPK[c]||c).join('·')+')');else rd.push(n);}
+  const cut=(l)=>l.length>(max||4)?l.slice(0,max||4).join(', ')+' 외 '+(l.length-(max||4)):l.join(', ');
+  return [rd.length?'조회: '+cut(rd):'',wr.length?'변경: '+cut(wr):''].filter(Boolean).join('  ·  ');
+}
+function sqlTitle(q){if(q.sum)return q.sum;const w=q.tables.filter(t=>/[CUDM]/.test(t.ops)),r=q.tables;const main=(w.length?w:r)[0];
+  return main?main.name+((w.length?w:r).length>1?' 외 '+((w.length?w:r).length-1):'')+' '+(CRUD[q.type]||'처리'):'SQL '+q.sid;}
+function exitText(x){
+  if(x.k==='throw'){const m=/throw\s+new\s+([\w.]+)\s*\(\s*"([^"]*)"/.exec(x.t)||/throw\s+new\s+([\w.]+)\s*\(.*?"([^"]*)"/.exec(x.t);
+    return '오류 발생'+(m?' — '+m[2]+' ('+lastSeg(m[1])+')':(/throw\s+new\s+([\w.]+)/.exec(x.t)||[])[1]?' — '+lastSeg(/throw\s+new\s+([\w.]+)/.exec(x.t)[1]):'');}
+  const v=x.t.replace(/^return\s*/,'').replace(/;$/,'').trim();return '처리 종료'+(v?' (반환: '+gshort(v,40)+')':'');
+}
+function buildGuide(root,maxD){
+  const expanded=new Set([root]),G={deepN:0,stepN:0};
+  const build=(m,d,path)=>{
+    const ctx=bodyCtx(m),steps=[];
+    for(const e of m.out){
+      const f=ctx.at.get(e.line),st=f?f.st:[],cmt0=fCm(f);
+      for(const t of e.targets){
+        if(t.acc||t.cls.layer==='model'||path.has(t))continue;
+        const direct=t.name===e.name,srv=!direct&&m.cls.layer==='screen'&&t.cls.layer!=='screen',cb=!direct&&!srv&&m.cls.layer==='screen';
+        const cmt=direct?cmt0:'';
+        {const pv=steps[steps.length-1];if(pv&&pv.k==='m'&&pv.m===t&&!cmt&&pv.stk===st.map(stackText).join('|')){pv.times=(pv.times||1)+1;continue;}}
+        const rd=reachData(t),lay=t.cls.layer;
+        if(!cmt&&lay==='util'&&(S.hideUtil||!rd.tb.size))continue;
+        let kids=[],deep=false,dup=false;
+        if(d<maxD&&!expanded.has(t)){expanded.add(t);kids=build(t,d+1,new Set(path).add(t));}
+        else if(expanded.has(t))dup=true;
+        else if(t.out.length){deep=true;G.deepN++;}
+        if(!cmt&&!t.sum&&!kids.length&&!rd.tb.size&&!t.out.length&&!srv)continue;
+        let x={k:'m',m:t,line:e.line,st,stk:st.map(stackText).join('|'),cmt,pre:srv?'서버 호출 ▸ ':cb?'응답 후 ▸ ':'',title:cmt||t.sum||humanize(t.name),named:!!(cmt||t.sum),kids,rd,deep,dup,poly:e.targets.length>1&&m.cls.layer!=='screen',via:[]};
+        while(!x.named&&x.kids.length===1&&x.kids[0].k==='m'){const k=x.kids[0];x=Object.assign({},k,{line:x.line,st:x.st.concat(k.st),stk:x.stk,pre:x.pre,via:x.via.concat([x.m],k.via),poly:x.poly||k.poly});}
+        steps.push(x);
+      }
+      for(const q of e.sqls)steps.push({k:'sql',sql:q,line:e.line,st,cmt:cmt0,title:cmt0||sqlTitle(q),named:true,kids:[]});
+    }
+    if(d<=2)for(const x of ctx.exits){if(!x.st.length)continue;steps.push({k:'exit',line:x.l,st:x.st,cmt:fCm(x.f),title:exitText(x),kids:[],x});}
+    steps.sort((a,b)=>a.line-b.line);
+    return steps;
+  };
+  G.steps=build(root,1,new Set([root]));
+  const num=(l,p)=>l.forEach((x,i)=>{x.no=(p?p+'.':'')+(i+1);G.stepN++;num(x.kids,x.no);});num(G.steps,'');
+  G.rd=reachData(root);
+  return G;
+}
+function gDesc(m){return (m.doc||'').split('\n').filter(l=>!/^@(param|return|throws|exception|author|since|version|see|ref_table|name_ko|name|title)\b/i.test(l.trim())).map(l=>l.replace(/^@(desc|description)\s*/i,'')).join('\n').trim();}
+const gTitle=m=>m.sum||m.cls.sum||mLabel(m);
+function guideEntries(m){const es=reachEntries({t:'m',m});return es;}
+function renderGuide(view,m){
+  const G=buildGuide(m,S.gdepth),rd=G.rd,es=guideEntries(m);
+  const wrap=h('div',{id:'guideDoc'});view.appendChild(wrap);
+  const title=gTitle(m);
+  wrap.appendChild(h('p',{class:'note',text:'주석과 코드 구조(조건·반복·예외·호출·SQL)를 규칙으로 정리한 설명서 초안입니다. 이름뿐인 중계 메서드는 접고, 더 깊은 단계는 사용 테이블로 요약합니다. 문장을 지어내지 않으므로 주석이 없는 곳은 메서드 이름으로 표시됩니다.'}));
+  // 1. 개요
+  const ov=h('div',{class:'box gsec'},h('h3',{text:'1. 개요'}));
+  ov.appendChild(h('div',{class:'kv'},badge(m.cls.layer),' ',h('b',{text:title}),'  ',h('span',{class:'meta',style:'font-family:var(--mono);color:var(--mute)',text:mLabel(m)})));
+  const desc=gDesc(m);
+  if(desc&&desc!==title)ov.appendChild(h('div',{class:'docbox',text:desc}));
+  const top=es.filter(e=>e.m!==m).slice(0,6);
+  const nR=[...rd.tb.values()].filter(o=>[...o.ops].every(c=>c==='R')).length,nW=rd.tb.size-nR;
+  const sent=(m.entries.length?'['+m.entries.map(e=>EKL[e.kind]+' '+e.url).slice(0,3).join(', ')+'] 진입점에서 시작합니다. ':es.length?es.length+'개 진입점('+es.slice(0,2).map(e=>e.url).join(', ')+(es.length>2?' 등':'')+')에서 호출됩니다. ':'')+
+    '주요 처리 단계는 '+G.steps.length+'개이며, '+(rd.tb.size?'테이블 '+nR+'개를 조회하고 '+nW+'개를 변경합니다. ':'DB 테이블은 사용하지 않습니다. ')+
+    (rd.ext.length?'외부 연계 전문 '+rd.ext.length+'종('+rd.ext.slice(0,3).map(c=>c.simple+' '+msgKind(c).slice(0,3)).join(', ')+')을 사용합니다. ':'')+
+    '이 아래로 호출되는 메서드는 모두 '+rd.n+'개, 가장 깊은 호출은 '+rd.dep+'단계입니다.';
+  ov.appendChild(h('p',{class:'gsum',text:sent}));
+  if(top.length&&!m.entries.length){const d=h('div',{class:'kv',style:'margin-top:4px'},'호출하는 진입점: ');top.forEach(e=>d.appendChild(h('span',{class:'chip',onclick:()=>select({t:'m',m:e.m})},badge(e.m.cls.layer),e.url)));wrap.appendChild(ov);ov.appendChild(d);}else wrap.appendChild(ov);
+  // 2. 처리 순서
+  const ps=h('div',{class:'box gsec'},h('h3',{text:'2. 처리 순서'}));
+  const stTags=x=>{const out=[];const sx=x.st.slice(-2);for(const e of sx){const t=stackText(e);if(t)out.push(h('span',{class:'gc'+(e.k==='loop'?' loop':e.k==='catch'?' ex':''),title:(e.h&&fCm(e.h)?fCm(e.h)+'\n':'')+(e.t||''),text:t+(e.h&&fCm(e.h)?'  ('+gshort(fCm(e.h),30)+')':'')}));}return out;};
+  const item=x=>{
+    const li=h('li');
+    const go=x.k==='m'?()=>focusDetail({t:'m',m:x.m}):x.k==='sql'?()=>focusDetail({t:'sql',sql:x.sql}):()=>focusDetail({t:'m',m,line:x.line});
+    const meta=x.k==='m'?mLabel(x.m)+(x.via.length?'  (경유: '+x.via.map(v=>v.cls.simple+'.'+v.name).join(' → ')+')':''):x.k==='sql'?x.sql.sid+(x.sql.kind==='inline'?' (Java 내 SQL)':''):'L'+x.line;
+    const data=x.k==='sql'?x.sql.tables.map(t=>t.name+'('+[...t.ops].map(c=>OPK[c]||c).join('·')+')').join(', '):(!x.kids.length&&x.rd&&x.rd.tb.size)?dataText(x.rd.tb):'';
+    const ext=x.k==='m'?msgTypes(x.m).map(c=>c.simple+' '+msgKind(c).slice(0,3)):[];
+    li.appendChild(h('div',{class:'gi'+(x.k==='exit'?' exit':''),title:'클릭: 소스 보기'+(x.k==='m'?' / 더블클릭: 이 메서드 기준으로 보기':''),onclick:go,ondblclick:x.k==='m'?()=>select({t:'m',m:x.m}):null},
+      h('span',{class:'no',text:x.no}),...stTags(x),x.k==='sql'?badge('sql'):x.k==='m'?badge(x.m.cls.layer):null,h('span',{class:'tt',text:(x.pre||'')+x.title+(x.times?'  ×'+x.times:'')}),
+      x.cmt&&x.k==='m'&&x.m.sum&&x.m.sum!==x.cmt?h('span',{class:'doc',text:'— '+x.m.sum}):null,
+      h('span',{class:'meta',text:meta}),data?h('span',{class:'dt',text:data}):null,ext.length?h('span',{class:'tag',text:'전문: '+ext.join(', ')}):null,
+      x.poly?h('span',{class:'tag warn',title:'인터페이스 구현체가 여럿입니다. 실제 실행 클래스는 설정에 따라 다릅니다.',text:'구현체 여럿'}):null,
+      x.dup?h('span',{class:'tag',text:'앞에서 설명한 단계와 같음'}):null,x.deep?h('span',{class:'tag',title:'깊이를 늘리거나 더블클릭해서 이 메서드 기준으로 보세요',text:'세부 '+x.rd.n+'개 메서드 생략'}):null));
+    if(x.kids.length){const ol=h('ul',{class:'gst'});x.kids.forEach(k=>ol.appendChild(item(k)));li.appendChild(ol);}
+    return li;
+  };
+  if(!G.steps.length)ps.appendChild(h('div',{class:'note',text:'이 메서드 안에서 설명할 호출·SQL을 찾지 못했습니다.'}));
+  else{const ul=h('ul',{class:'gst'});G.steps.forEach(x=>ul.appendChild(item(x)));ps.appendChild(ul);}
+  wrap.appendChild(ps);
+  // 3. 단순 흐름도
+  const fs=h('div',{class:'box gsec'},h('h3',{text:'3. 단순 흐름도 (1단계 기준)'}));const fc=h('div',{class:'fc'});
+  fc.appendChild(h('div',{class:'nd se',text:'시작  ·  '+(m.entries[0]?m.entries[0].url:title)}));
+  let prevSt='';
+  for(const x of G.steps.slice(0,40)){
+    const stx=x.st.map(stackText).filter(Boolean).join('  ›  ');
+    fc.appendChild(h('div',{class:'ar',text:'↓'}));
+    if(stx&&stx!==prevSt){fc.appendChild(h('div',{class:'cd'+(x.st[x.st.length-1].k==='loop'?' loop':''),text:(x.st[x.st.length-1].k==='loop'?'↻ ':'◇ ')+stx}));fc.appendChild(h('div',{class:'ar',text:x.st[x.st.length-1].k==='if'?'예 ↓':'↓'}));}
+    prevSt=stx;
+    const subs=x.kids.filter(k=>k.k!=='exit').slice(0,4).map(k=>'· '+k.title);if(x.kids.length>4)subs.push('· … 외 '+(x.kids.length-4)+'단계');
+    const dt=x.k==='sql'?x.sql.tables.map(t=>t.name+'('+[...t.ops].map(c=>OPK[c]||c).join('·')+')').join(', '):x.rd?dataText(x.rd.tb,3):'';
+    fc.appendChild(h('div',{class:'nd'+(x.k==='exit'?' ex':''),onclick:()=>{const el=ps.querySelectorAll('.gi')[[...ps.querySelectorAll('.no')].findIndex(n=>n.textContent===x.no)];if(el){el.scrollIntoView({block:'center'});el.style.background='var(--sel)';setTimeout(()=>el.style.background='',1200);}}},
+      h('b',{text:x.no+'. '+(x.pre||'')+x.title+(x.times?'  ×'+x.times:'')}),subs.length?h('div',{class:'sub',text:subs.join('\n'),style:'white-space:pre-line'}):null,dt?h('div',{class:'sub',style:'color:var(--c-tbl)',text:dt}):null));
+  }
+  if(G.steps.length>40)fc.appendChild(h('div',{class:'ar',text:'… 외 '+(G.steps.length-40)+'단계'}));
+  fc.appendChild(h('div',{class:'ar',text:'↓'}));fc.appendChild(h('div',{class:'nd se',text:'끝'}));
+  fs.appendChild(fc);wrap.appendChild(fs);
+  // 4. 사용 데이터
+  const ds=h('div',{class:'box gsec'},h('h3',{text:'4. 사용 테이블 (이 아래 전체 호출 기준)'}));
+  if(!rd.tb.size)ds.appendChild(h('div',{class:'note',text:'없음'}));
+  else{const tb=h('table',{class:'ft'});tb.appendChild(h('tr',{style:'color:var(--mute)'},h('td',{text:'테이블'}),h('td',{text:'작업'}),h('td',{text:'SQL'})));
+    for(const [n,o] of [...rd.tb].sort((a,b)=>a[0]<b[0]?-1:1)){const sq=[...o.sqls];
+      tb.appendChild(h('tr',null,h('td',{class:'n'},h('span',{class:'tag tb',text:n,onclick:()=>select({t:'table',tb:DB.tables.get(n)})})),h('td',{text:[...o.ops].map(c=>OPK[c]||c).join(', ')}),
+        h('td',{class:'d'},...sq.slice(0,4).map(q=>h('span',{class:'chip',onclick:()=>focusDetail({t:'sql',sql:q})},q.sum?gshort(q.sum,24):q.sid)),sq.length>4?' 외 '+(sq.length-4):'')));}
+    ds.appendChild(tb);}
+  wrap.appendChild(ds);
+  // 5. 입출력 · 외부 연계
+  const io=h('div',{class:'box gsec'},h('h3',{text:'5. 입력 · 출력 · 외부 연계'}));
+  io.appendChild(h('div',{class:'kv',text:'입력: '+(m.params.length?m.params.map(p=>lastSeg(p.type)+' '+p.name).join(', '):'없음')+'   ·   출력: '+(m.ret||'void')}));
+  const vos=relatedVOs(m);if(vos.length){const d=h('div',{class:'kv'},'다루는 VO: ');vos.forEach(c=>d.appendChild(h('span',{class:'chip',onclick:()=>select({t:'c',cls:c})},badge(c.layer),c.simple+(c.sum?' '+gshort(c.sum,20):''))));io.appendChild(d);}
+  if(rd.ext.length){const d=h('div',{class:'kv'},'외부 연계 전문: ');rd.ext.forEach(c=>d.appendChild(h('span',{class:'chip',title:'클릭: 전문 매핑',onclick:()=>openMsg(c)},h('span',{class:'tag',text:msgKind(c).slice(0,3)}),c.simple+(c.sum?' '+gshort(c.sum,20):''))));io.appendChild(d);}
+  wrap.appendChild(io);
+  // 6. 확인 필요
+  const chk=[];if(rd.poly)chk.push('구현체가 여러 개인 인터페이스 호출 '+rd.poly+'곳 — 실제 실행 클래스는 설정에 따라 다릅니다.');
+  if(rd.dyn)chk.push('실행 시점에 SQL ID를 조립하는 호출 '+rd.dyn+'곳 — 후보 SQL을 모두 표시했습니다.');
+  if(G.deepN)chk.push('깊이 제한으로 세부 단계를 접은 메서드 '+G.deepN+'개 — "풀어 쓸 깊이"를 늘리거나 해당 단계를 더블클릭하세요.');
+  const noDoc=G.steps.filter(x=>x.k==='m'&&!x.named).length;if(noDoc)chk.push('주석이 없어 메서드 이름으로 표시한 1단계 항목 '+noDoc+'개.');
+  if(chk.length){const b=h('div',{class:'box gsec'},h('h3',{text:'6. 확인 필요'}));chk.forEach(t=>b.appendChild(h('div',{class:'kv',text:'• '+t})));wrap.appendChild(b);}
+}
+function guideText(m){
+  const G=buildGuide(m,S.gdepth),rd=G.rd,title=gTitle(m),L=[];
+  L.push('# '+title+'  ('+m.cls.fqn+'.'+m.name+')');
+  if(m.entries.length)L.push('진입점: '+m.entries.map(e=>e.url).join(', '));
+  const desc=gDesc(m).replace(/\n/g,' ');if(desc&&desc!==title)L.push('설명: '+desc);
+  L.push('','## 처리 순서');
+  const w=(l,ind)=>{for(const x of l){const st=x.st.slice(-2).map(stackText).filter(Boolean).join(' › ');
+    const data=x.k==='sql'?x.sql.tables.map(t=>t.name+'('+[...t.ops].map(c=>OPK[c]||c).join('·')+')').join(', '):(!x.kids.length&&x.rd&&x.rd.tb.size)?dataText(x.rd.tb,6):'';
+    L.push(ind+x.no+'. '+(st?'['+st+'] ':'')+(x.pre||'')+x.title+(x.times?' ×'+x.times:'')+(x.k==='m'?'  <'+x.m.cls.simple+'.'+x.m.name+'>':x.k==='sql'?'  <SQL '+x.sql.sid+'>':'')+(data?'  — '+data:''));w(x.kids,ind+'   ');}};
+  w(G.steps,'');
+  if(rd.tb.size){L.push('','## 사용 테이블');for(const [n,o] of [...rd.tb].sort((a,b)=>a[0]<b[0]?-1:1))L.push('- '+n+' : '+[...o.ops].map(c=>OPK[c]||c).join(', ')+'  ('+[...o.sqls].slice(0,5).map(q=>q.sid).join(', ')+')');}
+  if(rd.ext.length){L.push('','## 외부 연계 전문');rd.ext.forEach(c=>L.push('- '+c.simple+' ('+msgKind(c)+')'+(c.sum?' '+c.sum:'')));}
+  L.push('','(Java Flow Explorer 요약 가이드 — 주석과 코드 구조로 자동 정리한 초안)');
+  return L.join('\n');
+}
+function guideCopy(m,btn){const t=guideText(m);const ok=()=>{btn.textContent='복사됨';setTimeout(()=>btn.textContent='텍스트로 복사',1500);};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>{fallback();});else fallback();
+  function fallback(){const ta=h('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok();}catch(e){}ta.remove();}}
+function guideSave(m){
+  const doc=$('guideDoc');if(!doc)return;
+  let css='';try{for(const sh of document.styleSheets)for(const r of sh.cssRules)css+=r.cssText+'\n';}catch(e){}
+  const title=gTitle(m)+' - '+m.cls.simple+'.'+m.name;
+  const html='<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>'+css+'\nbody{display:block;height:auto;overflow:auto;padding:20px 28px;max-width:1100px;margin:0 auto}.gi,.fc .nd,.chip,.tag.tb{cursor:default}</style></head><body><h2>'+esc(title)+'</h2>'+doc.innerHTML+'</body></html>';
+  const a=h('a',{href:URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'})),download:('guide_'+m.cls.simple+'_'+m.name+'.html').replace(/[^\w.-]/g,'_')});document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
 }
 /* ---------- 소스 전체 검색 / 파일 보기 ---------- */
 function methodAt(path,line){let best=null;for(const m of (DB.fileMethods.get(path)||[])){if((m.dl||m.sl)<=line&&line<=m.endLine&&(!best||m.endLine-m.sl<best.endLine-best.sl))best=m;}return best;}
