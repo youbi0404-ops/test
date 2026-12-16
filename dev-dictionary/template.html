@@ -13,7 +13,7 @@
   --accent:#2457d6; --accent-bg:#e8eefc; --hover:#eef1f5; --sel:#dde7fd; --mark:#ffe27a; --ok:#0d8a5f;
   --code-bg:#f6f8fa; --code-line:#e4e8ee; --ic-bg:#eef1f5;
   --t-kw:#8a3fc4; --t-str:#0b7a3e; --t-cm:#8b95a3; --t-num:#b3530b; --t-fn:#1f5fbf; --t-type:#0e7c86; --t-var:#c2304a; --t-at:#9a6700;
-  --c-java6:#8a5a2b; --c-java8:#c25e00; --c-sql:#c2304a; --c-js:#a07800; --c-py:#2b6cb0; --c-linux:#0d8a5f; --c-infra:#7a3fc4; --c-git:#d14b1f; --c-ins:#0f7490; --c-win:#0067b8; --c-fav:#d4a000;
+  --c-java6:#8a5a2b; --c-java8:#c25e00; --c-sql:#c2304a; --c-js:#a07800; --c-py:#2b6cb0; --c-linux:#0d8a5f; --c-infra:#7a3fc4; --c-git:#d14b1f; --c-ins:#0f7490; --c-win:#0067b8; --c-tmax:#a8326e; --c-xp:#4250c9; --c-anyframe:#3f7d20; --c-err:#c0392b; --c-fav:#d4a000;
   --mono:"D2Coding",Consolas,"JetBrains Mono","Menlo","Courier New",monospace;
   --sans:"Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Segoe UI",system-ui,sans-serif;
   color-scheme: light;
@@ -23,7 +23,7 @@
   --accent:#7aa2ff; --accent-bg:#22304f; --hover:#252b35; --sel:#2a3a5e; --mark:#6d5800; --ok:#4fcf9d;
   --code-bg:#151920; --code-line:#2a313b; --ic-bg:#262c36;
   --t-kw:#c792ea; --t-str:#9ccc65; --t-cm:#6b7686; --t-num:#f5a65b; --t-fn:#82aaff; --t-type:#5fd3dc; --t-var:#f27f95; --t-at:#e5c07b;
-  --c-java6:#d9a877; --c-java8:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-ins:#5cc6e6; --c-win:#4da3ff; --c-fav:#f2c94c;
+  --c-java6:#d9a877; --c-java8:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-ins:#5cc6e6; --c-win:#4da3ff; --c-tmax:#ec84b8; --c-xp:#9aa4ff; --c-anyframe:#93d36f; --c-err:#ff8a7a; --c-fav:#f2c94c;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark){
@@ -32,7 +32,7 @@
     --accent:#7aa2ff; --accent-bg:#22304f; --hover:#252b35; --sel:#2a3a5e; --mark:#6d5800; --ok:#4fcf9d;
     --code-bg:#151920; --code-line:#2a313b; --ic-bg:#262c36;
     --t-kw:#c792ea; --t-str:#9ccc65; --t-cm:#6b7686; --t-num:#f5a65b; --t-fn:#82aaff; --t-type:#5fd3dc; --t-var:#f27f95; --t-at:#e5c07b;
-    --c-java6:#d9a877; --c-java8:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-ins:#5cc6e6; --c-win:#4da3ff; --c-fav:#f2c94c;
+    --c-java6:#d9a877; --c-java8:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-ins:#5cc6e6; --c-win:#4da3ff; --c-tmax:#ec84b8; --c-xp:#9aa4ff; --c-anyframe:#93d36f; --c-err:#ff8a7a; --c-fav:#f2c94c;
     color-scheme: dark;
   }
 }
@@ -61,8 +61,11 @@ button{cursor:pointer}
 .tbtn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;color:var(--mute)}
 .tbtn:hover{background:var(--hover);color:var(--text)}
 .spacer{flex:1}
-.cyclelink{text-decoration:none;white-space:nowrap;color:var(--c-ins);border-color:var(--c-ins);font-weight:600}
-@media (max-width: 820px){.cyclelink{order:4}}
+.pagelinks{display:flex;gap:6px}
+.cyclelink{--lc:var(--c-ins);text-decoration:none;white-space:nowrap;color:var(--lc);border-color:color-mix(in srgb, var(--lc) 60%, var(--line));font-weight:600;font-size:13px}
+.cyclelink:hover{color:var(--lc);background:color-mix(in srgb, var(--lc) 10%, var(--panel))}
+@media (max-width: 1180px){.searchbox{min-width:240px}}
+@media (max-width: 820px){.pagelinks{order:4;overflow-x:auto;max-width:100%}}
 
 /* 사이드바 */
 .side{grid-area:side;overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:12px 10px 20px}
@@ -106,7 +109,7 @@ button{cursor:pointer}
 .vlegend{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .vlegend .ver{font-size:11px;padding:3px 7px 3px 5px}
 .card p{margin:8px 0 0}
-.card ul{margin:6px 0 0;padding-left:20px}
+.card ul,.card ol{margin:6px 0 0;padding-left:22px}
 .card li{margin:2px 0}
 .ic{font:12.5px/1 var(--mono);font-variant-ligatures:none;background:var(--ic-bg);padding:2px 5px;border-radius:4px;cursor:copy;white-space:break-spaces}
 .ic:hover{outline:1px solid var(--accent)}
@@ -149,10 +152,14 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 <body>
 <header class="top">
   <div class="brand"><span class="logo">{ }</span>개발 사전</div>
-  <a class="tbtn cyclelink" href="insurance-cycle.html" title="생명보험이 돌아가는 과정을 그림으로 설명한 페이지">🔄 보험 한 바퀴 (그림 설명)</a>
+  <nav class="pagelinks">
+    <a class="tbtn cyclelink" href="request-flow.html" style="--lc:var(--c-tmax)" title="XPLATFORM → WebtoB → JEUS → Anyframe → Oracle 흐름과 장애 대응 순서">🧭 요청 한 바퀴</a>
+    <a class="tbtn cyclelink" href="insurance-cycle.html" title="생명보험이 돌아가는 과정을 그림으로 설명한 페이지">🔄 보험 한 바퀴</a>
+    <a class="tbtn cyclelink" href="in-clause.html" style="--lc:var(--c-sql)" title="엑셀 목록을 SQL IN 절로 바꾸는 도구">🧰 IN절 생성기</a>
+  </nav>
   <div class="searchbox" id="sb">
     <span class="ico">⌕</span>
-    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="검색: 예) 날짜 포맷, stream group, 페이징, 포트 확인, 권한 …">
+    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="검색: 예) ORA-01722, 페이징, 스레드 덤프, transaction, 포트 확인 …">
     <div class="hint"><span class="kbd">/</span><button class="clear" id="clear" title="지우기 (Esc)">✕</button></div>
   </div>
   <span class="stat" id="stat"></span>
@@ -231,6 +238,7 @@ function parse(cat, src){
     if(m){ code = { lang:(m[1]||cat.lang), lines:[] }; continue; }
     if(!raw.trim()) continue;
     if(/^- /.test(raw)) e.body.push({t:'li', text:raw.slice(2)});
+    else if(/^\d+\. /.test(raw)) e.body.push({t:'ol', text:raw.replace(/^\d+\.\s+/, '')});
     else e.body.push({t:'p', text:raw});
   }
   if(code && e) e.body.push({t:'code', lang:code.lang, text:code.lines.join('\n')});
@@ -272,9 +280,15 @@ const LANG = {
     kw:W('if elseif else foreach for while do switch function param return try catch finally throw break continue in begin process end'),
     fn:W(''), cm:'<#[\\s\\S]*?#>|(?:^|(?<=\\s))#[^\\n]*', str:'"(?:`.|[^"`\\n])*"|\'[^\'\\n]*\'',
     vars:'\\$\\{[^}\\n]*\\}|\\$(?:env:)?[A-Za-z_]\\w*|\\$[?_$]', cmdlet:true },
+  wsm: { label:'WebtoB http.m', ci:false,
+    kw:W('DOMAIN NODE SVRGROUP SERVER URI ALIAS EXT LOGGING ERRORDOCUMENT VHOST SSL REVERSE_PROXY'),
+    fn:W('WEBTOBDIR SHMKEY DOCROOT PORT HTH JSVPORT LOGGING ERRORLOG NODENAME SVRTYPE SVGNAME MINPROC MAXPROC SVRNAME MIMETYPE FORMAT FILENAME OPTION'),
+    cm:'(?:^|(?<=\\s))#[^\\n]*', str:'"[^"\\n]*"' },
   text: { label:'Text', plain:true }
 };
-const ALIAS = { cmd:'bat', batch:'bat', powershell:'ps', pwsh:'ps', ps1:'ps', javascript:'js', ts:'js', python:'py', sh:'bash', shell:'bash', plsql:'sql', oracle:'sql', nginx:'conf', ini:'conf', properties:'conf', dockerfile:'docker', html:'xml', yml:'yaml', txt:'text' };
+LANG.xp = Object.assign({}, LANG.js, { label:'XPLATFORM Script',
+  fn:W('transaction application trace alert confirm Dataset this parseInt parseFloat Math String Number Date Array') });
+const ALIAS = { xplatform:'xp', xfdl:'xp', httpm:'wsm', webtob:'wsm', cmd:'bat', batch:'bat', powershell:'ps', pwsh:'ps', ps1:'ps', javascript:'js', ts:'js', python:'py', sh:'bash', shell:'bash', plsql:'sql', oracle:'sql', nginx:'conf', ini:'conf', properties:'conf', dockerfile:'docker', html:'xml', yml:'yaml', txt:'text' };
 function langOf(l){ l = (l||'text').toLowerCase(); l = ALIAS[l]||l; return LANG[l] ? l : 'text'; }
 
 const RX = {};
@@ -308,7 +322,7 @@ function highlight(code, lang){
       if(L.kw[key]) k = 'kw';
       else if(L.fn[key]) k = 'fn';
       else if(L.types && /^[A-Z][a-z0-9]\w*$/.test(t)) k = 'type';
-      else if(code.charAt(m.index + t.length) === '(' && (id==='java'||id==='js'||id==='py')) k = 'fn';
+      else if(code.charAt(m.index + t.length) === '(' && (id==='java'||id==='js'||id==='py'||id==='xp')) k = 'fn';
       else k = null;
     }
     out += k ? '<span class="t-'+k+'">'+esc(t)+'</span>' : esc(t);
@@ -421,14 +435,18 @@ function cardHTML(e, idx){
   if(st.q || st.cat === 'fav') h += '<span class="badge">'+esc(e.sub)+'</span>';
   h += '<span class="acts"><button class="ibtn'+(favs.has(e.id)?' fav':'')+'" data-act="fav" title="즐겨찾기">'+(favs.has(e.id)?'★':'☆')+'</button>'
      + '<button class="ibtn" data-act="link" title="이 항목 링크 복사">🔗</button></span></div>';
-  let inList = false;
+  let inList = '';
   e.body.forEach(function(b, bi){
-    if(b.t === 'li'){ if(!inList){ h += '<ul>'; inList = true; } h += '<li>'+inline(b.text)+'</li>'; return; }
-    if(inList){ h += '</ul>'; inList = false; }
+    if(b.t === 'li' || b.t === 'ol'){
+      const tag = b.t === 'li' ? 'ul' : 'ol';
+      if(inList !== tag){ if(inList) h += '</'+inList+'>'; h += '<'+tag+'>'; inList = tag; }
+      h += '<li>'+inline(b.text)+'</li>'; return;
+    }
+    if(inList){ h += '</'+inList+'>'; inList = ''; }
     if(b.t === 'p') h += '<p>'+inline(b.text)+'</p>';
     else h += '<div class="code"><div class="code-h"><span>'+esc(LANG[langOf(b.lang)].label)+'</span><button class="copy" data-act="copy" data-b="'+bi+'">복사</button></div><pre><code>'+highlight(b.text, b.lang)+'</code></pre></div>';
   });
-  if(inList) h += '</ul>';
+  if(inList) h += '</'+inList+'>';
   return h + '</article>';
 }
 function verClass(v){ const n = parseInt(v, 10); return n <= 6 ? 'v6' : n === 7 ? 'v7' : n <= 8 ? 'v8' : n <= 11 ? 'v11' : 'v17'; }

@@ -163,7 +163,7 @@ SQL ID 불일치 의심 5건은 모두 실제 결함이었습니다. 스케줄�
 
 # 개발 사전 (Dev Dictionary)
 
-Java 6 · Java 8(금융권) · Oracle SQL · JavaScript · Python · Linux 명령어 · Windows 명령어(CMD·PowerShell) · 인프라 용어 · 생명보험 용어 · Git을 한곳에서 검색하고 바로 복사해 쓰는 로컬 전용 사전입니다.
+Java 6 · Java 8(금융권) · Anyframe/iBatis · Oracle SQL · XPLATFORM · JEUS/WebtoB · 오류 메시지 사전 · JavaScript · Python · Linux 명령어 · Windows 명령어(CMD·PowerShell) · 인프라 용어 · 생명보험 용어 · Git을 한곳에서 검색하고 바로 복사해 쓰는 로컬 전용 사전입니다.
 
 - **Java 6** 분류: 모든 코드가 Java 6 문법(다이아몬드·람다·try-with-resources·java.time 없음)으로 작성되어 있고, 6↔8 대응표, TLS 1.2 문제, 고정길이 전문 처리 등을 담았습니다.
 - **Java 8 (금융권)** 분류: Java 8에서 그대로 동작하는 코드. Java 9 이상 기능은 맨 아래 "Java 9+ 신기능 (참고)"에 따로 모았습니다.
@@ -217,3 +217,25 @@ python3 dev-dictionary/build.py     # → dev-dictionary.html 재생성
 - 지표 연결 지도(APE·CSM·유지율·손해율·3이원·K-ICS 등의 영향 관계)와 핵심 지표 표
 - 그래프 숫자는 모두 이해를 돕기 위한 예시이며, 각 그래프에 "표로 보기"가 있습니다
 - 개발 사전 상단의 **🔄 보험 한 바퀴** 버튼, 이 페이지의 **📖 용어 사전** 버튼으로 서로 이동합니다 (두 파일을 같은 폴더에 두세요)
+
+# 요청 한 바퀴 (시스템 흐름 · 장애 대응)
+
+`request-flow.html` — XPLATFORM 화면의 버튼 하나가 **WebtoB → JEUS → Anyframe → Oracle**을 지나 돌아오는 과정을 그림과 비유로 설명한 페이지입니다.
+
+- 10단계 흐름 재생(가는 길 / 돌아오는 길), 층별 "비유 / 실제로는 / 설정·로그·단골 문제" 와 사전 바로가기
+- 돌아오는 길의 핵심(커밋 시점, 오류 변환, 자원 반납), 타임아웃 사다리(좋은 예 / 나쁜 예), 층별 로그 위치표
+- **장애 대응 순서표**: 증상 7가지(안 열림, 느림, 특정 화면 오류, 락, 메모리, DB 연결, 배포 미반영)를 고르면 확인 순서와 명령어·SQL이 나옵니다. `request-flow.html#t=lock` 처럼 증상을 지정한 링크도 됩니다
+- 장애 기록 양식(복사용)
+- JEUS 6 / WebtoB / XPLATFORM 9.x / Oracle 11g 기준. 버전마다 다른 부분은 ⚠ 표시
+
+# IN절 생성기
+
+`in-clause.html` — 엑셀에서 복사한 목록을 SQL로 바꾸는 도구입니다. 입력값은 저장·전송되지 않습니다(옵션만 브라우저에 저장).
+
+- 출력 형식: `IN (…)` / `컬럼 IN (…)` 1000개씩 자동 분할(ORA-01795 회피) / `WITH` 목록 + 테이블에 없는 값 찾기 SQL / 값만 나열
+- 공백 제거·빈 값 제거·중복 제거·정렬·대문자, 여러 열 붙여넣기 시 열 선택, 제목 줄 제외
+- 숫자/문자 자동 판단, 앞자리 0 손실·숫자 아닌 값·작은따옴표 이스케이프 안내
+- 반대 방향(IN 절 → 한 줄에 하나)으로 바꿔 엑셀에 붙여넣기
+- `Ctrl+Enter` 로 결과 복사
+
+네 HTML 파일(`dev-dictionary.html`, `request-flow.html`, `insurance-cycle.html`, `in-clause.html`)을 **같은 폴더**에 두면 상단 버튼으로 서로 이동합니다.

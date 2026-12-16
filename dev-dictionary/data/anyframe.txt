@@ -1,0 +1,371 @@
+!meta anyframe|Anyframe / iBatis|java
+# 구조
+@@ Anyframe 레이어 구조 (Controller → Service → DAO → SQL) :: anyframe 구조 레이어 controller service dao sqlmap 계층 패키지 spring
+Anyframe 은 **Spring Framework 기반** 개발 프레임워크입니다. 업무 코드는 보통 아래 4층으로 나눕니다.
+- **Controller**: 화면(XPLATFORM) 요청을 받아 Dataset → Map/VO 로 바꾸고 Service 호출. 업무 로직 넣지 않기
+- **Service**: 업무 규칙 + **트랜잭션 단위**. "계약 저장 = 계약 INSERT + 이력 INSERT + 수수료 UPDATE" 를 한 메서드에서
+- **DAO**: SQL 실행만. iBatis(또는 MyBatis) 의 statement id 를 호출
+- **SQL Map (XML)**: 실제 SQL
+```text
+kr.co.회사.업무.contract
+ ├─ web/ContractController.java
+ ├─ service/ContractService.java (+ impl/ContractServiceImpl.java)
+ ├─ dao/ContractDao.java
+ └─ sql/Contract_SQL.xml (또는 resources 아래)
+```
+- ⚠ 패키지·클래스 이름 규칙, 공통 부모 클래스(AbstractController 등)는 **사내 표준**을 따르세요
+
+@@ 데이터소스 연결 (JEUS JNDI) :: datasource jndi jee:jndi-lookup jeus 연결 spring 설정 jdbc/appDS
+DB 접속 정보는 애플리케이션이 아니라 **JEUS 데이터소스**에 있고, Spring 은 JNDI 이름으로 찾아 씁니다.
+```xml
+<!-- context-datasource.xml (Spring 2.5+) -->
+<jee:jndi-lookup id="dataSource" jndi-name="jdbc/appDS" resource-ref="false"/>
+
+<bean id="sqlMapClient" class="org.springframework.orm.ibatis.SqlMapClientFactoryBean">
+    <property name="configLocation" value="classpath:/sqlmap/sql-map-config.xml"/>
+    <property name="mappingLocations" value="classpath*:/kr/co/**/sql/*_SQL.xml"/>
+    <property name="dataSource" ref="dataSource"/>
+</bean>
+```
+- `jndi-name` = JEUS 데이터소스의 `export-name`. 다르면 기동 시 `NameNotFoundException`
+
+# 트랜잭션
+@@ 트랜잭션 설정 (AOP 방식) :: 트랜잭션 transaction aop tx:advice pointcut 설정 롤백 commit spring
+Anyframe 프로젝트는 보통 XML 로 "Service 메서드 이름 규칙"에 트랜잭션을 겁니다.
+```xml
+<bean id="txManager" class="org.springframework.jdbc.datasource.DataSourceTransactionManager">
+    <property name="dataSource" ref="dataSource"/>
+</bean>
+
+<tx:advice id="txAdvice" transaction-manager="txManager">
+    <tx:attributes>
+        <tx:method name="select*" read-only="true"/>
+        <tx:method name="get*"    read-only="true"/>
+        <tx:method name="*" propagation="REQUIRED" rollback-for="Exception"/>
+    </tx:attributes>
+</tx:advice>
+
+<aop:config>
+    <aop:pointcut id="serviceMethod" expression="execution(* kr.co..service.impl.*Impl.*(..))"/>
+    <aop:advisor advice-ref="txAdvice" pointcut-ref="serviceMethod"/>
+</aop:config>
+```
+- **pointcut 밖의 클래스**(예: Controller, 이름 규칙이 다른 Service)에서 DAO 를 여러 번 부르면 트랜잭션이 묶이지 않습니다
+- `rollback-for="Exception"` 이 없으면 **checked 예외는 롤백되지 않음** (Spring 기본: RuntimeException·Error 만 롤백)
+
+@@ 롤백이 안 되는 대표 원인 5가지 :: 롤백 안됨 rollback 안됨 트랜잭션 안걸림 catch 삼킴 self invocation checked exception 커밋됨
+1. **예외를 catch 하고 삼킴** → Spring 은 정상 종료로 보고 커밋
+2. **checked 예외**(Exception 상속)인데 `rollback-for` 설정 없음
+3. **같은 클래스 안에서 메서드 호출**(self-invocation) → 프록시를 안 거쳐 트랜잭션 설정 무시
+4. 트랜잭션 **pointcut 에 걸리지 않는** 클래스·메서드 이름
+5. 별도 커넥션 사용 (직접 `DriverManager` 로 연결, 다른 데이터소스)
+```java
+// 1번: 틀린 예
+public void saveContract(Map<String, Object> p) {
+    try {
+        contractDao.insert(p);
+        historyDao.insert(p);          // 여기서 실패해도
+    } catch (Exception e) {
+        log.error("저장 실패", e);      // 삼키면 → contract INSERT 는 커밋됨
+    }
+}
+
+// 맞는 예: 로그 후 다시 던지기 (업무 예외로 감싸서)
+    } catch (DataAccessException e) {
+        log.error("저장 실패 policyNo=" + p.get("POLICY_NO"), e);
+        throw new BizException("MSG.SAVE.FAIL", e);
+    }
+
+// 꼭 잡아야 한다면 롤백 표시
+TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+```
+
+@@ 업무 예외 클래스 / 메시지 처리 :: 업무예외 bizexception 예외처리 메시지코드 사용자메시지 exception 설계
+```java
+public class BizException extends RuntimeException {      // RuntimeException → 기본 롤백 대상
+    private final String msgCode;
+    private final Object[] args;
+    public BizException(String msgCode, Object... args) { super(msgCode); this.msgCode = msgCode; this.args = args; }
+    public BizException(String msgCode, Throwable cause) { super(msgCode, cause); this.msgCode = msgCode; this.args = null; }
+    public String getMsgCode() { return msgCode; }
+    public Object[] getArgs() { return args; }
+}
+
+// 사용
+if (contract == null) throw new BizException("MSG.CONT.NOTFOUND", policyNo);
+if (!"10".equals(contract.get("STAT_CD"))) throw new BizException("MSG.CONT.INVALID.STATUS");
+```
+- Controller(또는 공통 핸들러)에서 BizException → `ErrorCode=-1`, `ErrorMsg=메시지코드로 찾은 사용자 문구`
+- 그 외 예외 → 로그에 스택 전체, 화면에는 "시스템 오류가 발생했습니다(관리자 문의)" 정도만
+
+# iBatis SQL Map (2.x)
+@@ iBatis 기본 select / insert / update / delete :: ibatis sqlmap select insert update delete parameterclass resultclass 기본 namespace
+```xml
+<sqlMap namespace="Contract">
+
+    <select id="selectContract" parameterClass="map" resultClass="hashmap">
+        SELECT POLICY_NO, CUST_NO, PROD_CD, STAT_CD, PREM
+          FROM TB_CONTRACT
+         WHERE POLICY_NO = #policyNo#
+    </select>
+
+    <insert id="insertHistory" parameterClass="map">
+        INSERT INTO TB_CONTRACT_HIST (POLICY_NO, SEQ, STAT_CD, REG_ID, REG_DTM)
+        VALUES (#policyNo#, (SELECT NVL(MAX(SEQ),0)+1 FROM TB_CONTRACT_HIST WHERE POLICY_NO = #policyNo#),
+                #statCd#, #userId#, SYSDATE)
+    </insert>
+
+    <update id="updateStatus" parameterClass="map">
+        UPDATE TB_CONTRACT SET STAT_CD = #statCd#, UPD_ID = #userId#, UPD_DTM = SYSDATE
+         WHERE POLICY_NO = #policyNo#
+    </update>
+</sqlMap>
+```
+```java
+// DAO (SqlMapClientTemplate)
+Map<String, Object> m = (Map<String, Object>) getSqlMapClientTemplate().queryForObject("Contract.selectContract", param);
+List<Map<String, Object>> list = getSqlMapClientTemplate().queryForList("Contract.selectList", param);
+int cnt = getSqlMapClientTemplate().update("Contract.updateStatus", param);
+getSqlMapClientTemplate().insert("Contract.insertHistory", param);
+```
+- `MAX+1` 채번은 동시에 저장하면 중복(ORA-00001) 날 수 있음 → 시퀀스 또는 잠금 후 채번 권장
+- `resultClass="hashmap"` 의 키는 **컬럼 별칭 대문자** 그대로 (`m.get("POLICY_NO")`)
+
+@@ #변수# 와 $변수$ 차이 (SQL Injection) :: ibatis # $ 차이 sql injection 바인드변수 동적 컬럼 정렬 보안 취약점
+- `#var#` → **바인드 변수**(`?`). 값이 SQL 로 해석되지 않음. 기본은 항상 이것
+- `$var$` → **문자열 그대로 붙임**. 사용자 입력이 들어가면 SQL Injection 취약점 (보안 점검 지적 1순위)
+```xml
+<!-- 위험: 화면에서 받은 값을 그대로 -->
+WHERE CUST_NM = '$custNm$'
+
+<!-- 정렬 컬럼처럼 $ 가 꼭 필요하면 허용 목록으로 제한 -->
+ORDER BY
+<isEqual property="sortCol" compareValue="CUST_NM">CUST_NM</isEqual>
+<isEqual property="sortCol" compareValue="REG_DTM">REG_DTM</isEqual>
+<isEmpty property="sortCol">POLICY_NO</isEmpty>
+```
+- `$` 는 바인드가 안 되므로 값이 바뀔 때마다 **하드 파싱** → DB 공유풀 부담(ORA-04031 원인 중 하나)
+
+@@ 동적 조건 (isNotEmpty / dynamic) :: ibatis 동적쿼리 dynamic isnotempty isempty isequal isnotnull 조건 검색조건 prepend
+```xml
+<select id="selectList" parameterClass="map" resultClass="hashmap">
+    SELECT POLICY_NO, CUST_NM, PROD_CD, CONT_DT, STAT_CD
+      FROM TB_CONTRACT
+    <dynamic prepend="WHERE">
+        <isNotEmpty prepend="AND" property="custNm">
+            CUST_NM LIKE #custNm# || '%'
+        </isNotEmpty>
+        <isNotEmpty prepend="AND" property="statCd">
+            STAT_CD = #statCd#
+        </isNotEmpty>
+        <isNotEmpty prepend="AND" property="fromDt">
+            CONT_DT BETWEEN #fromDt# AND #toDt#
+        </isNotEmpty>
+        <isEqual prepend="AND" property="onlyValid" compareValue="Y">
+            STAT_CD IN ('10', '20')
+        </isEqual>
+    </dynamic>
+     ORDER BY CONT_DT DESC
+</select>
+```
+- 조건이 하나도 없으면 `WHERE` 자체가 빠져 **전체 조회**가 됩니다. 대용량 테이블은 Service 에서 필수 조건을 검사하세요
+
+@@ IN 절 (iterate) :: ibatis iterate in절 목록 리스트 배열 foreach 여러값 conjunction
+```xml
+<select id="selectByPolicyList" parameterClass="map" resultClass="hashmap">
+    SELECT POLICY_NO, STAT_CD FROM TB_CONTRACT
+     WHERE POLICY_NO IN
+    <iterate property="policyList" open="(" close=")" conjunction=",">
+        #policyList[]#
+    </iterate>
+</select>
+```
+```java
+Map<String, Object> p = new HashMap<String, Object>();
+p.put("policyList", Arrays.asList("P001", "P002", "P003"));
+```
+- Oracle IN 목록은 **1000개 제한**(ORA-01795). 많으면 나눠서 호출하거나 임시 테이블 사용
+- 화면에서 엑셀 목록을 붙여 SQL 을 직접 만들 땐 **IN절 생성기** 페이지를 쓰면 편합니다
+
+@@ 부등호 (< >) 와 CDATA :: cdata 부등호 xml 특수문자 lt gt 크다 작다 sqlmap 오류
+XML 안에서는 `<` 가 태그로 해석되어 파싱 오류가 납니다.
+```xml
+<select id="selectOverdue" parameterClass="map" resultClass="hashmap">
+    SELECT POLICY_NO, LAST_PAY_DT
+      FROM TB_CONTRACT
+     WHERE <![CDATA[ LAST_PAY_DT < #baseDt# AND PAY_CNT >= 3 ]]>
+</select>
+<!-- 또는 &lt; &gt; 로 -->
+```
+- 동적 태그(`isNotEmpty` 등)는 CDATA 안에 넣으면 동작하지 않으니 **조건식 부분만** 감싸기
+
+@@ null 파라미터 오류 (부적합한 열 유형: 1111) :: 부적합한 열 유형 1111 null jdbctype invalid column type ibatis null 파라미터 오류
+iBatis 로 `null` 값을 INSERT/UPDATE 할 때 Oracle 드라이버가 타입을 몰라 나는 오류입니다.
+```xml
+<!-- 해결 1: 타입 명시 -->
+UPDATE TB_CUST SET EMAIL = #email:VARCHAR#, BIRTH_DT = #birthDt:VARCHAR#, AMT = #amt:NUMERIC#
+ WHERE CUST_NO = #custNo#
+```
+```xml
+<!-- 해결 2: sql-map-config.xml 전역 설정 (iBatis 2.3+ 에서 지원) -->
+<settings jdbcTypeForNull="VARCHAR" />
+```
+- MyBatis 는 `#{email,jdbcType=VARCHAR}` 또는 `<setting name="jdbcTypeForNull" value="NULL"/>`
+
+@@ 페이징 (Oracle 11g ROWNUM) :: 페이징 paging rownum 11g 목록 페이지 sqlmap 총건수
+```xml
+<select id="selectPage" parameterClass="map" resultClass="hashmap">
+    SELECT *
+      FROM (SELECT ROWNUM AS RN, A.*
+              FROM (SELECT POLICY_NO, CUST_NM, CONT_DT
+                      FROM TB_CONTRACT
+                     WHERE STAT_CD = #statCd#
+                     ORDER BY CONT_DT DESC, POLICY_NO) A
+             WHERE ROWNUM <![CDATA[<=]]> #endRow#)
+     WHERE RN <![CDATA[>=]]> #startRow#
+</select>
+```
+```java
+int pageSize = 50;
+p.put("startRow", (pageNo - 1) * pageSize + 1);
+p.put("endRow", pageNo * pageSize);
+```
+- `ORDER BY` 에 **유일한 컬럼(PK)** 을 마지막에 넣어야 페이지 사이에 행이 겹치거나 빠지지 않음
+- 12c 이상이면 `OFFSET … FETCH NEXT … ROWS ONLY` 도 가능
+
+@@ 시퀀스 채번 (selectKey) :: selectkey 시퀀스 sequence nextval 채번 insert 후 키 반환
+```xml
+<insert id="insertClaim" parameterClass="map">
+    <selectKey keyProperty="claimNo" resultClass="string" type="pre">
+        SELECT 'C' || TO_CHAR(SYSDATE, 'YYYYMMDD') || LPAD(SQ_CLAIM.NEXTVAL, 6, '0') FROM DUAL
+    </selectKey>
+    INSERT INTO TB_CLAIM (CLAIM_NO, POLICY_NO, CLAIM_AMT, REG_DTM)
+    VALUES (#claimNo#, #policyNo#, #claimAmt#, SYSDATE)
+</insert>
+```
+```java
+getSqlMapClientTemplate().insert("Claim.insertClaim", p);
+String claimNo = (String) p.get("claimNo");     // 채번된 값이 파라미터 맵에 들어옴
+```
+
+@@ 대량 INSERT (배치) :: 배치 batch 대량 insert startbatch executebatch 성능 일괄등록 엑셀업로드
+한 건씩 `insert` 를 수천 번 부르면 왕복 시간 때문에 느립니다. JDBC 배치로 묶으세요.
+```java
+getSqlMapClientTemplate().execute(new SqlMapClientCallback() {
+    public Object doInSqlMapClient(SqlMapExecutor executor) throws SQLException {
+        executor.startBatch();
+        int n = 0;
+        for (Map<String, Object> row : rows) {
+            executor.insert("Upload.insertRow", row);
+            if (++n % 1000 == 0) executor.executeBatch();   // 1000건마다 전송
+        }
+        executor.executeBatch();
+        return null;
+    }
+});
+```
+
+@@ CLOB 조회 / 저장 :: clob 대용량 텍스트 조회 저장 ibatis clob string 4000 넘는 문자열
+```xml
+<resultMap id="noticeMap" class="hashmap">
+    <result property="NOTICE_ID" column="NOTICE_ID"/>
+    <result property="CONTENT"   column="CONTENT" jdbcType="CLOB" javaType="java.lang.String"/>
+</resultMap>
+<select id="selectNotice" parameterClass="string" resultMap="noticeMap">
+    SELECT NOTICE_ID, CONTENT FROM TB_NOTICE WHERE NOTICE_ID = #value#
+</select>
+
+<update id="updateNotice" parameterClass="map">
+    UPDATE TB_NOTICE SET CONTENT = #content:CLOB# WHERE NOTICE_ID = #noticeId#
+</update>
+```
+- 4000바이트를 넘는 문자열을 `VARCHAR` 로 바인드하면 `ORA-01461` 등 오류 → `CLOB` 타입 지정
+
+@@ iBatis ↔ MyBatis 문법 대응 :: mybatis ibatis 차이 변환 마이그레이션 #{} ${} if foreach where 대응표
+- `#var#` → `#{var}` / `$var$` → `${var}`
+- `<isNotEmpty property="a">` → `<if test="a != null and a != ''">`
+- `<isEqual property="a" compareValue="Y">` → `<if test='a == "Y"'>`
+- `<dynamic prepend="WHERE">` → `<where>` (첫 AND/OR 자동 제거)
+- `<iterate property="list" open="(" close=")" conjunction=",">#list[]#` → `<foreach collection="list" item="x" open="(" close=")" separator=",">#{x}</foreach>`
+- `parameterClass` / `resultClass` → `parameterType` / `resultType`
+- `<sqlMap namespace>` → `<mapper namespace>` (MyBatis 는 DAO 인터페이스 이름과 맞추는 방식이 일반적)
+- `#var:VARCHAR#` → `#{var,jdbcType=VARCHAR}`
+
+# 로그 / 공통
+@@ 실행 SQL 로그로 보기 (log4jdbc) :: sql 로그 실행쿼리 확인 log4jdbc 바인드값 로그 log4j 쿼리출력
+바인드 값이 채워진 실제 SQL·실행 시간을 로그로 볼 수 있습니다. **운영에서는 끄거나 INFO 이상**으로.
+```xml
+<!-- 드라이버를 감싸는 방식: JEUS 데이터소스 대신 개발 환경 Spring 설정에서 주로 사용 -->
+<bean id="dataSource" class="org.apache.commons.dbcp.BasicDataSource">
+    <property name="driverClassName" value="net.sf.log4jdbc.DriverSpy"/>
+    <property name="url" value="jdbc:log4jdbc:oracle:thin:@10.0.0.20:1521:ORCL"/>
+</bean>
+```
+```text
+# log4j.properties (log4j 1.x)
+log4j.logger.jdbc.sqlonly=OFF
+log4j.logger.jdbc.sqltiming=INFO      # SQL + 실행시간(ms)
+log4j.logger.jdbc.resultsettable=OFF  # 결과 표 (개인정보 노출 주의)
+log4j.logger.jdbc.audit=OFF
+log4j.logger.jdbc.resultset=OFF
+```
+- 결과·바인드 값에 **주민번호·계좌 등 개인정보**가 찍히므로 운영 로그에 남기지 마세요
+
+@@ 요청 추적 ID 로그에 남기기 (MDC) :: mdc 추적 거래id 로그 추적 trace id log4j filter 요청별 로그 구분
+여러 사용자 로그가 섞여도 **한 요청의 로그만** grep 할 수 있게 해 줍니다. (Java 6 / log4j 1.x / Servlet 2.5)
+```java
+public class TraceIdFilter implements Filter {
+    public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain) throws IOException, ServletException {
+        String traceId = Long.toString(System.currentTimeMillis(), 36) + Integer.toString((int) (Math.random() * 1296), 36);
+        org.apache.log4j.MDC.put("traceId", traceId);
+        HttpSession s = ((HttpServletRequest) req).getSession(false);
+        if (s != null && s.getAttribute("userId") != null) org.apache.log4j.MDC.put("userId", s.getAttribute("userId"));
+        try {
+            chain.doFilter(req, res);
+        } finally {
+            org.apache.log4j.MDC.remove("traceId");     // 스레드가 재사용되므로 반드시 제거
+            org.apache.log4j.MDC.remove("userId");
+        }
+    }
+    public void init(FilterConfig c) {}
+    public void destroy() {}
+}
+```
+```text
+log4j.appender.file.layout.ConversionPattern=%d{HH:mm:ss.SSS} [%X{traceId}] [%X{userId}] %-5p %c{1} - %m%n
+```
+```bash
+grep "k3x9a2b" app.log          # 그 요청의 로그만
+```
+
+@@ 보험나이 계산 (Java 6) :: 보험나이 보험연령 만나이 6개월 계산 java6 calendar 나이계산 상령일
+보험나이 = 만 나이에서 **끝수 6개월 이상이면 올림**(상령일 기준). ⚠ 상품·회사 기준(기준일, 말일 처리)을 반드시 확인하세요.
+```java
+// birth, base: "yyyyMMdd"
+public static int insuranceAge(String birth, String base) {
+    int by = Integer.parseInt(birth.substring(0, 4)), bm = Integer.parseInt(birth.substring(4, 6)), bd = Integer.parseInt(birth.substring(6, 8));
+    int y  = Integer.parseInt(base.substring(0, 4)),  m  = Integer.parseInt(base.substring(4, 6)),  d  = Integer.parseInt(base.substring(6, 8));
+    int months = (y - by) * 12 + (m - bm);
+    if (d < bd) months--;                   // 아직 그 달의 생일 날짜가 안 됨
+    int age = months / 12;
+    if (months % 12 >= 6) age++;            // 끝수 6개월 이상 → 올림
+    return age;
+}
+// 1990-03-20 생, 기준일 2026-09-20 → 만 36세 6개월 → 보험나이 37세
+```
+
+@@ 금액 계산 (BigDecimal 절사·반올림) :: bigdecimal 금액 계산 절사 반올림 원단위 10원 보험료 계산 java6 double 오차
+금액은 `double` 이 아니라 `BigDecimal`(문자열 생성자)로 계산합니다.
+```java
+BigDecimal prem = new BigDecimal("123456.789");
+prem.setScale(0, BigDecimal.ROUND_DOWN);              // 원 미만 절사 → 123456
+prem.setScale(0, BigDecimal.ROUND_HALF_UP);           // 원 미만 반올림 → 123457
+prem.setScale(-1, BigDecimal.ROUND_DOWN);             // 10원 미만 절사 → 1.2345E+5 (표시 주의)
+prem.setScale(-1, BigDecimal.ROUND_DOWN).setScale(0); // → 123450
+
+BigDecimal rate = new BigDecimal("0.035");
+BigDecimal fee  = prem.multiply(rate).setScale(0, BigDecimal.ROUND_DOWN);
+BigDecimal per  = prem.divide(new BigDecimal("12"), 0, BigDecimal.ROUND_DOWN);  // 나눗셈은 자리수·방식 필수
+```
+- `new BigDecimal(0.1)` (double 생성자)는 오차가 들어감 → 항상 `"0.1"` 문자열 또는 `BigDecimal.valueOf(0.1)`
+- 비교는 `equals` 가 아니라 `compareTo` (`"1.0"` 과 `"1.00"` 은 equals 가 false)

@@ -1,0 +1,354 @@
+!meta xp|XPLATFORM|xp
+# 기본 개념
+@@ XPLATFORM 화면이 서버와 통신하는 방식 :: xplatform 통신 구조 transaction dataset 개념 ssv xml 서버 통신 흐름
+- 화면의 데이터는 전부 **Dataset**(표 형태 데이터)에 들어 있고, 그리드·에디트는 Dataset 을 **바인딩**해서 보여 줄 뿐입니다
+- 서버 호출은 `transaction()` 하나로 합니다. 보낼 Dataset·변수를 HTTP POST 로 보내고, 받은 Dataset 을 화면 Dataset 에 채움
+- 서버(JEUS 위 자바)는 XPLATFORM 전용 형식(XML / SSV / Binary)을 읽고 씁니다. 이걸 해 주는 라이브러리가 **X-API**(`com.tobesoft.xplatform`)
+- 서버는 응답에 `ErrorCode`(0 이상 성공, 음수 실패) 와 `ErrorMsg` 변수를 담아 보내고, 화면의 **콜백 함수**가 이 값을 받음
+```text
+[조회 버튼] → transaction("search", "svc::contract/select.do", "input=dsSearch", "dsList=output", ...)
+           → WebtoB → JEUS → Controller → Service → DAO → Oracle
+           ← ErrorCode / ErrorMsg / output Dataset
+[콜백] fn_callback(svcId, errCd, errMsg) → 오류면 메시지, 정상이면 dsList 가 그리드에 표시
+```
+
+@@ 버전 차이 (XPLATFORM 9.x / Nexacro) :: xplatform 버전 9.1 9.2 nexacro 넥사크로 차이 마이그레이션
+- 이 사전의 XPLATFORM 항목은 **9.x(9.1/9.2) 기준**입니다
+- Nexacro(14/17/N)는 후속 제품으로 문법이 비슷하지만 다른 점이 있습니다 (예: 팝업 `showModal` 비동기, `this.` 스코프 규칙). 넥사크로 예제를 그대로 붙이면 동작하지 않을 수 있어요
+- ⚠ 사내 공통 라이브러리(gfn_ 함수 등)가 있다면 **공통 함수를 우선** 사용하세요. 아래 예제는 원리 설명용입니다
+
+# transaction (서버 호출)
+@@ transaction 기본형 :: transaction 서버호출 조회 저장 svcid url indataset outdataset argument callback 통신
+```xp
+// transaction(서비스ID, URL, 보낼DS, 받을DS, 인자, 콜백함수명[, 비동기여부[, 데이터타입[, 압축]]])
+function fn_search()
+{
+    var sSvcId   = "search";
+    var sUrl     = "svc::contract/selectList.do";   // svc:: 는 TypeDefinition 의 Services 접두어
+    var sInDs    = "input=dsSearch";                // 서버에서 부를 이름 = 화면 Dataset
+    var sOutDs   = "dsList=output";                 // 화면 Dataset = 서버가 보낸 이름
+    var sArg     = "pageNo=1 userId=" + application.gv_userId;   // 공백으로 구분, 값에 공백 있으면 따옴표
+    transaction(sSvcId, sUrl, sInDs, sOutDs, sArg, "fn_callback");
+}
+```
+- 보낼 Dataset 여러 개: `"input=dsSearch input2=dsCond"` (공백 구분)
+- 보낼 행 범위: `"input=dsList:U"` → **변경된 행만**(추가·수정·삭제), `:A` 전체, `:N` 정상 행. 저장 시 `:U` 를 쓰면 전송량이 줄어듦
+
+@@ 콜백 함수 / 오류 처리 :: callback 콜백 errorcode errormsg 오류처리 fn_callback 통신오류 음수
+```xp
+function fn_callback(svcId, errCd, errMsg)
+{
+    if (errCd < 0) {                         // 서버 ErrorCode 음수 또는 통신 실패
+        alert("[" + svcId + "] 처리 중 오류가 발생했습니다.\n" + errMsg);
+        return;
+    }
+    switch (svcId) {
+        case "search":
+            if (dsList.rowcount == 0) alert("조회된 데이터가 없습니다.");
+            break;
+        case "save":
+            alert("저장되었습니다.");
+            fn_search();                     // 저장 후 다시 조회
+            break;
+    }
+}
+```
+- 서버 예외 메시지를 그대로 사용자에게 보여 주지 마세요(SQL·테이블명 노출). 서버에서 **사용자용 메시지**로 바꿔 `ErrorMsg` 에 담는 것이 원칙
+
+@@ 동기 / 비동기 호출 :: 비동기 동기 async sync transaction 순서 연속호출 콜백순서
+`transaction` 은 기본이 **비동기**입니다. 호출 다음 줄에서 결과 Dataset 을 쓰면 아직 비어 있습니다.
+```xp
+// 틀린 예
+transaction("search", sUrl, sIn, "dsList=output", "", "fn_callback");
+trace(dsList.rowcount);          // 0 — 아직 응답 전
+
+// 맞는 예: 결과는 콜백에서 사용, 순서가 필요한 호출은 콜백에서 이어서 호출
+function fn_callback(svcId, errCd, errMsg) {
+    if (errCd < 0) return;
+    if (svcId == "searchCode") fn_search();   // 코드 조회 끝난 뒤 본 조회
+}
+```
+- 동기 호출(7번째 인자 `false`)은 응답까지 화면이 멈추므로 꼭 필요할 때만 사용
+
+@@ 저장 (추가·수정·삭제 한 번에) :: 저장 save 행상태 rowtype insert update delete 변경행 :U 저장전 체크
+```xp
+function fn_save()
+{
+    if (!fn_isChanged(dsList)) { alert("변경된 내용이 없습니다."); return; }
+    if (!fn_validate()) return;
+    if (!confirm("저장하시겠습니까?")) return;
+    transaction("save", "svc::contract/save.do", "input=dsList:U", "", "", "fn_callback");
+}
+
+function fn_isChanged(ds)
+{
+    if (ds.getDeletedRowCount() > 0) return true;
+    for (var i = 0; i < ds.rowcount; i++) {
+        var t = ds.getRowType(i);
+        if (t == Dataset.ROWTYPE_INSERT || t == Dataset.ROWTYPE_UPDATE) return true;
+    }
+    return false;
+}
+```
+행 상태 값: `ROWTYPE_NORMAL`(1) `ROWTYPE_INSERT`(2) `ROWTYPE_UPDATE`(4) `ROWTYPE_DELETE`(8)
+
+# Dataset 다루기
+@@ Dataset 값 읽기 / 쓰기 :: dataset getcolumn setcolumn rowcount rowposition 값 읽기 쓰기 행 현재행
+```xp
+var n   = dsList.rowcount;                         // 행 수
+var cur = dsList.rowposition;                      // 현재 선택 행 (없으면 -1)
+var v   = dsList.getColumn(cur, "POLICY_NO");      // 값 읽기 (컬럼명 또는 인덱스)
+dsList.setColumn(cur, "STATUS", "Y");              // 값 쓰기 → 행 상태가 UPDATE 로 바뀜
+var org = dsList.getOrgColumn(cur, "STATUS");      // 수정 전 원래 값
+
+for (var i = 0; i < dsList.rowcount; i++) {
+    trace(i + " : " + dsList.getColumn(i, "CUST_NM"));
+}
+```
+
+@@ 행 추가 / 삭제 :: addrow insertrow deleterow 행추가 행삭제 clear cleardata 체크된행 삭제
+```xp
+var r = dsList.addRow();                     // 맨 끝에 추가, 추가된 행 번호 반환
+dsList.setColumn(r, "USE_YN", "Y");
+dsList.insertRow(0);                         // 맨 위에 추가
+
+dsList.deleteRow(dsList.rowposition);        // 현재 행 삭제 (저장 시 DELETE 로 전송)
+
+// 체크된 행 삭제는 뒤에서부터 (앞에서 지우면 번호가 밀림)
+for (var i = dsList.rowcount - 1; i >= 0; i--) {
+    if (dsList.getColumn(i, "CHK") == "1") dsList.deleteRow(i);
+}
+
+dsList.clearData();                          // 데이터만 비움 (컬럼 정의 유지)
+```
+
+@@ 검색 / 필터 / 정렬 / 집계 :: findrow findrowexpr filter keystring 정렬 필터 찾기 getsum getcasecount 합계 건수
+```xp
+var r1 = dsList.findRow("POLICY_NO", "P2026000123");           // 값으로 찾기, 없으면 -1
+var r2 = dsList.findRowExpr("STATUS=='Y' && AMT > 100000");      // 조건식으로 찾기
+
+dsList.filter("STATUS=='Y'");          // 보이는 행 거르기 (rowcount 도 줄어듦)
+dsList.filter("");                     // 필터 해제
+
+dsList.keystring = "S:+CUST_NM-AMT";   // 정렬: 고객명 오름차순, 금액 내림차순
+dsList.keystring = "";                 // 정렬 해제
+
+var total = dsList.getSum("AMT");                       // 합계
+var cnt   = dsList.getCaseCount("STATUS=='Y'");         // 조건 건수
+var mx    = dsList.getMax("AMT");
+```
+- **필터 중에는 rowcount 가 필터 후 기준**입니다. 저장 전에 필터를 풀지 않으면 숨은 행을 빠뜨리는 실수가 생김
+
+@@ Dataset 복사 / 합치기 / 초기화 :: copydata appenddata assign 복사 합치기 reset applychange 원복 변경취소
+```xp
+dsBackup.copyData(dsList);            // 컬럼 + 데이터 통째로 복사
+dsTarget.appendData(dsList);          // 뒤에 이어 붙이기 (컬럼명 같은 것끼리)
+
+dsList.reset();                       // 마지막 조회(또는 applyChange) 상태로 되돌리기 = 변경 취소
+dsList.applyChange();                 // 현재 상태를 "원래 값"으로 확정 (행 상태가 NORMAL 로)
+```
+
+@@ 컬럼 추가 / Dataset 동적 생성 :: addcolumn 컬럼추가 동적 dataset 생성 new dataset
+```xp
+var ds = new Dataset;
+ds.name = "dsTemp";
+ds.addColumn("CODE", "string", 10);
+ds.addColumn("AMT", "bigdecimal");
+this.addChild("dsTemp", ds);          // 폼에 등록 (transaction 에서 이름으로 쓰려면 필요)
+
+dsList.addColumn("CHK", "string", 1); // 기존 Dataset 에 체크박스용 컬럼 추가
+```
+- 금액은 `bigdecimal` 타입 권장 (`float` 은 소수 오차 발생)
+
+@@ 대량 데이터 처리 속도 (enableevent) :: 성능 느림 대량 enableevent 루프 속도 그리드 갱신
+루프에서 `setColumn` 을 많이 하면 매번 그리드가 다시 그려져 느립니다.
+```xp
+dsList.enableevent = false;           // 이벤트·화면 갱신 중지
+for (var i = 0; i < dsList.rowcount; i++) {
+    dsList.setColumn(i, "CHK", "1");
+}
+dsList.enableevent = true;            // 반드시 다시 켜기 (try/finally 처럼)
+```
+
+# 화면 / 공통
+@@ 팝업 열기 / 값 주고받기 :: 팝업 popup open dialog 모달 인자 전달 반환값 close
+⚠ XPLATFORM 9.x 기준입니다. 넥사크로(showModal)와 다르며, 사내 공통 팝업 함수가 있으면 그것을 쓰세요.
+```xp
+// 부모 화면: 모달 팝업 (닫힐 때까지 대기, 반환값 받기)
+var oArg = { custNo: dsList.getColumn(dsList.rowposition, "CUST_NO") };
+var rtn = this.dialog("popCust", "frm::POP_CUST.xfdl", oArg, "", 0, 0, 600, 400);
+if (rtn != null && rtn != "") edtCustNm.value = rtn;
+
+// 팝업 화면: 인자 읽기 / 닫으며 값 돌려주기
+var custNo = this.parent.custNo;      // 전달된 인자 (⚠ 접근 방식은 버전·공통 모듈 확인)
+this.close(dsCust.getColumn(dsCust.rowposition, "CUST_NM"));
+```
+- 모달리스(화면 뒤 조작 가능)는 `open()` 을 씁니다
+
+@@ 전역 변수 / 전역 Dataset :: 전역변수 application gv global dataset 공통코드 로그인정보 gds
+```xp
+application.gv_userId                 // ADL(application)에 정의한 전역 변수
+application.gds_code                  // 전역 Dataset (공통코드 등)
+
+var r = application.gds_code.findRowExpr("GRP_CD=='PAY_CYCLE' && CD=='12'");
+var nm = application.gds_code.getColumn(r, "CD_NM");
+```
+- 전역 Dataset 은 모든 화면이 공유하므로 **화면에서 filter/정렬을 걸었다면 꼭 해제**하세요 (다른 화면에도 영향)
+
+@@ 입력값 검증 (필수·길이·날짜) :: 검증 validation 필수입력 길이 체크 바이트 날짜 유효성 숫자
+```xp
+function fn_validate()
+{
+    for (var i = 0; i < dsList.rowcount; i++) {
+        var t = dsList.getRowType(i);
+        if (t != Dataset.ROWTYPE_INSERT && t != Dataset.ROWTYPE_UPDATE) continue;
+
+        if (fn_isEmpty(dsList.getColumn(i, "CUST_NM"))) {
+            alert((i + 1) + "번째 행: 고객명은 필수입니다.");
+            dsList.rowposition = i;
+            grdList.setCellPos(grdList.getBindCellIndex("body", "CUST_NM"));
+            grdList.showEditor(true);
+            return false;
+        }
+        if (fn_byteLen(dsList.getColumn(i, "ADDR")) > 200) {
+            alert((i + 1) + "번째 행: 주소는 200바이트(한글 100자)까지 입력할 수 있습니다.");
+            return false;
+        }
+    }
+    return true;
+}
+
+function fn_isEmpty(v) { return v == null || String(v).trim() == ""; }
+
+// DB 컬럼이 VARCHAR2(n BYTE) + 한글 2바이트(MS949)/3바이트(UTF-8) 일 때
+function fn_byteLen(s, utf8)
+{
+    if (s == null) return 0;
+    s = String(s); var n = 0;
+    for (var i = 0; i < s.length; i++) n += s.charCodeAt(i) > 127 ? (utf8 ? 3 : 2) : 1;
+    return n;
+}
+```
+⚠ `String.trim()` 이 없는 런타임이면 `String(v).replace(/^\s+|\s+$/g, "")` 를 쓰세요. DB 캐릭터셋(`NLS_CHARACTERSET`)에 따라 한글 바이트 수가 다릅니다.
+
+@@ 날짜 / 금액 문자열 처리 :: 날짜 포맷 yyyymmdd 오늘날짜 금액 콤마 문자열 lpad 자리수
+```xp
+function fn_today()                         // "20261216"
+{
+    var d = new Date();
+    return d.getFullYear() + fn_lpad(d.getMonth() + 1, 2) + fn_lpad(d.getDate(), 2);
+}
+function fn_lpad(v, len) { v = String(v); while (v.length < len) v = "0" + v; return v; }
+
+function fn_addMonth(ymd, n)                // "20260131", 1 → "20260228" (말일 보정)
+{
+    var y = parseInt(ymd.substr(0, 4), 10), m = parseInt(ymd.substr(4, 2), 10) - 1 + n, d = parseInt(ymd.substr(6, 2), 10);
+    var last = new Date(y, m + 1, 0).getDate();
+    var r = new Date(y, m, Math.min(d, last));
+    return r.getFullYear() + fn_lpad(r.getMonth() + 1, 2) + fn_lpad(r.getDate(), 2);
+}
+
+function fn_comma(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+```
+- 화면 표시용 금액·날짜 서식은 가능하면 **컴포넌트 mask / displaytype** 으로 처리 (값은 숫자·yyyyMMdd 그대로 유지)
+
+@@ 그리드 자주 쓰는 처리 :: grid 그리드 셀 값 선택행 체크박스 전체선택 셀위치 getcellvalue 바인드
+```xp
+var col = grdList.getBindCellIndex("body", "AMT");     // 바인드 컬럼 → 셀 인덱스
+var txt = grdList.getCellText(dsList.rowposition, col); // 화면에 보이는 텍스트(서식 적용)
+
+// 헤더 체크박스로 전체 선택
+function grdList_onheadclick(obj, e)
+{
+    if (e.col != obj.getBindCellIndex("body", "CHK")) return;
+    var v = obj.getCellProperty("head", e.cell, "text") == "1" ? "0" : "1";
+    obj.setCellProperty("head", e.cell, "text", v);
+    dsList.enableevent = false;
+    for (var i = 0; i < dsList.rowcount; i++) dsList.setColumn(i, "CHK", v);
+    dsList.enableevent = true;
+}
+```
+- 셀 배경색 조건 표시는 셀 속성에 expr 사용 예: `background` → `expr:STATUS=='E'?'#ffe0e0':''`
+
+@@ 디버깅 (trace / 통신 데이터 보기) :: 디버깅 trace 로그 통신 데이터 확인 fiddler 개발자도구 xml 보기 savexml
+```xp
+trace("dsSearch=" + dsSearch.saveXML());       // Dataset 전체를 XML 문자열로 (Output 창)
+trace("row=" + dsList.rowposition + ", status=" + dsList.getRowType(dsList.rowposition));
+```
+- 통신 내용을 직접 보려면 PC 의 로컬 프록시 도구(Fiddler 등)로 요청·응답 본문을 확인. 데이터 타입이 Binary·압축이면 읽기 어려우니 개발 중엔 XML(0) / SSV(2) 로 호출 (⚠ 값 의미는 버전 매뉴얼 확인)
+- 서버 쪽은 Controller 진입 시 받은 Dataset 건수·변수를 로그로 남겨 두면 "화면에서 안 보낸 건지, 서버가 못 받은 건지" 바로 구분됩니다
+
+@@ 배포 후 옛 화면이 보일 때 (캐시) :: 캐시 cache 배포 반영 안됨 옛화면 cachelevel update 버전 갱신
+XPLATFORM 런타임은 화면(xfdl)·스크립트를 PC 에 캐시합니다.
+- TypeDefinition → Services 의 `cachelevel`: `dynamic`(서버 변경 시 갱신), `static`(한 번 받으면 갱신 안 함), `none`, `session`. 업무 화면 서비스가 `static` 이면 배포가 반영되지 않음
+- 즉시 확인이 필요하면 사용자 PC 의 XPLATFORM 캐시 폴더를 지우고 재실행 (⚠ 경로는 설치 버전·사내 배포 방식에 따라 다름 → 사내 가이드 확인)
+- 업데이트 모듈(Update 설정)을 쓰는 경우 버전 번호를 올려야 클라이언트가 새로 받음
+
+# 서버 쪽 (Java X-API)
+@@ X-API 로 요청 받고 응답 보내기 (Java) :: x-api xapi platformdata dataset variablelist httpplatformrequest httpplatformresponse 서버 java errorcode
+Anyframe 공통 모듈이 이 부분을 감싸 두는 경우가 많습니다. 공통 모듈이 있으면 그것을 쓰고, 아래는 원리 이해용입니다. (Java 6 문법)
+```java
+import com.tobesoft.xplatform.data.*;
+import com.tobesoft.xplatform.tx.*;
+
+public void handle(HttpServletRequest request, HttpServletResponse response) throws Exception {
+    PlatformData out = new PlatformData();
+    VariableList outVar = out.getVariableList();
+    try {
+        HttpPlatformRequest req = new HttpPlatformRequest(request);
+        req.receiveData();
+        PlatformData in = req.getData();
+
+        DataSet dsIn = in.getDataSet("input");                  // 화면의 "input=dsSearch"
+        String userId = in.getVariableList().getString("userId");
+        String policyNo = dsIn.getString(0, "POLICY_NO");
+
+        DataSet dsOut = new DataSet("output");                  // 화면의 "dsList=output"
+        dsOut.addColumn("POLICY_NO", DataTypes.STRING, 20);
+        dsOut.addColumn("PREM", DataTypes.BIG_DECIMAL);
+        int r = dsOut.newRow();
+        dsOut.set(r, "POLICY_NO", policyNo);
+        dsOut.set(r, "PREM", new java.math.BigDecimal("125000"));
+        out.addDataSet(dsOut);
+
+        outVar.add("ErrorCode", 0);
+        outVar.add("ErrorMsg", "SUCC");
+    } catch (Exception e) {
+        log.error("조회 실패", e);
+        outVar.add("ErrorCode", -1);
+        outVar.add("ErrorMsg", "조회 중 오류가 발생했습니다.");      // 사용자용 메시지
+    }
+    HttpPlatformResponse res = new HttpPlatformResponse(response, PlatformType.CONTENT_TYPE_XML, "UTF-8");
+    res.setData(out);
+    res.sendData();
+}
+```
+⚠ 상수 이름(`DataTypes` / `PlatformDataType` 등)은 X-API 버전에 따라 다를 수 있으니 프로젝트의 jar 를 기준으로 확인하세요.
+
+@@ X-API 로 변경 행(추가·수정·삭제) 처리 :: x-api rowtype 행상태 row_type_inserted updated deleted removed 저장 처리 삭제행
+```java
+DataSet ds = in.getDataSet("input");          // 화면에서 "input=dsList:U" 로 보냄
+
+// 1) 삭제된 행은 별도 영역에 있음 (먼저 처리)
+for (int i = 0; i < ds.getRemovedRowCount(); i++) {
+    String key = ds.getRemovedData(i, "POLICY_NO").toString();
+    dao.delete(key);
+}
+// 수정 → 추가
+for (int i = 0; i < ds.getRowCount(); i++) {
+    if (ds.getRowType(i) == DataSet.ROW_TYPE_UPDATED) dao.update(toMap(ds, i));
+}
+for (int i = 0; i < ds.getRowCount(); i++) {
+    if (ds.getRowType(i) == DataSet.ROW_TYPE_INSERTED) dao.insert(toMap(ds, i));
+}
+
+private Map<String, Object> toMap(DataSet ds, int row) {
+    Map<String, Object> m = new HashMap<String, Object>();       // Java 6: 다이아몬드(<>) 불가
+    for (int c = 0; c < ds.getColumnCount(); c++) {
+        m.put(ds.getColumn(c).getName(), ds.getObject(row, c));
+    }
+    return m;
+}
+```
+- **삭제 → 수정 → 추가** 순서로 처리해야 PK 를 바꿔 다시 넣는 경우 충돌(ORA-00001)이 나지 않습니다
+- 전체를 **하나의 트랜잭션**(Service 메서드)에서 처리해야 중간 실패 시 전부 롤백

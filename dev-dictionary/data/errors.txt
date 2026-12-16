@@ -1,0 +1,386 @@
+!meta err|오류 메시지 사전|sql
+# 읽는 법
+@@ 스택트레이스 읽는 법 (어디부터 봐야 하나) :: 스택트레이스 stacktrace 읽는법 caused by 오류 분석 예외 로그 보는법 원인 찾기
+긴 오류 로그는 **3군데만** 보면 됩니다.
+1. **맨 아래쪽 `Caused by:`** → 진짜 원인 (위쪽 예외들은 이걸 감싼 것)
+2. 그 `Caused by` 바로 밑에서 **우리 회사 패키지(`kr.co…`)가 처음 나오는 줄** → 우리 코드 어디서 터졌는지 (파일명:줄번호)
+3. 메시지에 **ORA- 번호**가 있으면 → 이 사전에서 그 번호 검색
+```text
+org.springframework.jdbc.UncategorizedSQLException: SqlMapClient operation; ...      ← 포장지
+    at org.springframework...                                                         ← 프레임워크 (건너뜀)
+Caused by: java.sql.SQLException: ORA-01722: 수치가 부적합합니다                         ← ① 진짜 원인
+    at oracle.jdbc.driver...                                                          ← 드라이버 (건너뜀)
+    at kr.co.company.contract.dao.ContractDao.selectList(ContractDao.java:58)         ← ② 우리 코드 위치
+    at kr.co.company.contract.service.impl.ContractServiceImpl.search(ContractServiceImpl.java:41)
+```
+```bash
+grep -n "Caused by" app.log | tail -20
+grep -n -A 3 "Caused by" app.log | grep "kr\.co" | sort | uniq -c | sort -rn | head
+```
+
+# Oracle: SQL 작성
+@@ ORA-00001 무결성 제약 조건 위배 (중복 키) :: ora-00001 unique constraint violated 무결성 제약 조건 위배 중복 pk 중복키 이미존재
+**뜻**: PK·UNIQUE 인덱스에 이미 있는 값을 넣으려 함.
+- 같은 데이터를 두 번 저장(버튼 더블클릭, 재전송)
+- `MAX+1` 채번 동시 실행
+- 화면에서 행을 삭제 후 같은 키로 다시 추가 → 서버가 **INSERT 를 DELETE 보다 먼저** 처리
+```sql
+-- 메시지의 제약조건 이름으로 어떤 컬럼인지 확인
+SELECT table_name, column_name, position FROM all_cons_columns
+ WHERE constraint_name = 'PK_TB_CONTRACT' ORDER BY position;
+```
+**조치**: 시퀀스 채번, 저장 버튼 중복 클릭 방지, 저장 순서 삭제→수정→추가, 필요 시 `MERGE`.
+
+@@ ORA-00054 리소스 사용 중 (NOWAIT / 락) :: ora-00054 resource busy nowait 리소스가 사용 중 락 lock ddl 실패 테이블 잠김
+**뜻**: 다른 세션이 잡고 있는 행·테이블을 `NOWAIT`(또는 DDL)로 잡으려 함. 운영 중 `ALTER TABLE`, 인덱스 생성 시 자주 발생.
+```sql
+-- 누가 그 테이블을 잡고 있나
+SELECT s.sid, s.serial#, s.username, s.machine, s.program, s.status, s.last_call_et
+  FROM v$locked_object lo JOIN dba_objects o ON o.object_id = lo.object_id
+  JOIN v$session s ON s.sid = lo.session_id
+ WHERE o.object_name = 'TB_CONTRACT';
+```
+**조치**: 해당 세션이 커밋/롤백하도록 확인(툴에서 커밋 안 하고 둔 개발자 세션이 흔함). DDL 은 업무 외 시간에. 세션 KILL 은 DBA 와 협의.
+
+@@ ORA-00060 교착 상태 (deadlock) :: ora-00060 deadlock detected 교착상태 데드락 자원 대기중 교착
+**뜻**: 두 세션이 서로 상대가 잡은 행을 기다림. Oracle 이 한쪽 문장을 실패시킴.
+- 같은 테이블들을 **서로 다른 순서로** 수정하는 두 업무(A: 계약→고객, B: 고객→계약)
+- FK 컬럼에 **인덱스가 없어서** 부모 수정 시 자식 테이블 전체 잠금
+**조치**: 수정 순서 통일(예: 항상 키 오름차순), FK 컬럼 인덱스 생성. DB 서버의 trace 파일(alert 로그에 경로 표시)에 관련 SQL 이 남음 → DBA 요청.
+
+@@ ORA-00904 부적합한 식별자 :: ora-00904 invalid identifier 부적합한 식별자 컬럼 없음 컬럼명 오타
+**뜻**: 없는 컬럼 이름. 오타, 다른 테이블의 컬럼, 별칭을 같은 레벨 WHERE 에서 사용, 큰따옴표로 만든 소문자 컬럼.
+```sql
+SELECT column_name FROM all_tab_columns WHERE table_name = 'TB_CONTRACT' AND column_name LIKE '%DT%';
+-- 별칭은 WHERE 에서 못 씀
+SELECT PREM * 12 AS YEAR_PREM FROM TB_CONTRACT WHERE YEAR_PREM > 100;   -- ORA-00904
+```
+
+@@ ORA-00942 테이블 또는 뷰가 존재하지 않음 :: ora-00942 table or view does not exist 테이블 없음 권한 시노님 스키마
+**뜻**: 테이블이 없거나 **권한·시노님이 없어 안 보임**. 개발 DB 에선 되는데 운영에서만 나면 대부분 권한/시노님 누락.
+```sql
+SELECT owner, object_name, object_type FROM all_objects WHERE object_name = 'TB_CONTRACT';
+SELECT * FROM all_synonyms WHERE synonym_name = 'TB_CONTRACT';
+SELECT grantee, privilege FROM all_tab_privs WHERE table_name = 'TB_CONTRACT';
+```
+**조치**: `스키마.테이블` 로 확인 → 앱 계정에 GRANT + SYNONYM 생성 요청(DBA).
+
+@@ ORA-00911 / ORA-00933 문자가 부적합 / SQL 종료 오류 :: ora-00911 invalid character 문자가 부적합합니다 ora-00933 sql command not properly ended 세미콜론
+- **ORA-00911**: JDBC·iBatis SQL 끝에 **세미콜론(;)** 을 붙임 (툴에서 복사해 올 때 흔함), 전각 문자·특수 공백
+- **ORA-00933**: 문장이 엉뚱한 곳에서 끝남. 동적 조건으로 `AND` 가 하나 더 붙거나, `ORDER BY` 뒤에 무언가, `AS` 를 테이블 별칭에 씀(`FROM T AS A` 는 Oracle 불가)
+
+@@ ORA-00936 / ORA-00907 표현식 누락 / 우괄호 누락 :: ora-00936 missing expression 누락된 표현식 ora-00907 missing right parenthesis 우괄호 동적쿼리 콤마
+- **ORA-00936**: `SELECT , A` 처럼 비어 있는 자리. 동적 쿼리에서 조건이 빠지면서 `WHERE AND`, `IN ()` 이 된 경우가 많음
+- **ORA-00907**: 괄호 짝이 안 맞음. 또는 괄호 안에 허용 안 되는 구문(서브쿼리 안 `ORDER BY` 일부 경우)
+- 실행된 실제 SQL(로그)을 툴에 붙여 보면 바로 보입니다
+
+@@ ORA-00918 / 00979 / 00937 (애매한 열, GROUP BY) :: ora-00918 column ambiguously defined 열의 정의가 애매합니다 ora-00979 not a group by expression ora-00937 단일 그룹 그룹함수
+- **ORA-00918**: 조인한 두 테이블에 같은 컬럼명 → `A.POLICY_NO` 처럼 별칭 붙이기
+- **ORA-00979**: SELECT 에 있는 일반 컬럼이 GROUP BY 에 없음
+- **ORA-00937**: GROUP BY 없이 `SUM()` 과 일반 컬럼을 같이 SELECT
+
+@@ ORA-01722 수치가 부적합합니다 :: ora-01722 invalid number 수치가 부적합합니다 숫자 변환 오류 문자 숫자 비교 to_number
+**뜻**: 숫자로 바꿀 수 없는 문자를 숫자로 변환하려 함.
+- **문자 컬럼 = 숫자 값** 비교: `WHERE CUST_NO = 123` → Oracle 이 컬럼 전체를 `TO_NUMBER` → 'A123' 같은 행에서 터짐 (+ 인덱스도 안 탐)
+- `TO_NUMBER(컬럼)` 에 공백·콤마·빈 문자 섞인 데이터
+```sql
+WHERE CUST_NO = '123'                 -- 타입 맞추기 (문자 컬럼엔 문자로)
+SELECT * FROM TB_X WHERE NOT REGEXP_LIKE(AMT_TXT, '^-?[0-9]+(\.[0-9]+)?$');   -- 범인 행 찾기
+```
+
+@@ ORA-01400 / ORA-01407 NULL 을 넣을 수 없음 :: ora-01400 cannot insert null null을 삽입할 수 없습니다 ora-01407 not null 필수 컬럼
+**뜻**: NOT NULL 컬럼에 NULL. 메시지에 `("스키마"."테이블"."컬럼")` 이 나오니 그 컬럼 값이 왜 비었는지 확인.
+- 화면 Dataset 컬럼명과 SQL 파라미터 이름 **대소문자 불일치**(맵 키가 달라 null 로 들어감)
+- 빈 문자열 `''` 은 Oracle 에서 **NULL** 입니다
+
+@@ ORA-01403 / ORA-01422 / ORA-01427 (행이 없음 / 너무 많음) :: ora-01403 no data found 데이터를 찾을 수 없습니다 ora-01422 exact fetch returns more ora-01427 single-row subquery returns more than one row 단일 행 하위 질의
+- **ORA-01403**: PL/SQL `SELECT INTO` 결과 0건 → `EXCEPTION WHEN NO_DATA_FOUND` 처리
+- **ORA-01422**: PL/SQL `SELECT INTO` 결과 2건 이상
+- **ORA-01427**: `= (SELECT ...)` 서브쿼리가 2건 이상 → 조건이 덜 걸림(이력 테이블에서 최신 1건 조건 누락이 흔함)
+```sql
+-- 최신 1건만
+WHERE H.SEQ = (SELECT MAX(SEQ) FROM TB_HIST WHERE POLICY_NO = H.POLICY_NO)
+```
+
+@@ ORA-01438 / ORA-12899 값이 너무 큼 (자릿수·길이 초과) :: ora-01438 value larger than specified precision 자릿수 ora-12899 value too large for column 열에 대한 값이 너무 큼 바이트 한글
+- **ORA-01438**: `NUMBER(5,2)` 에 1000 같은 큰 숫자
+- **ORA-12899**: 문자열이 컬럼 길이 초과. 메시지에 `(실제: 32, 최대값: 30)` 표시. **한글은 바이트 기준**(UTF-8 이면 한 글자 3바이트) 이라 화면 글자 수 제한과 어긋나는 경우가 많음
+```sql
+SELECT value FROM nls_database_parameters WHERE parameter = 'NLS_CHARACTERSET';   -- AL32UTF8 / KO16MSWIN949
+SELECT LENGTHB('홍길동') FROM dual;
+```
+
+@@ ORA-01476 제수가 0 입니다 :: ora-01476 divisor is equal to zero 제수가 0 나누기 0 비율 계산
+```sql
+SELECT PAID_AMT / NULLIF(TOT_AMT, 0) AS RATE FROM ...          -- 0 이면 NULL
+SELECT DECODE(TOT_AMT, 0, 0, PAID_AMT / TOT_AMT) AS RATE FROM ...
+```
+
+@@ ORA-01861 / 01830 / 01843 / 01847 날짜 형식 오류 :: ora-01861 literal does not match format string 리터럴이 형식 문자열과 일치 ora-01830 ora-01843 not a valid month ora-01847 날짜 to_date 형식
+- **01861**: `TO_DATE('2026-12-16', 'YYYYMMDD')` 처럼 형식이 다름, 또는 **형식 없이** 문자를 DATE 컬럼과 비교(세션 NLS 에 따라 됐다 안 됐다 함)
+- **01830**: 형식보다 문자열이 김 (`'20261216123000'` 을 `'YYYYMMDD'` 로)
+- **01843 / 01847**: 13월, 2월 30일 같은 잘못된 날짜 데이터
+```sql
+WHERE CONT_DT = TO_DATE(#contDt#, 'YYYYMMDD')     -- 항상 형식 명시
+-- 잘못된 날짜 문자열 찾기 (11g)
+SELECT * FROM TB_X WHERE NOT REGEXP_LIKE(DT, '^(19|20)[0-9]{2}(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])$');
+```
+
+@@ ORA-02291 / ORA-02292 부모 키 없음 / 자식 레코드 존재 :: ora-02291 parent key not found 부모 키가 없습니다 ora-02292 child record found 자식 레코드 fk 외래키
+- **02291**: 자식 INSERT 인데 FK 가 가리키는 부모 행이 없음 → 부모 먼저 저장했는지, 코드값 오타
+- **02292**: 부모 DELETE 인데 자식 행이 남아 있음 → 자식 먼저 삭제(또는 업무상 삭제 불가 안내)
+```sql
+SELECT a.table_name child, a.constraint_name, b.table_name parent
+  FROM all_constraints a JOIN all_constraints b ON b.constraint_name = a.r_constraint_name
+ WHERE a.constraint_name = 'FK_CONTRACT_CUST';
+```
+
+@@ ORA-01795 IN 목록 1000개 초과 :: ora-01795 maximum number of expressions in a list is 1000 in절 1000개 초과 목록에는 최대 1000개
+**조치**: 1000개씩 나눠서 `IN (…) OR COL IN (…)`, 또는 임시 테이블에 넣고 조인. **IN절 생성기** 페이지에서 자동으로 나눌 수 있습니다.
+
+@@ ORA-01008 / 부적합한 열 인덱스 (바인드 변수 개수 불일치) :: ora-01008 not all variables bound 일부 변수가 바인드되지 않았습니다 부적합한 열 인덱스 invalid column index 바인드 물음표
+- SQL 의 `?` 개수와 넘긴 값 개수가 다름
+- iBatis/MyBatis: **주석 안의 `#var#`**, 작은따옴표 안에 넣은 `'#var#'`(문자로 취급되어 바인드 안 됨)
+```xml
+WHERE CUST_NM LIKE '%#custNm#%'          <!-- 틀림 -->
+WHERE CUST_NM LIKE '%' || #custNm# || '%' <!-- 맞음 -->
+```
+
+@@ 부적합한 열 유형: 1111 (Invalid column type) :: 부적합한 열 유형 1111 invalid column type null 바인드 jdbctype ibatis mybatis
+iBatis/MyBatis 로 **null 값**을 바인드할 때 타입을 몰라 나는 오류.
+**조치**: `#email:VARCHAR#` (iBatis) / `#{email,jdbcType=VARCHAR}` (MyBatis), 또는 전역 `jdbcTypeForNull` 설정. → Anyframe/iBatis 분류 참고.
+
+@@ ORA-01461 / ORA-01704 긴 문자열 (4000 바이트 초과) :: ora-01461 can bind a long value only for insert into a long column ora-01704 string literal too long 4000 clob 긴문자열
+- VARCHAR2 한도(4000바이트, 11g SQL 기준)를 넘는 문자열을 바인드·리터럴로 넣음
+- **조치**: 컬럼을 CLOB 으로, 바인드 타입을 `CLOB` 으로 지정. SQL 에 긴 문자열을 직접 이어 붙이지 않기
+
+@@ ORA-30926 MERGE 안정적인 행 집합을 가져올 수 없음 :: ora-30926 unable to get a stable set of rows merge 중복 using 절
+**뜻**: `MERGE ... USING` 쪽에 같은 키가 **2건 이상** → 대상 한 행을 두 번 수정하려 함.
+```sql
+-- USING 쪽 중복 확인
+SELECT POLICY_NO, COUNT(*) FROM (USING 서브쿼리) GROUP BY POLICY_NO HAVING COUNT(*) > 1;
+```
+
+# Oracle: 운영 / 접속
+@@ ORA-01555 스냅샷이 너무 오래됨 :: ora-01555 snapshot too old 스냅샷이 너무 오래 됨 undo 장시간 쿼리 배치
+**뜻**: 오래 도는 조회가 시작 시점 데이터를 읽어야 하는데, 그 사이 다른 세션 변경으로 UNDO 가 덮어써짐.
+- 대량 배치에서 조회 커서를 열어 둔 채 **같은 테이블을 수정하며 중간중간 커밋**
+- 야간 대형 조회 + 동시 대량 변경
+**조치**: 쿼리 튜닝(실행 시간 단축), 커밋 간격 조정, 작업 시간 분리. UNDO 크기·보존 시간은 DBA 검토.
+
+@@ ORA-01652 / 01653 / 01654 공간 부족 (TEMP / 테이블스페이스) :: ora-01652 unable to extend temp segment temp ora-01653 ora-01654 unable to extend table index 테이블스페이스 부족 확장 공간부족
+- **01652 (TEMP)**: 대량 정렬·해시 조인·`DISTINCT`·`GROUP BY` 가 TEMP 를 다 씀 → 보통 **나쁜 실행계획 / 조건 누락 쿼리**가 원인
+- **01653 / 01654**: 테이블·인덱스가 늘어날 공간이 없음 → DBA 에 테이블스페이스 증설 요청
+```sql
+SELECT tablespace_name, ROUND(SUM(bytes)/1024/1024) AS free_mb FROM dba_free_space GROUP BY tablespace_name;
+SELECT s.sid, s.username, s.sql_id, u.tablespace, ROUND(u.blocks*8/1024) AS mb     -- 블록 8K 가정
+  FROM v$tempseg_usage u JOIN v$session s ON s.saddr = u.session_addr ORDER BY u.blocks DESC;
+```
+
+@@ ORA-04031 공유 메모리 할당 불가 :: ora-04031 unable to allocate shared memory 공유 메모리 shared pool 하드파싱 리터럴
+**뜻**: shared pool 부족. 앱 쪽 흔한 원인은 **바인드 변수를 안 쓴 SQL**(값마다 다른 SQL → 하드 파싱 폭증).
+- iBatis `$var$`, 자바에서 문자열 더하기로 SQL 생성
+```sql
+-- 리터럴 SQL 이 많은지 (앞 60자가 같은 SQL 이 수백 개)
+SELECT SUBSTR(sql_text, 1, 60) t, COUNT(*) FROM v$sql GROUP BY SUBSTR(sql_text, 1, 60) HAVING COUNT(*) > 100 ORDER BY 2 DESC;
+```
+
+@@ ORA-04068 / ORA-06508 패키지 상태 폐기 :: ora-04068 existing state of packages has been discarded 패키지의 기존 상태 ora-06508 패키지 재컴파일
+**뜻**: 사용 중인 PL/SQL 패키지가 재컴파일(배포)되어 기존 세션의 패키지 상태가 무효. 패키지 배포 직후 WAS 커넥션풀의 세션에서 **한 번씩** 발생.
+**조치**: 다시 호출하면 대개 정상. 반복되면 WAS 데이터소스 재시작(커넥션 재생성). 패키지 배포는 업무 외 시간에.
+
+@@ ORA-06502 / ORA-06512 PL/SQL 값 오류 / 줄 번호 :: ora-06502 numeric or value error 수치 또는 값 오류 문자열 버퍼 ora-06512 at line 줄에서 plsql
+- **06502**: 변수 길이보다 큰 값 대입(`VARCHAR2(10)` 에 20자), 숫자 변환 실패
+- **06512**: 오류 위치 안내. `at "APP.PKG_CONTRACT", line 152` → 그 패키지 152행
+```sql
+SELECT line, text FROM all_source WHERE name = 'PKG_CONTRACT' AND type = 'PACKAGE BODY' AND line BETWEEN 145 AND 160;
+```
+
+@@ ORA-01000 최대 열기 커서 수 초과 :: ora-01000 maximum open cursors exceeded 최대 열기 커서 수를 초과 커서 누수 resultset close
+**뜻**: 한 세션이 닫지 않은 커서가 한도(`open_cursors`) 초과. **Java 에서 ResultSet/Statement 를 close 하지 않음**(직접 JDBC 코드), 반복문 안에서 PreparedStatement 생성.
+```sql
+SELECT s.sid, s.machine, COUNT(*) cnt FROM v$open_cursor oc JOIN v$session s ON s.sid = oc.sid
+ GROUP BY s.sid, s.machine ORDER BY cnt DESC;
+```
+**조치**: finally 에서 close (Java 6 은 try-with-resources 없음 → Java 6 분류 "finally close" 참고).
+
+@@ ORA-01013 사용자 요청으로 취소 (쿼리 타임아웃) :: ora-01013 user requested cancel of current operation 취소를 요청합니다 쿼리 타임아웃 query timeout statement timeout
+**뜻**: JDBC `queryTimeout`(iBatis `defaultStatementTimeout`, 트랜잭션 타임아웃)에 걸려 드라이버가 취소.
+**조치**: 그 SQL 의 실행계획 확인(인덱스 미사용, 조건 누락), 락 대기였는지 확인. 타임아웃을 늘리는 건 마지막 수단.
+
+@@ ORA-01017 / 28000 / 28001 로그인 실패 / 계정 잠김 / 비밀번호 만료 :: ora-01017 invalid username password 로그인 실패 ora-28000 account is locked 계정 잠김 ora-28001 password expired 비밀번호 만료
+- **01017**: 아이디·비밀번호 틀림 (대소문자 구분, 11g 기본)
+- **28000**: 틀린 비밀번호로 여러 번 시도 → 잠김. **WAS 데이터소스 비밀번호를 안 바꾼 채 DB 비밀번호만 바꾸면** 풀이 재접속을 반복하다 잠김
+- **28001**: 비밀번호 만료 (프로파일 정책)
+```sql
+SELECT username, account_status, lock_date, expiry_date, profile FROM dba_users WHERE username = 'APP';
+```
+
+@@ ORA-12154 / 12505 / 12514 / 12541 접속 정보 / 리스너 오류 :: ora-12154 could not resolve the connect identifier tns ora-12505 sid ora-12514 listener does not currently know of service ora-12541 no listener 리스너 접속 오류
+- **12154**: tnsnames.ora 에 그 별칭이 없음 / 경로 다른 tnsnames 를 읽음
+- **12505**: URL 의 **SID** 가 틀림 (`@host:1521:ORCL`)
+- **12514**: **서비스 이름** 이 틀림 (`@//host:1521/ORCLSVC`) 또는 DB 가 아직 리스너에 등록 전(기동 직후)
+- **12541**: 그 호스트·포트에 리스너가 없음 (포트 오타, 리스너 다운, 방화벽)
+```bash
+tnsping ORCL
+lsnrctl status          # DB 서버에서: 등록된 서비스 목록
+```
+- JDBC URL: SID 방식 `jdbc:oracle:thin:@host:1521:SID` / 서비스 방식 `jdbc:oracle:thin:@//host:1521/SERVICE`
+
+@@ ORA-12519 / 12516 / 12520 적절한 서비스 처리기 없음 (접속 한도) :: ora-12519 tns no appropriate service handler found ora-12516 적절한 서비스 처리기 접속 폭주 processes sessions 커넥션 한도
+**뜻**: DB 의 `processes` / `sessions` 한도에 거의 도달해 새 접속을 거절.
+- WAS 를 늘리거나 풀 max 를 올려 (WAS 수 × max) 가 한도를 넘음
+- 커넥션 누수로 풀이 계속 새 접속을 만듦
+```sql
+SELECT resource_name, current_utilization, max_utilization, limit_value FROM v$resource_limit
+ WHERE resource_name IN ('processes', 'sessions');
+```
+
+@@ ORA-03113 / 17008 / 17002 접속 끊김 (통신 채널 EOF, Closed Connection) :: ora-03113 end-of-file on communication channel 통신 채널에 eof ora-17008 closed connection 접속 종료 ora-17002 io exception connection reset 네트워크 어댑터
+- **03113 / Closed Connection(17008)**: 쓰던 커넥션이 끊어져 있음. **방화벽 유휴 세션 정리**(오래 안 쓴 풀 커넥션), DB 재기동, DB 프로세스 비정상 종료
+- **17002 Io 예외: Connection reset / The Network Adapter could not establish the connection**: 네트워크·포트 불통 또는 DB 다운
+**조치**: 데이터소스에 **check-query(검증 쿼리)** 와 유휴 커넥션 정리 주기 설정 → 방화벽 타임아웃보다 짧게. DB alert 로그 확인(DBA).
+
+# Java 예외
+@@ NullPointerException :: nullpointerexception npe null 널 포인터 오류
+**뜻**: null 인 객체의 메서드·필드를 사용. 스택트레이스 **첫 줄(우리 코드)** 의 줄 번호에서 `.` 앞에 있는 것들이 후보.
+- 맵에서 꺼낸 값(`map.get("KEY")`) — 키 **대소문자** 다름, DB 값이 NULL
+- 조회 결과 0건인데 `list.get(0)` / 단건 조회 결과 null
+```java
+String stat = (String) m.get("STAT_CD");
+if ("10".equals(stat)) { ... }       // 상수.equals(변수) 로 쓰면 NPE 안 남
+```
+
+@@ ClassCastException (BigDecimal cannot be cast to …) :: classcastexception cannot be cast bigdecimal integer string 형변환 오류 hashmap 숫자
+**뜻**: 잘못된 형변환. iBatis `resultClass="hashmap"` 에서 **Oracle NUMBER 는 `BigDecimal`** 로 들어옵니다.
+```java
+int cnt = (Integer) m.get("CNT");                       // ClassCastException
+int cnt = ((Number) m.get("CNT")).intValue();          // OK
+BigDecimal amt = (BigDecimal) m.get("AMT");            // OK
+String dt = String.valueOf(m.get("CONT_DT"));          // DATE 는 java.sql.Timestamp/Date
+```
+
+@@ NumberFormatException :: numberformatexception for input string 숫자변환 parseint 빈문자열 공백 콤마
+`Integer.parseInt("")`, `parseInt("1,000")`, `parseInt(" 12")`, 범위 초과(`parseInt("3000000000")`) 등.
+```java
+String s = (v == null) ? "" : v.trim().replace(",", "");
+long n = s.length() == 0 ? 0L : Long.parseLong(s);
+```
+
+@@ OutOfMemoryError (Java heap space / PermGen / GC overhead / native thread) :: outofmemoryerror java heap space permgen space gc overhead limit exceeded unable to create new native thread 메모리 부족 oom
+- **Java heap space**: 대량 조회 결과를 한 번에 List 로(엑셀 다운로드 10만 건), 누수 → 힙 덤프 분석
+- **PermGen space** (Java 7 이하): 클래스 메모리 부족. 재배포를 반복할수록 증가 → 재기동, `-XX:MaxPermSize`
+- **GC overhead limit exceeded**: GC 만 하다 시간 다 씀 = 사실상 힙 부족
+- **unable to create new native thread**: 스레드 수가 OS 한도(`ulimit -u`) 초과 → 스레드 누수, 한도 확인
+→ JEUS/WebtoB 분류의 "힙 덤프" 항목 참고
+
+@@ StackOverflowError :: stackoverflowerror 무한재귀 재귀 호출 순환참조 tostring
+무한 재귀. 스택트레이스에 **같은 몇 줄이 수백 번 반복** → 그 메서드의 종료 조건 확인. 서로를 `toString()` 하는 순환 참조, 트리 구조(상위코드) 데이터의 순환도 원인.
+
+@@ ConcurrentModificationException :: concurrentmodificationexception 리스트 삭제 반복 중 수정 for each remove iterator
+for-each 로 돌면서 그 리스트를 `remove` / `add`. → `Iterator.remove()` 사용 또는 새 리스트에 담기.
+```java
+for (Iterator<Map<String, Object>> it = list.iterator(); it.hasNext();) {
+    if ("N".equals(it.next().get("USE_YN"))) it.remove();
+}
+```
+- 여러 스레드가 공유하는 `static` List/Map 을 수정할 때도 발생 → 공유 캐시는 `Collections.synchronizedMap` / `ConcurrentHashMap`
+
+@@ ClassNotFoundException / NoClassDefFoundError / NoSuchMethodError (jar 문제) :: classnotfoundexception noclassdeffounderror nosuchmethoderror jar 충돌 라이브러리 버전 배포 누락 클래스 없음
+- **ClassNotFoundException**: 그 클래스가 든 jar 가 `WEB-INF/lib`·클래스패스에 없음
+- **NoClassDefFoundError**: 컴파일 땐 있었는데 실행 시 없음, 또는 **static 초기화 실패** 후 재시도(로그 위쪽에 `ExceptionInInitializerError` 확인)
+- **NoSuchMethodError**: 같은 라이브러리의 **다른 버전 jar 가 두 개** → 엉뚱한 쪽이 로딩됨 (JEUS lib 와 앱 lib 중복 포함)
+```bash
+find /app/webapp/WEB-INF/lib $JEUS_HOME/lib -name "*.jar" | xargs -I{} sh -c 'unzip -l {} 2>/dev/null | grep -q "org/apache/commons/lang/StringUtils.class" && echo {}'
+```
+
+@@ UnsupportedClassVersionError (major.minor version) :: unsupportedclassversionerror unsupported major minor version 50 51 52 자바버전 불일치 컴파일 버전
+**뜻**: 더 높은 JDK 로 컴파일한 클래스를 낮은 JVM 에서 실행. `51.0` = Java 7, `52.0` = Java 8, `50.0` = Java 6.
+**조치**: 빌드 설정 `source/target 1.6` 확인, 새로 가져온 라이브러리가 Java 7+ 전용인지 확인. → Java 6 분류 참고.
+
+@@ SocketTimeoutException: Read timed out / ConnectException: Connection refused :: sockettimeoutexception read timed out connectexception connection refused connect timed out 대외 연계 타임아웃 거부
+- **Connection refused**: 상대 서버 그 포트에 프로그램이 안 떠 있음 (즉시 실패)
+- **connect timed out**: 방화벽에서 막힘 / 경로 없음 (한참 기다리다 실패)
+- **Read timed out**: 연결은 됐는데 응답이 설정 시간 안에 안 옴 → 상대 처리 지연. **재전송 시 중복 처리** 위험(입금·청약 등)이 있으니 상대방 처리 결과 확인 후 재처리
+```bash
+nc -zv 10.1.1.10 9443        # Linux 에서 포트 확인 (Windows: Test-NetConnection)
+```
+
+@@ SSLHandshakeException / PKIX path building failed :: sslhandshakeexception pkix path building failed unable to find valid certification path 인증서 tls 1.2 handshake_failure received fatal alert
+- **PKIX path building failed**: 상대 인증서(사설 CA)를 JVM 이 신뢰하지 않음 → JDK `cacerts` 에 CA 인증서 추가
+- **Received fatal alert: handshake_failure / protocol_version**: TLS 버전 불일치. **Java 6 은 TLS 1.2 를 기본 지원하지 않음** → Java 6 분류 "TLS 1.2" 항목 참고
+```bash
+keytool -list -keystore $JAVA_HOME/jre/lib/security/cacerts -storepass changeit | grep -i company
+keytool -importcert -alias company-ca -file company-ca.crt -keystore $JAVA_HOME/jre/lib/security/cacerts -storepass changeit
+```
+
+@@ Too many open files / Address already in use :: too many open files 파일핸들 ulimit address already in use bindexception 포트 사용중
+- **Too many open files**: 프로세스의 파일·소켓 개수 한도 초과. 파일·소켓·커넥션을 닫지 않는 누수 또는 한도가 작음
+```bash
+ls /proc/<PID>/fd | wc -l
+cat /proc/<PID>/limits | grep "open files"
+```
+- **BindException: Address already in use**: 그 포트를 이미 다른 프로세스가 씀 (이전 프로세스가 덜 죽음) → `netstat -anp | grep :포트` / `lsof -i :포트`
+
+# Spring / iBatis 오류
+@@ CannotGetJdbcConnectionException / 커넥션을 얻을 수 없음 :: cannotgetjdbcconnectionexception could not get jdbc connection 커넥션 획득 실패 풀 고갈 데이터소스
+**뜻**: 데이터소스에서 커넥션을 못 얻음. 메시지 아래 `Caused by` 를 보세요.
+- 풀 고갈(대기 시간 초과) → 느린 쿼리·락·커넥션 반납 누락 → JEUS/WebtoB 분류 "커넥션풀 고갈" 참고
+- DB 접속 자체 실패 → ORA-12xxx, ORA-01017/28000 등
+
+@@ There is no statement named … / Invalid bound statement :: there is no statement named invalid bound statement not found mapped statements collection does not contain statement id 쿼리 아이디
+**뜻**: 호출한 SQL id 를 못 찾음.
+- `namespace.id` 오타, 대소문자
+- SQL XML 이 **로딩 대상 경로에 없음** (`mappingLocations` 패턴 밖, 빌드 시 XML 이 복사되지 않음)
+- 같은 id 가 두 파일에 중복이면 기동 때 다른 오류가 남
+```bash
+grep -rn 'id="selectList"' --include="*_SQL.xml" src/ | grep -i contract
+```
+
+@@ UnexpectedRollbackException (rollback-only) :: unexpectedrollbackexception transaction rolled back because it has been marked as rollback-only 롤백 전용 중첩 트랜잭션
+**뜻**: 안쪽 Service 메서드(같은 트랜잭션)가 예외로 **롤백 표시**를 했는데, 바깥에서 그 예외를 catch 하고 커밋하려 함.
+**조치**: 안쪽 실패를 무시하고 계속 진행해야 하는 업무면 안쪽 메서드를 `REQUIRES_NEW` 로 분리(별도 트랜잭션), 아니라면 바깥에서도 예외를 다시 던지기.
+
+@@ DataIntegrityViolationException / DuplicateKeyException :: dataintegrityviolationexception duplicatekeyexception spring 무결성 중복 제약조건
+Spring 이 ORA-00001(중복), ORA-01400(NULL), ORA-02291/02292(FK), ORA-12899(길이) 등을 감싼 예외입니다. `Caused by` 의 ORA 번호로 이 사전에서 검색하세요.
+
+# HTTP / WebtoB / JEUS
+@@ HTTP 상태 코드 빠른 정리 :: http 상태코드 400 401 403 404 405 413 500 502 503 504 응답코드 status code
+- **400** 요청 형식 오류(파라미터·본문) / **401** 인증 필요 / **403** 권한 없음·접근 차단(IP 제한, 디렉터리 목록 금지)
+- **404** 경로 없음 — URL 오타, WebtoB `*URI` 매칭 안 됨, 앱 매핑(@RequestMapping) 없음, 배포 누락
+- **405** 메서드 불일치(GET/POST) / **413** 요청 본문이 너무 큼(파일 업로드 한도)
+- **500** 서버 내부 오류 — **JEUS 로그에 예외 스택** 이 있음
+- **502** 중간 서버가 뒷단에서 잘못된 응답 받음 / **503** 뒷단을 쓸 수 없음 / **504** 뒷단 응답 시간 초과
+
+@@ 503 Service Unavailable (WebtoB) :: 503 service unavailable webtob jsv 연결 안됨 jeus 미기동 서버 사용불가
+WebtoB 가 요청을 넘길 JEUS(JSV)를 쓸 수 없을 때.
+1. JEUS 가 떠 있나 (`ps -ef | grep java`)
+2. JEUS 가 WebtoB 에 붙었나 (`wsadmin` → `si` 에서 JSV 서버가 RDY 인지, `netstat -an | grep 9900`)
+3. JEUS 쪽 `registration-id` 와 `http.m` 서버 이름이 같은가
+4. JSV 가 전부 RUN(처리 중) + 대기 큐 초과 → JEUS 처리 지연 → 스레드 덤프
+
+@@ 404 Not Found (배포·경로 문제) :: 404 not found 페이지 없음 경로 uri 매핑 배포 누락 context path
+1. WebtoB access log 에 그 요청이 있나 → 없으면 L4·방화벽·URL 문제
+2. WebtoB `*URI` 에 그 경로가 JSV 로 매핑되어 있나 → 없으면 WebtoB 가 정적 파일로 찾다가 404
+3. JEUS access log 에 왔나 → 왔으면 앱 쪽: 컨텍스트 경로, `@RequestMapping` / `*.do` 서블릿 매핑, 배포된 class 확인
+
+@@ 500 Internal Server Error :: 500 internal server error 서버 내부 오류 jeus 예외 로그
+JEUS(또는 앱)에서 처리 중 예외. 같은 시각 JEUS 로그에서 스택트레이스를 찾고 **맨 아래 Caused by** 를 이 사전에서 검색하세요.
+```bash
+grep -n "$(date +%H:%M)" JeusServer_$(date +%Y%m%d).log | grep -i exception | head
+```
+
+# XPLATFORM
+@@ XPLATFORM 통신 오류 (errCd 음수) 원인 찾기 :: xplatform 통신오류 errcd 음수 errormsg 콜백 오류 transaction 실패 failed http
+콜백의 `errCd < 0` 은 **서버가 음수 ErrorCode 를 보냈거나**, **통신 자체가 실패**한 경우입니다. `errMsg` 를 먼저 그대로 로그로 남겨 보세요.
+- 메시지가 서버에서 만든 업무 메시지 → 서버 로그에서 해당 시각 예외 확인
+- HTTP 404 / 500 / 503 관련 → 위 HTTP 항목 순서로 (URL 의 `svc::` 접두어와 TypeDefinition Services 주소도 확인)
+- **응답을 해석할 수 없음** 류 → 서버가 XPLATFORM 형식이 아닌 **HTML(오류 페이지·로그인 페이지)** 을 돌려줌. 세션 만료 후 로그인 페이지로 리다이렉트되는 경우가 흔함
+- 타임아웃 → 서버 처리 시간이 클라이언트 타임아웃을 넘김 (요청 한 바퀴 페이지의 "타임아웃 사다리" 참고)
+⚠ 오류 코드 번호와 문구는 XPLATFORM 버전에 따라 다릅니다.
+
+@@ 한글 깨짐 (XPLATFORM ↔ 서버) :: 한글깨짐 인코딩 utf-8 euc-kr xplatform 서버 응답 깨짐 물음표
+- 서버 응답 생성 시 인코딩: `new HttpPlatformResponse(response, type, "UTF-8")`
+- 요청 수신 쪽 인코딩, 필터(`CharacterEncodingFilter`) 설정 확인
+- DB 는 정상인데 화면만 깨짐 → 응답 인코딩 / DB 부터 깨짐 → 저장 시점(요청 수신) 인코딩
+- 로그 파일만 깨짐 → 로그 appender 인코딩, 터미널 `LANG`(`ko_KR.UTF-8`) 확인

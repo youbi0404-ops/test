@@ -13,7 +13,7 @@
   --accent:#2457d6; --accent-bg:#e8eefc; --hover:#eef1f5; --sel:#dde7fd; --mark:#ffe27a; --ok:#0d8a5f;
   --code-bg:#f6f8fa; --code-line:#e4e8ee; --ic-bg:#eef1f5;
   --t-kw:#8a3fc4; --t-str:#0b7a3e; --t-cm:#8b95a3; --t-num:#b3530b; --t-fn:#1f5fbf; --t-type:#0e7c86; --t-var:#c2304a; --t-at:#9a6700;
-  --c-java6:#8a5a2b; --c-java8:#c25e00; --c-sql:#c2304a; --c-js:#a07800; --c-py:#2b6cb0; --c-linux:#0d8a5f; --c-infra:#7a3fc4; --c-git:#d14b1f; --c-ins:#0f7490; --c-win:#0067b8; --c-fav:#d4a000;
+  --c-java6:#8a5a2b; --c-java8:#c25e00; --c-sql:#c2304a; --c-js:#a07800; --c-py:#2b6cb0; --c-linux:#0d8a5f; --c-infra:#7a3fc4; --c-git:#d14b1f; --c-ins:#0f7490; --c-win:#0067b8; --c-tmax:#a8326e; --c-xp:#4250c9; --c-anyframe:#3f7d20; --c-err:#c0392b; --c-fav:#d4a000;
   --mono:"D2Coding",Consolas,"JetBrains Mono","Menlo","Courier New",monospace;
   --sans:"Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Segoe UI",system-ui,sans-serif;
   color-scheme: light;
@@ -23,7 +23,7 @@
   --accent:#7aa2ff; --accent-bg:#22304f; --hover:#252b35; --sel:#2a3a5e; --mark:#6d5800; --ok:#4fcf9d;
   --code-bg:#151920; --code-line:#2a313b; --ic-bg:#262c36;
   --t-kw:#c792ea; --t-str:#9ccc65; --t-cm:#6b7686; --t-num:#f5a65b; --t-fn:#82aaff; --t-type:#5fd3dc; --t-var:#f27f95; --t-at:#e5c07b;
-  --c-java6:#d9a877; --c-java8:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-ins:#5cc6e6; --c-win:#4da3ff; --c-fav:#f2c94c;
+  --c-java6:#d9a877; --c-java8:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-ins:#5cc6e6; --c-win:#4da3ff; --c-tmax:#ec84b8; --c-xp:#9aa4ff; --c-anyframe:#93d36f; --c-err:#ff8a7a; --c-fav:#f2c94c;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark){
@@ -32,7 +32,7 @@
     --accent:#7aa2ff; --accent-bg:#22304f; --hover:#252b35; --sel:#2a3a5e; --mark:#6d5800; --ok:#4fcf9d;
     --code-bg:#151920; --code-line:#2a313b; --ic-bg:#262c36;
     --t-kw:#c792ea; --t-str:#9ccc65; --t-cm:#6b7686; --t-num:#f5a65b; --t-fn:#82aaff; --t-type:#5fd3dc; --t-var:#f27f95; --t-at:#e5c07b;
-    --c-java6:#d9a877; --c-java8:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-ins:#5cc6e6; --c-win:#4da3ff; --c-fav:#f2c94c;
+    --c-java6:#d9a877; --c-java8:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-ins:#5cc6e6; --c-win:#4da3ff; --c-tmax:#ec84b8; --c-xp:#9aa4ff; --c-anyframe:#93d36f; --c-err:#ff8a7a; --c-fav:#f2c94c;
     color-scheme: dark;
   }
 }
@@ -61,8 +61,11 @@ button{cursor:pointer}
 .tbtn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;color:var(--mute)}
 .tbtn:hover{background:var(--hover);color:var(--text)}
 .spacer{flex:1}
-.cyclelink{text-decoration:none;white-space:nowrap;color:var(--c-ins);border-color:var(--c-ins);font-weight:600}
-@media (max-width: 820px){.cyclelink{order:4}}
+.pagelinks{display:flex;gap:6px}
+.cyclelink{--lc:var(--c-ins);text-decoration:none;white-space:nowrap;color:var(--lc);border-color:color-mix(in srgb, var(--lc) 60%, var(--line));font-weight:600;font-size:13px}
+.cyclelink:hover{color:var(--lc);background:color-mix(in srgb, var(--lc) 10%, var(--panel))}
+@media (max-width: 1180px){.searchbox{min-width:240px}}
+@media (max-width: 820px){.pagelinks{order:4;overflow-x:auto;max-width:100%}}
 
 /* 사이드바 */
 .side{grid-area:side;overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:12px 10px 20px}
@@ -106,7 +109,7 @@ button{cursor:pointer}
 .vlegend{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .vlegend .ver{font-size:11px;padding:3px 7px 3px 5px}
 .card p{margin:8px 0 0}
-.card ul{margin:6px 0 0;padding-left:20px}
+.card ul,.card ol{margin:6px 0 0;padding-left:22px}
 .card li{margin:2px 0}
 .ic{font:12.5px/1 var(--mono);font-variant-ligatures:none;background:var(--ic-bg);padding:2px 5px;border-radius:4px;cursor:copy;white-space:break-spaces}
 .ic:hover{outline:1px solid var(--accent)}
@@ -149,10 +152,14 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 <body>
 <header class="top">
   <div class="brand"><span class="logo">{ }</span>개발 사전</div>
-  <a class="tbtn cyclelink" href="insurance-cycle.html" title="생명보험이 돌아가는 과정을 그림으로 설명한 페이지">🔄 보험 한 바퀴 (그림 설명)</a>
+  <nav class="pagelinks">
+    <a class="tbtn cyclelink" href="request-flow.html" style="--lc:var(--c-tmax)" title="XPLATFORM → WebtoB → JEUS → Anyframe → Oracle 흐름과 장애 대응 순서">🧭 요청 한 바퀴</a>
+    <a class="tbtn cyclelink" href="insurance-cycle.html" title="생명보험이 돌아가는 과정을 그림으로 설명한 페이지">🔄 보험 한 바퀴</a>
+    <a class="tbtn cyclelink" href="in-clause.html" style="--lc:var(--c-sql)" title="엑셀 목록을 SQL IN 절로 바꾸는 도구">🧰 IN절 생성기</a>
+  </nav>
   <div class="searchbox" id="sb">
     <span class="ico">⌕</span>
-    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="검색: 예) 날짜 포맷, stream group, 페이징, 포트 확인, 권한 …">
+    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="검색: 예) ORA-01722, 페이징, 스레드 덤프, transaction, 포트 확인 …">
     <div class="hint"><span class="kbd">/</span><button class="clear" id="clear" title="지우기 (Esc)">✕</button></div>
   </div>
   <span class="stat" id="stat"></span>
@@ -1807,6 +1814,378 @@ Java 8에서는 `.collect(Collectors.toList())`를 씁니다.
 List<String> names = users.stream().map(User::getName).toList();   // 불변 리스트
 ```
 </script>
+<script type="text/x-devdict" data-id="anyframe" data-name="Anyframe / iBatis" data-lang="java">
+# 구조
+@@ Anyframe 레이어 구조 (Controller → Service → DAO → SQL) :: anyframe 구조 레이어 controller service dao sqlmap 계층 패키지 spring
+Anyframe 은 **Spring Framework 기반** 개발 프레임워크입니다. 업무 코드는 보통 아래 4층으로 나눕니다.
+- **Controller**: 화면(XPLATFORM) 요청을 받아 Dataset → Map/VO 로 바꾸고 Service 호출. 업무 로직 넣지 않기
+- **Service**: 업무 규칙 + **트랜잭션 단위**. "계약 저장 = 계약 INSERT + 이력 INSERT + 수수료 UPDATE" 를 한 메서드에서
+- **DAO**: SQL 실행만. iBatis(또는 MyBatis) 의 statement id 를 호출
+- **SQL Map (XML)**: 실제 SQL
+```text
+kr.co.회사.업무.contract
+ ├─ web/ContractController.java
+ ├─ service/ContractService.java (+ impl/ContractServiceImpl.java)
+ ├─ dao/ContractDao.java
+ └─ sql/Contract_SQL.xml (또는 resources 아래)
+```
+- ⚠ 패키지·클래스 이름 규칙, 공통 부모 클래스(AbstractController 등)는 **사내 표준**을 따르세요
+
+@@ 데이터소스 연결 (JEUS JNDI) :: datasource jndi jee:jndi-lookup jeus 연결 spring 설정 jdbc/appDS
+DB 접속 정보는 애플리케이션이 아니라 **JEUS 데이터소스**에 있고, Spring 은 JNDI 이름으로 찾아 씁니다.
+```xml
+<!-- context-datasource.xml (Spring 2.5+) -->
+<jee:jndi-lookup id="dataSource" jndi-name="jdbc/appDS" resource-ref="false"/>
+
+<bean id="sqlMapClient" class="org.springframework.orm.ibatis.SqlMapClientFactoryBean">
+    <property name="configLocation" value="classpath:/sqlmap/sql-map-config.xml"/>
+    <property name="mappingLocations" value="classpath*:/kr/co/**/sql/*_SQL.xml"/>
+    <property name="dataSource" ref="dataSource"/>
+</bean>
+```
+- `jndi-name` = JEUS 데이터소스의 `export-name`. 다르면 기동 시 `NameNotFoundException`
+
+# 트랜잭션
+@@ 트랜잭션 설정 (AOP 방식) :: 트랜잭션 transaction aop tx:advice pointcut 설정 롤백 commit spring
+Anyframe 프로젝트는 보통 XML 로 "Service 메서드 이름 규칙"에 트랜잭션을 겁니다.
+```xml
+<bean id="txManager" class="org.springframework.jdbc.datasource.DataSourceTransactionManager">
+    <property name="dataSource" ref="dataSource"/>
+</bean>
+
+<tx:advice id="txAdvice" transaction-manager="txManager">
+    <tx:attributes>
+        <tx:method name="select*" read-only="true"/>
+        <tx:method name="get*"    read-only="true"/>
+        <tx:method name="*" propagation="REQUIRED" rollback-for="Exception"/>
+    </tx:attributes>
+</tx:advice>
+
+<aop:config>
+    <aop:pointcut id="serviceMethod" expression="execution(* kr.co..service.impl.*Impl.*(..))"/>
+    <aop:advisor advice-ref="txAdvice" pointcut-ref="serviceMethod"/>
+</aop:config>
+```
+- **pointcut 밖의 클래스**(예: Controller, 이름 규칙이 다른 Service)에서 DAO 를 여러 번 부르면 트랜잭션이 묶이지 않습니다
+- `rollback-for="Exception"` 이 없으면 **checked 예외는 롤백되지 않음** (Spring 기본: RuntimeException·Error 만 롤백)
+
+@@ 롤백이 안 되는 대표 원인 5가지 :: 롤백 안됨 rollback 안됨 트랜잭션 안걸림 catch 삼킴 self invocation checked exception 커밋됨
+1. **예외를 catch 하고 삼킴** → Spring 은 정상 종료로 보고 커밋
+2. **checked 예외**(Exception 상속)인데 `rollback-for` 설정 없음
+3. **같은 클래스 안에서 메서드 호출**(self-invocation) → 프록시를 안 거쳐 트랜잭션 설정 무시
+4. 트랜잭션 **pointcut 에 걸리지 않는** 클래스·메서드 이름
+5. 별도 커넥션 사용 (직접 `DriverManager` 로 연결, 다른 데이터소스)
+```java
+// 1번: 틀린 예
+public void saveContract(Map<String, Object> p) {
+    try {
+        contractDao.insert(p);
+        historyDao.insert(p);          // 여기서 실패해도
+    } catch (Exception e) {
+        log.error("저장 실패", e);      // 삼키면 → contract INSERT 는 커밋됨
+    }
+}
+
+// 맞는 예: 로그 후 다시 던지기 (업무 예외로 감싸서)
+    } catch (DataAccessException e) {
+        log.error("저장 실패 policyNo=" + p.get("POLICY_NO"), e);
+        throw new BizException("MSG.SAVE.FAIL", e);
+    }
+
+// 꼭 잡아야 한다면 롤백 표시
+TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+```
+
+@@ 업무 예외 클래스 / 메시지 처리 :: 업무예외 bizexception 예외처리 메시지코드 사용자메시지 exception 설계
+```java
+public class BizException extends RuntimeException {      // RuntimeException → 기본 롤백 대상
+    private final String msgCode;
+    private final Object[] args;
+    public BizException(String msgCode, Object... args) { super(msgCode); this.msgCode = msgCode; this.args = args; }
+    public BizException(String msgCode, Throwable cause) { super(msgCode, cause); this.msgCode = msgCode; this.args = null; }
+    public String getMsgCode() { return msgCode; }
+    public Object[] getArgs() { return args; }
+}
+
+// 사용
+if (contract == null) throw new BizException("MSG.CONT.NOTFOUND", policyNo);
+if (!"10".equals(contract.get("STAT_CD"))) throw new BizException("MSG.CONT.INVALID.STATUS");
+```
+- Controller(또는 공통 핸들러)에서 BizException → `ErrorCode=-1`, `ErrorMsg=메시지코드로 찾은 사용자 문구`
+- 그 외 예외 → 로그에 스택 전체, 화면에는 "시스템 오류가 발생했습니다(관리자 문의)" 정도만
+
+# iBatis SQL Map (2.x)
+@@ iBatis 기본 select / insert / update / delete :: ibatis sqlmap select insert update delete parameterclass resultclass 기본 namespace
+```xml
+<sqlMap namespace="Contract">
+
+    <select id="selectContract" parameterClass="map" resultClass="hashmap">
+        SELECT POLICY_NO, CUST_NO, PROD_CD, STAT_CD, PREM
+          FROM TB_CONTRACT
+         WHERE POLICY_NO = #policyNo#
+    </select>
+
+    <insert id="insertHistory" parameterClass="map">
+        INSERT INTO TB_CONTRACT_HIST (POLICY_NO, SEQ, STAT_CD, REG_ID, REG_DTM)
+        VALUES (#policyNo#, (SELECT NVL(MAX(SEQ),0)+1 FROM TB_CONTRACT_HIST WHERE POLICY_NO = #policyNo#),
+                #statCd#, #userId#, SYSDATE)
+    </insert>
+
+    <update id="updateStatus" parameterClass="map">
+        UPDATE TB_CONTRACT SET STAT_CD = #statCd#, UPD_ID = #userId#, UPD_DTM = SYSDATE
+         WHERE POLICY_NO = #policyNo#
+    </update>
+</sqlMap>
+```
+```java
+// DAO (SqlMapClientTemplate)
+Map<String, Object> m = (Map<String, Object>) getSqlMapClientTemplate().queryForObject("Contract.selectContract", param);
+List<Map<String, Object>> list = getSqlMapClientTemplate().queryForList("Contract.selectList", param);
+int cnt = getSqlMapClientTemplate().update("Contract.updateStatus", param);
+getSqlMapClientTemplate().insert("Contract.insertHistory", param);
+```
+- `MAX+1` 채번은 동시에 저장하면 중복(ORA-00001) 날 수 있음 → 시퀀스 또는 잠금 후 채번 권장
+- `resultClass="hashmap"` 의 키는 **컬럼 별칭 대문자** 그대로 (`m.get("POLICY_NO")`)
+
+@@ #변수# 와 $변수$ 차이 (SQL Injection) :: ibatis # $ 차이 sql injection 바인드변수 동적 컬럼 정렬 보안 취약점
+- `#var#` → **바인드 변수**(`?`). 값이 SQL 로 해석되지 않음. 기본은 항상 이것
+- `$var$` → **문자열 그대로 붙임**. 사용자 입력이 들어가면 SQL Injection 취약점 (보안 점검 지적 1순위)
+```xml
+<!-- 위험: 화면에서 받은 값을 그대로 -->
+WHERE CUST_NM = '$custNm$'
+
+<!-- 정렬 컬럼처럼 $ 가 꼭 필요하면 허용 목록으로 제한 -->
+ORDER BY
+<isEqual property="sortCol" compareValue="CUST_NM">CUST_NM</isEqual>
+<isEqual property="sortCol" compareValue="REG_DTM">REG_DTM</isEqual>
+<isEmpty property="sortCol">POLICY_NO</isEmpty>
+```
+- `$` 는 바인드가 안 되므로 값이 바뀔 때마다 **하드 파싱** → DB 공유풀 부담(ORA-04031 원인 중 하나)
+
+@@ 동적 조건 (isNotEmpty / dynamic) :: ibatis 동적쿼리 dynamic isnotempty isempty isequal isnotnull 조건 검색조건 prepend
+```xml
+<select id="selectList" parameterClass="map" resultClass="hashmap">
+    SELECT POLICY_NO, CUST_NM, PROD_CD, CONT_DT, STAT_CD
+      FROM TB_CONTRACT
+    <dynamic prepend="WHERE">
+        <isNotEmpty prepend="AND" property="custNm">
+            CUST_NM LIKE #custNm# || '%'
+        </isNotEmpty>
+        <isNotEmpty prepend="AND" property="statCd">
+            STAT_CD = #statCd#
+        </isNotEmpty>
+        <isNotEmpty prepend="AND" property="fromDt">
+            CONT_DT BETWEEN #fromDt# AND #toDt#
+        </isNotEmpty>
+        <isEqual prepend="AND" property="onlyValid" compareValue="Y">
+            STAT_CD IN ('10', '20')
+        </isEqual>
+    </dynamic>
+     ORDER BY CONT_DT DESC
+</select>
+```
+- 조건이 하나도 없으면 `WHERE` 자체가 빠져 **전체 조회**가 됩니다. 대용량 테이블은 Service 에서 필수 조건을 검사하세요
+
+@@ IN 절 (iterate) :: ibatis iterate in절 목록 리스트 배열 foreach 여러값 conjunction
+```xml
+<select id="selectByPolicyList" parameterClass="map" resultClass="hashmap">
+    SELECT POLICY_NO, STAT_CD FROM TB_CONTRACT
+     WHERE POLICY_NO IN
+    <iterate property="policyList" open="(" close=")" conjunction=",">
+        #policyList[]#
+    </iterate>
+</select>
+```
+```java
+Map<String, Object> p = new HashMap<String, Object>();
+p.put("policyList", Arrays.asList("P001", "P002", "P003"));
+```
+- Oracle IN 목록은 **1000개 제한**(ORA-01795). 많으면 나눠서 호출하거나 임시 테이블 사용
+- 화면에서 엑셀 목록을 붙여 SQL 을 직접 만들 땐 **IN절 생성기** 페이지를 쓰면 편합니다
+
+@@ 부등호 (< >) 와 CDATA :: cdata 부등호 xml 특수문자 lt gt 크다 작다 sqlmap 오류
+XML 안에서는 `<` 가 태그로 해석되어 파싱 오류가 납니다.
+```xml
+<select id="selectOverdue" parameterClass="map" resultClass="hashmap">
+    SELECT POLICY_NO, LAST_PAY_DT
+      FROM TB_CONTRACT
+     WHERE <![CDATA[ LAST_PAY_DT < #baseDt# AND PAY_CNT >= 3 ]]>
+</select>
+<!-- 또는 &lt; &gt; 로 -->
+```
+- 동적 태그(`isNotEmpty` 등)는 CDATA 안에 넣으면 동작하지 않으니 **조건식 부분만** 감싸기
+
+@@ null 파라미터 오류 (부적합한 열 유형: 1111) :: 부적합한 열 유형 1111 null jdbctype invalid column type ibatis null 파라미터 오류
+iBatis 로 `null` 값을 INSERT/UPDATE 할 때 Oracle 드라이버가 타입을 몰라 나는 오류입니다.
+```xml
+<!-- 해결 1: 타입 명시 -->
+UPDATE TB_CUST SET EMAIL = #email:VARCHAR#, BIRTH_DT = #birthDt:VARCHAR#, AMT = #amt:NUMERIC#
+ WHERE CUST_NO = #custNo#
+```
+```xml
+<!-- 해결 2: sql-map-config.xml 전역 설정 (iBatis 2.3+ 에서 지원) -->
+<settings jdbcTypeForNull="VARCHAR" />
+```
+- MyBatis 는 `#{email,jdbcType=VARCHAR}` 또는 `<setting name="jdbcTypeForNull" value="NULL"/>`
+
+@@ 페이징 (Oracle 11g ROWNUM) :: 페이징 paging rownum 11g 목록 페이지 sqlmap 총건수
+```xml
+<select id="selectPage" parameterClass="map" resultClass="hashmap">
+    SELECT *
+      FROM (SELECT ROWNUM AS RN, A.*
+              FROM (SELECT POLICY_NO, CUST_NM, CONT_DT
+                      FROM TB_CONTRACT
+                     WHERE STAT_CD = #statCd#
+                     ORDER BY CONT_DT DESC, POLICY_NO) A
+             WHERE ROWNUM <![CDATA[<=]]> #endRow#)
+     WHERE RN <![CDATA[>=]]> #startRow#
+</select>
+```
+```java
+int pageSize = 50;
+p.put("startRow", (pageNo - 1) * pageSize + 1);
+p.put("endRow", pageNo * pageSize);
+```
+- `ORDER BY` 에 **유일한 컬럼(PK)** 을 마지막에 넣어야 페이지 사이에 행이 겹치거나 빠지지 않음
+- 12c 이상이면 `OFFSET … FETCH NEXT … ROWS ONLY` 도 가능
+
+@@ 시퀀스 채번 (selectKey) :: selectkey 시퀀스 sequence nextval 채번 insert 후 키 반환
+```xml
+<insert id="insertClaim" parameterClass="map">
+    <selectKey keyProperty="claimNo" resultClass="string" type="pre">
+        SELECT 'C' || TO_CHAR(SYSDATE, 'YYYYMMDD') || LPAD(SQ_CLAIM.NEXTVAL, 6, '0') FROM DUAL
+    </selectKey>
+    INSERT INTO TB_CLAIM (CLAIM_NO, POLICY_NO, CLAIM_AMT, REG_DTM)
+    VALUES (#claimNo#, #policyNo#, #claimAmt#, SYSDATE)
+</insert>
+```
+```java
+getSqlMapClientTemplate().insert("Claim.insertClaim", p);
+String claimNo = (String) p.get("claimNo");     // 채번된 값이 파라미터 맵에 들어옴
+```
+
+@@ 대량 INSERT (배치) :: 배치 batch 대량 insert startbatch executebatch 성능 일괄등록 엑셀업로드
+한 건씩 `insert` 를 수천 번 부르면 왕복 시간 때문에 느립니다. JDBC 배치로 묶으세요.
+```java
+getSqlMapClientTemplate().execute(new SqlMapClientCallback() {
+    public Object doInSqlMapClient(SqlMapExecutor executor) throws SQLException {
+        executor.startBatch();
+        int n = 0;
+        for (Map<String, Object> row : rows) {
+            executor.insert("Upload.insertRow", row);
+            if (++n % 1000 == 0) executor.executeBatch();   // 1000건마다 전송
+        }
+        executor.executeBatch();
+        return null;
+    }
+});
+```
+
+@@ CLOB 조회 / 저장 :: clob 대용량 텍스트 조회 저장 ibatis clob string 4000 넘는 문자열
+```xml
+<resultMap id="noticeMap" class="hashmap">
+    <result property="NOTICE_ID" column="NOTICE_ID"/>
+    <result property="CONTENT"   column="CONTENT" jdbcType="CLOB" javaType="java.lang.String"/>
+</resultMap>
+<select id="selectNotice" parameterClass="string" resultMap="noticeMap">
+    SELECT NOTICE_ID, CONTENT FROM TB_NOTICE WHERE NOTICE_ID = #value#
+</select>
+
+<update id="updateNotice" parameterClass="map">
+    UPDATE TB_NOTICE SET CONTENT = #content:CLOB# WHERE NOTICE_ID = #noticeId#
+</update>
+```
+- 4000바이트를 넘는 문자열을 `VARCHAR` 로 바인드하면 `ORA-01461` 등 오류 → `CLOB` 타입 지정
+
+@@ iBatis ↔ MyBatis 문법 대응 :: mybatis ibatis 차이 변환 마이그레이션 #{} ${} if foreach where 대응표
+- `#var#` → `#{var}` / `$var$` → `${var}`
+- `<isNotEmpty property="a">` → `<if test="a != null and a != ''">`
+- `<isEqual property="a" compareValue="Y">` → `<if test='a == "Y"'>`
+- `<dynamic prepend="WHERE">` → `<where>` (첫 AND/OR 자동 제거)
+- `<iterate property="list" open="(" close=")" conjunction=",">#list[]#` → `<foreach collection="list" item="x" open="(" close=")" separator=",">#{x}</foreach>`
+- `parameterClass` / `resultClass` → `parameterType` / `resultType`
+- `<sqlMap namespace>` → `<mapper namespace>` (MyBatis 는 DAO 인터페이스 이름과 맞추는 방식이 일반적)
+- `#var:VARCHAR#` → `#{var,jdbcType=VARCHAR}`
+
+# 로그 / 공통
+@@ 실행 SQL 로그로 보기 (log4jdbc) :: sql 로그 실행쿼리 확인 log4jdbc 바인드값 로그 log4j 쿼리출력
+바인드 값이 채워진 실제 SQL·실행 시간을 로그로 볼 수 있습니다. **운영에서는 끄거나 INFO 이상**으로.
+```xml
+<!-- 드라이버를 감싸는 방식: JEUS 데이터소스 대신 개발 환경 Spring 설정에서 주로 사용 -->
+<bean id="dataSource" class="org.apache.commons.dbcp.BasicDataSource">
+    <property name="driverClassName" value="net.sf.log4jdbc.DriverSpy"/>
+    <property name="url" value="jdbc:log4jdbc:oracle:thin:@10.0.0.20:1521:ORCL"/>
+</bean>
+```
+```text
+# log4j.properties (log4j 1.x)
+log4j.logger.jdbc.sqlonly=OFF
+log4j.logger.jdbc.sqltiming=INFO      # SQL + 실행시간(ms)
+log4j.logger.jdbc.resultsettable=OFF  # 결과 표 (개인정보 노출 주의)
+log4j.logger.jdbc.audit=OFF
+log4j.logger.jdbc.resultset=OFF
+```
+- 결과·바인드 값에 **주민번호·계좌 등 개인정보**가 찍히므로 운영 로그에 남기지 마세요
+
+@@ 요청 추적 ID 로그에 남기기 (MDC) :: mdc 추적 거래id 로그 추적 trace id log4j filter 요청별 로그 구분
+여러 사용자 로그가 섞여도 **한 요청의 로그만** grep 할 수 있게 해 줍니다. (Java 6 / log4j 1.x / Servlet 2.5)
+```java
+public class TraceIdFilter implements Filter {
+    public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain) throws IOException, ServletException {
+        String traceId = Long.toString(System.currentTimeMillis(), 36) + Integer.toString((int) (Math.random() * 1296), 36);
+        org.apache.log4j.MDC.put("traceId", traceId);
+        HttpSession s = ((HttpServletRequest) req).getSession(false);
+        if (s != null && s.getAttribute("userId") != null) org.apache.log4j.MDC.put("userId", s.getAttribute("userId"));
+        try {
+            chain.doFilter(req, res);
+        } finally {
+            org.apache.log4j.MDC.remove("traceId");     // 스레드가 재사용되므로 반드시 제거
+            org.apache.log4j.MDC.remove("userId");
+        }
+    }
+    public void init(FilterConfig c) {}
+    public void destroy() {}
+}
+```
+```text
+log4j.appender.file.layout.ConversionPattern=%d{HH:mm:ss.SSS} [%X{traceId}] [%X{userId}] %-5p %c{1} - %m%n
+```
+```bash
+grep "k3x9a2b" app.log          # 그 요청의 로그만
+```
+
+@@ 보험나이 계산 (Java 6) :: 보험나이 보험연령 만나이 6개월 계산 java6 calendar 나이계산 상령일
+보험나이 = 만 나이에서 **끝수 6개월 이상이면 올림**(상령일 기준). ⚠ 상품·회사 기준(기준일, 말일 처리)을 반드시 확인하세요.
+```java
+// birth, base: "yyyyMMdd"
+public static int insuranceAge(String birth, String base) {
+    int by = Integer.parseInt(birth.substring(0, 4)), bm = Integer.parseInt(birth.substring(4, 6)), bd = Integer.parseInt(birth.substring(6, 8));
+    int y  = Integer.parseInt(base.substring(0, 4)),  m  = Integer.parseInt(base.substring(4, 6)),  d  = Integer.parseInt(base.substring(6, 8));
+    int months = (y - by) * 12 + (m - bm);
+    if (d < bd) months--;                   // 아직 그 달의 생일 날짜가 안 됨
+    int age = months / 12;
+    if (months % 12 >= 6) age++;            // 끝수 6개월 이상 → 올림
+    return age;
+}
+// 1990-03-20 생, 기준일 2026-09-20 → 만 36세 6개월 → 보험나이 37세
+```
+
+@@ 금액 계산 (BigDecimal 절사·반올림) :: bigdecimal 금액 계산 절사 반올림 원단위 10원 보험료 계산 java6 double 오차
+금액은 `double` 이 아니라 `BigDecimal`(문자열 생성자)로 계산합니다.
+```java
+BigDecimal prem = new BigDecimal("123456.789");
+prem.setScale(0, BigDecimal.ROUND_DOWN);              // 원 미만 절사 → 123456
+prem.setScale(0, BigDecimal.ROUND_HALF_UP);           // 원 미만 반올림 → 123457
+prem.setScale(-1, BigDecimal.ROUND_DOWN);             // 10원 미만 절사 → 1.2345E+5 (표시 주의)
+prem.setScale(-1, BigDecimal.ROUND_DOWN).setScale(0); // → 123450
+
+BigDecimal rate = new BigDecimal("0.035");
+BigDecimal fee  = prem.multiply(rate).setScale(0, BigDecimal.ROUND_DOWN);
+BigDecimal per  = prem.divide(new BigDecimal("12"), 0, BigDecimal.ROUND_DOWN);  // 나눗셈은 자리수·방식 필수
+```
+- `new BigDecimal(0.1)` (double 생성자)는 오차가 들어감 → 항상 `"0.1"` 문자열 또는 `BigDecimal.valueOf(0.1)`
+- 비교는 `equals` 가 아니라 `compareTo` (`"1.0"` 과 `"1.00"` 은 equals 가 false)
+</script>
 <script type="text/x-devdict" data-id="sql" data-name="Oracle SQL" data-lang="sql">
 # 조회 기본
 @@ SELECT 기본 / 별칭 / 정렬 :: select order by alias 별칭 정렬 nulls last 조회
@@ -2530,6 +2909,1048 @@ SELECT * FROM emp;
 SPOOL OFF
 @/path/script.sql
 ```
+</script>
+<script type="text/x-devdict" data-id="xp" data-name="XPLATFORM" data-lang="xp">
+# 기본 개념
+@@ XPLATFORM 화면이 서버와 통신하는 방식 :: xplatform 통신 구조 transaction dataset 개념 ssv xml 서버 통신 흐름
+- 화면의 데이터는 전부 **Dataset**(표 형태 데이터)에 들어 있고, 그리드·에디트는 Dataset 을 **바인딩**해서 보여 줄 뿐입니다
+- 서버 호출은 `transaction()` 하나로 합니다. 보낼 Dataset·변수를 HTTP POST 로 보내고, 받은 Dataset 을 화면 Dataset 에 채움
+- 서버(JEUS 위 자바)는 XPLATFORM 전용 형식(XML / SSV / Binary)을 읽고 씁니다. 이걸 해 주는 라이브러리가 **X-API**(`com.tobesoft.xplatform`)
+- 서버는 응답에 `ErrorCode`(0 이상 성공, 음수 실패) 와 `ErrorMsg` 변수를 담아 보내고, 화면의 **콜백 함수**가 이 값을 받음
+```text
+[조회 버튼] → transaction("search", "svc::contract/select.do", "input=dsSearch", "dsList=output", ...)
+           → WebtoB → JEUS → Controller → Service → DAO → Oracle
+           ← ErrorCode / ErrorMsg / output Dataset
+[콜백] fn_callback(svcId, errCd, errMsg) → 오류면 메시지, 정상이면 dsList 가 그리드에 표시
+```
+
+@@ 버전 차이 (XPLATFORM 9.x / Nexacro) :: xplatform 버전 9.1 9.2 nexacro 넥사크로 차이 마이그레이션
+- 이 사전의 XPLATFORM 항목은 **9.x(9.1/9.2) 기준**입니다
+- Nexacro(14/17/N)는 후속 제품으로 문법이 비슷하지만 다른 점이 있습니다 (예: 팝업 `showModal` 비동기, `this.` 스코프 규칙). 넥사크로 예제를 그대로 붙이면 동작하지 않을 수 있어요
+- ⚠ 사내 공통 라이브러리(gfn_ 함수 등)가 있다면 **공통 함수를 우선** 사용하세요. 아래 예제는 원리 설명용입니다
+
+# transaction (서버 호출)
+@@ transaction 기본형 :: transaction 서버호출 조회 저장 svcid url indataset outdataset argument callback 통신
+```xp
+// transaction(서비스ID, URL, 보낼DS, 받을DS, 인자, 콜백함수명[, 비동기여부[, 데이터타입[, 압축]]])
+function fn_search()
+{
+    var sSvcId   = "search";
+    var sUrl     = "svc::contract/selectList.do";   // svc:: 는 TypeDefinition 의 Services 접두어
+    var sInDs    = "input=dsSearch";                // 서버에서 부를 이름 = 화면 Dataset
+    var sOutDs   = "dsList=output";                 // 화면 Dataset = 서버가 보낸 이름
+    var sArg     = "pageNo=1 userId=" + application.gv_userId;   // 공백으로 구분, 값에 공백 있으면 따옴표
+    transaction(sSvcId, sUrl, sInDs, sOutDs, sArg, "fn_callback");
+}
+```
+- 보낼 Dataset 여러 개: `"input=dsSearch input2=dsCond"` (공백 구분)
+- 보낼 행 범위: `"input=dsList:U"` → **변경된 행만**(추가·수정·삭제), `:A` 전체, `:N` 정상 행. 저장 시 `:U` 를 쓰면 전송량이 줄어듦
+
+@@ 콜백 함수 / 오류 처리 :: callback 콜백 errorcode errormsg 오류처리 fn_callback 통신오류 음수
+```xp
+function fn_callback(svcId, errCd, errMsg)
+{
+    if (errCd < 0) {                         // 서버 ErrorCode 음수 또는 통신 실패
+        alert("[" + svcId + "] 처리 중 오류가 발생했습니다.\n" + errMsg);
+        return;
+    }
+    switch (svcId) {
+        case "search":
+            if (dsList.rowcount == 0) alert("조회된 데이터가 없습니다.");
+            break;
+        case "save":
+            alert("저장되었습니다.");
+            fn_search();                     // 저장 후 다시 조회
+            break;
+    }
+}
+```
+- 서버 예외 메시지를 그대로 사용자에게 보여 주지 마세요(SQL·테이블명 노출). 서버에서 **사용자용 메시지**로 바꿔 `ErrorMsg` 에 담는 것이 원칙
+
+@@ 동기 / 비동기 호출 :: 비동기 동기 async sync transaction 순서 연속호출 콜백순서
+`transaction` 은 기본이 **비동기**입니다. 호출 다음 줄에서 결과 Dataset 을 쓰면 아직 비어 있습니다.
+```xp
+// 틀린 예
+transaction("search", sUrl, sIn, "dsList=output", "", "fn_callback");
+trace(dsList.rowcount);          // 0 — 아직 응답 전
+
+// 맞는 예: 결과는 콜백에서 사용, 순서가 필요한 호출은 콜백에서 이어서 호출
+function fn_callback(svcId, errCd, errMsg) {
+    if (errCd < 0) return;
+    if (svcId == "searchCode") fn_search();   // 코드 조회 끝난 뒤 본 조회
+}
+```
+- 동기 호출(7번째 인자 `false`)은 응답까지 화면이 멈추므로 꼭 필요할 때만 사용
+
+@@ 저장 (추가·수정·삭제 한 번에) :: 저장 save 행상태 rowtype insert update delete 변경행 :U 저장전 체크
+```xp
+function fn_save()
+{
+    if (!fn_isChanged(dsList)) { alert("변경된 내용이 없습니다."); return; }
+    if (!fn_validate()) return;
+    if (!confirm("저장하시겠습니까?")) return;
+    transaction("save", "svc::contract/save.do", "input=dsList:U", "", "", "fn_callback");
+}
+
+function fn_isChanged(ds)
+{
+    if (ds.getDeletedRowCount() > 0) return true;
+    for (var i = 0; i < ds.rowcount; i++) {
+        var t = ds.getRowType(i);
+        if (t == Dataset.ROWTYPE_INSERT || t == Dataset.ROWTYPE_UPDATE) return true;
+    }
+    return false;
+}
+```
+행 상태 값: `ROWTYPE_NORMAL`(1) `ROWTYPE_INSERT`(2) `ROWTYPE_UPDATE`(4) `ROWTYPE_DELETE`(8)
+
+# Dataset 다루기
+@@ Dataset 값 읽기 / 쓰기 :: dataset getcolumn setcolumn rowcount rowposition 값 읽기 쓰기 행 현재행
+```xp
+var n   = dsList.rowcount;                         // 행 수
+var cur = dsList.rowposition;                      // 현재 선택 행 (없으면 -1)
+var v   = dsList.getColumn(cur, "POLICY_NO");      // 값 읽기 (컬럼명 또는 인덱스)
+dsList.setColumn(cur, "STATUS", "Y");              // 값 쓰기 → 행 상태가 UPDATE 로 바뀜
+var org = dsList.getOrgColumn(cur, "STATUS");      // 수정 전 원래 값
+
+for (var i = 0; i < dsList.rowcount; i++) {
+    trace(i + " : " + dsList.getColumn(i, "CUST_NM"));
+}
+```
+
+@@ 행 추가 / 삭제 :: addrow insertrow deleterow 행추가 행삭제 clear cleardata 체크된행 삭제
+```xp
+var r = dsList.addRow();                     // 맨 끝에 추가, 추가된 행 번호 반환
+dsList.setColumn(r, "USE_YN", "Y");
+dsList.insertRow(0);                         // 맨 위에 추가
+
+dsList.deleteRow(dsList.rowposition);        // 현재 행 삭제 (저장 시 DELETE 로 전송)
+
+// 체크된 행 삭제는 뒤에서부터 (앞에서 지우면 번호가 밀림)
+for (var i = dsList.rowcount - 1; i >= 0; i--) {
+    if (dsList.getColumn(i, "CHK") == "1") dsList.deleteRow(i);
+}
+
+dsList.clearData();                          // 데이터만 비움 (컬럼 정의 유지)
+```
+
+@@ 검색 / 필터 / 정렬 / 집계 :: findrow findrowexpr filter keystring 정렬 필터 찾기 getsum getcasecount 합계 건수
+```xp
+var r1 = dsList.findRow("POLICY_NO", "P2026000123");           // 값으로 찾기, 없으면 -1
+var r2 = dsList.findRowExpr("STATUS=='Y' && AMT > 100000");      // 조건식으로 찾기
+
+dsList.filter("STATUS=='Y'");          // 보이는 행 거르기 (rowcount 도 줄어듦)
+dsList.filter("");                     // 필터 해제
+
+dsList.keystring = "S:+CUST_NM-AMT";   // 정렬: 고객명 오름차순, 금액 내림차순
+dsList.keystring = "";                 // 정렬 해제
+
+var total = dsList.getSum("AMT");                       // 합계
+var cnt   = dsList.getCaseCount("STATUS=='Y'");         // 조건 건수
+var mx    = dsList.getMax("AMT");
+```
+- **필터 중에는 rowcount 가 필터 후 기준**입니다. 저장 전에 필터를 풀지 않으면 숨은 행을 빠뜨리는 실수가 생김
+
+@@ Dataset 복사 / 합치기 / 초기화 :: copydata appenddata assign 복사 합치기 reset applychange 원복 변경취소
+```xp
+dsBackup.copyData(dsList);            // 컬럼 + 데이터 통째로 복사
+dsTarget.appendData(dsList);          // 뒤에 이어 붙이기 (컬럼명 같은 것끼리)
+
+dsList.reset();                       // 마지막 조회(또는 applyChange) 상태로 되돌리기 = 변경 취소
+dsList.applyChange();                 // 현재 상태를 "원래 값"으로 확정 (행 상태가 NORMAL 로)
+```
+
+@@ 컬럼 추가 / Dataset 동적 생성 :: addcolumn 컬럼추가 동적 dataset 생성 new dataset
+```xp
+var ds = new Dataset;
+ds.name = "dsTemp";
+ds.addColumn("CODE", "string", 10);
+ds.addColumn("AMT", "bigdecimal");
+this.addChild("dsTemp", ds);          // 폼에 등록 (transaction 에서 이름으로 쓰려면 필요)
+
+dsList.addColumn("CHK", "string", 1); // 기존 Dataset 에 체크박스용 컬럼 추가
+```
+- 금액은 `bigdecimal` 타입 권장 (`float` 은 소수 오차 발생)
+
+@@ 대량 데이터 처리 속도 (enableevent) :: 성능 느림 대량 enableevent 루프 속도 그리드 갱신
+루프에서 `setColumn` 을 많이 하면 매번 그리드가 다시 그려져 느립니다.
+```xp
+dsList.enableevent = false;           // 이벤트·화면 갱신 중지
+for (var i = 0; i < dsList.rowcount; i++) {
+    dsList.setColumn(i, "CHK", "1");
+}
+dsList.enableevent = true;            // 반드시 다시 켜기 (try/finally 처럼)
+```
+
+# 화면 / 공통
+@@ 팝업 열기 / 값 주고받기 :: 팝업 popup open dialog 모달 인자 전달 반환값 close
+⚠ XPLATFORM 9.x 기준입니다. 넥사크로(showModal)와 다르며, 사내 공통 팝업 함수가 있으면 그것을 쓰세요.
+```xp
+// 부모 화면: 모달 팝업 (닫힐 때까지 대기, 반환값 받기)
+var oArg = { custNo: dsList.getColumn(dsList.rowposition, "CUST_NO") };
+var rtn = this.dialog("popCust", "frm::POP_CUST.xfdl", oArg, "", 0, 0, 600, 400);
+if (rtn != null && rtn != "") edtCustNm.value = rtn;
+
+// 팝업 화면: 인자 읽기 / 닫으며 값 돌려주기
+var custNo = this.parent.custNo;      // 전달된 인자 (⚠ 접근 방식은 버전·공통 모듈 확인)
+this.close(dsCust.getColumn(dsCust.rowposition, "CUST_NM"));
+```
+- 모달리스(화면 뒤 조작 가능)는 `open()` 을 씁니다
+
+@@ 전역 변수 / 전역 Dataset :: 전역변수 application gv global dataset 공통코드 로그인정보 gds
+```xp
+application.gv_userId                 // ADL(application)에 정의한 전역 변수
+application.gds_code                  // 전역 Dataset (공통코드 등)
+
+var r = application.gds_code.findRowExpr("GRP_CD=='PAY_CYCLE' && CD=='12'");
+var nm = application.gds_code.getColumn(r, "CD_NM");
+```
+- 전역 Dataset 은 모든 화면이 공유하므로 **화면에서 filter/정렬을 걸었다면 꼭 해제**하세요 (다른 화면에도 영향)
+
+@@ 입력값 검증 (필수·길이·날짜) :: 검증 validation 필수입력 길이 체크 바이트 날짜 유효성 숫자
+```xp
+function fn_validate()
+{
+    for (var i = 0; i < dsList.rowcount; i++) {
+        var t = dsList.getRowType(i);
+        if (t != Dataset.ROWTYPE_INSERT && t != Dataset.ROWTYPE_UPDATE) continue;
+
+        if (fn_isEmpty(dsList.getColumn(i, "CUST_NM"))) {
+            alert((i + 1) + "번째 행: 고객명은 필수입니다.");
+            dsList.rowposition = i;
+            grdList.setCellPos(grdList.getBindCellIndex("body", "CUST_NM"));
+            grdList.showEditor(true);
+            return false;
+        }
+        if (fn_byteLen(dsList.getColumn(i, "ADDR")) > 200) {
+            alert((i + 1) + "번째 행: 주소는 200바이트(한글 100자)까지 입력할 수 있습니다.");
+            return false;
+        }
+    }
+    return true;
+}
+
+function fn_isEmpty(v) { return v == null || String(v).trim() == ""; }
+
+// DB 컬럼이 VARCHAR2(n BYTE) + 한글 2바이트(MS949)/3바이트(UTF-8) 일 때
+function fn_byteLen(s, utf8)
+{
+    if (s == null) return 0;
+    s = String(s); var n = 0;
+    for (var i = 0; i < s.length; i++) n += s.charCodeAt(i) > 127 ? (utf8 ? 3 : 2) : 1;
+    return n;
+}
+```
+⚠ `String.trim()` 이 없는 런타임이면 `String(v).replace(/^\s+|\s+$/g, "")` 를 쓰세요. DB 캐릭터셋(`NLS_CHARACTERSET`)에 따라 한글 바이트 수가 다릅니다.
+
+@@ 날짜 / 금액 문자열 처리 :: 날짜 포맷 yyyymmdd 오늘날짜 금액 콤마 문자열 lpad 자리수
+```xp
+function fn_today()                         // "20261216"
+{
+    var d = new Date();
+    return d.getFullYear() + fn_lpad(d.getMonth() + 1, 2) + fn_lpad(d.getDate(), 2);
+}
+function fn_lpad(v, len) { v = String(v); while (v.length < len) v = "0" + v; return v; }
+
+function fn_addMonth(ymd, n)                // "20260131", 1 → "20260228" (말일 보정)
+{
+    var y = parseInt(ymd.substr(0, 4), 10), m = parseInt(ymd.substr(4, 2), 10) - 1 + n, d = parseInt(ymd.substr(6, 2), 10);
+    var last = new Date(y, m + 1, 0).getDate();
+    var r = new Date(y, m, Math.min(d, last));
+    return r.getFullYear() + fn_lpad(r.getMonth() + 1, 2) + fn_lpad(r.getDate(), 2);
+}
+
+function fn_comma(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+```
+- 화면 표시용 금액·날짜 서식은 가능하면 **컴포넌트 mask / displaytype** 으로 처리 (값은 숫자·yyyyMMdd 그대로 유지)
+
+@@ 그리드 자주 쓰는 처리 :: grid 그리드 셀 값 선택행 체크박스 전체선택 셀위치 getcellvalue 바인드
+```xp
+var col = grdList.getBindCellIndex("body", "AMT");     // 바인드 컬럼 → 셀 인덱스
+var txt = grdList.getCellText(dsList.rowposition, col); // 화면에 보이는 텍스트(서식 적용)
+
+// 헤더 체크박스로 전체 선택
+function grdList_onheadclick(obj, e)
+{
+    if (e.col != obj.getBindCellIndex("body", "CHK")) return;
+    var v = obj.getCellProperty("head", e.cell, "text") == "1" ? "0" : "1";
+    obj.setCellProperty("head", e.cell, "text", v);
+    dsList.enableevent = false;
+    for (var i = 0; i < dsList.rowcount; i++) dsList.setColumn(i, "CHK", v);
+    dsList.enableevent = true;
+}
+```
+- 셀 배경색 조건 표시는 셀 속성에 expr 사용 예: `background` → `expr:STATUS=='E'?'#ffe0e0':''`
+
+@@ 디버깅 (trace / 통신 데이터 보기) :: 디버깅 trace 로그 통신 데이터 확인 fiddler 개발자도구 xml 보기 savexml
+```xp
+trace("dsSearch=" + dsSearch.saveXML());       // Dataset 전체를 XML 문자열로 (Output 창)
+trace("row=" + dsList.rowposition + ", status=" + dsList.getRowType(dsList.rowposition));
+```
+- 통신 내용을 직접 보려면 PC 의 로컬 프록시 도구(Fiddler 등)로 요청·응답 본문을 확인. 데이터 타입이 Binary·압축이면 읽기 어려우니 개발 중엔 XML(0) / SSV(2) 로 호출 (⚠ 값 의미는 버전 매뉴얼 확인)
+- 서버 쪽은 Controller 진입 시 받은 Dataset 건수·변수를 로그로 남겨 두면 "화면에서 안 보낸 건지, 서버가 못 받은 건지" 바로 구분됩니다
+
+@@ 배포 후 옛 화면이 보일 때 (캐시) :: 캐시 cache 배포 반영 안됨 옛화면 cachelevel update 버전 갱신
+XPLATFORM 런타임은 화면(xfdl)·스크립트를 PC 에 캐시합니다.
+- TypeDefinition → Services 의 `cachelevel`: `dynamic`(서버 변경 시 갱신), `static`(한 번 받으면 갱신 안 함), `none`, `session`. 업무 화면 서비스가 `static` 이면 배포가 반영되지 않음
+- 즉시 확인이 필요하면 사용자 PC 의 XPLATFORM 캐시 폴더를 지우고 재실행 (⚠ 경로는 설치 버전·사내 배포 방식에 따라 다름 → 사내 가이드 확인)
+- 업데이트 모듈(Update 설정)을 쓰는 경우 버전 번호를 올려야 클라이언트가 새로 받음
+
+# 서버 쪽 (Java X-API)
+@@ X-API 로 요청 받고 응답 보내기 (Java) :: x-api xapi platformdata dataset variablelist httpplatformrequest httpplatformresponse 서버 java errorcode
+Anyframe 공통 모듈이 이 부분을 감싸 두는 경우가 많습니다. 공통 모듈이 있으면 그것을 쓰고, 아래는 원리 이해용입니다. (Java 6 문법)
+```java
+import com.tobesoft.xplatform.data.*;
+import com.tobesoft.xplatform.tx.*;
+
+public void handle(HttpServletRequest request, HttpServletResponse response) throws Exception {
+    PlatformData out = new PlatformData();
+    VariableList outVar = out.getVariableList();
+    try {
+        HttpPlatformRequest req = new HttpPlatformRequest(request);
+        req.receiveData();
+        PlatformData in = req.getData();
+
+        DataSet dsIn = in.getDataSet("input");                  // 화면의 "input=dsSearch"
+        String userId = in.getVariableList().getString("userId");
+        String policyNo = dsIn.getString(0, "POLICY_NO");
+
+        DataSet dsOut = new DataSet("output");                  // 화면의 "dsList=output"
+        dsOut.addColumn("POLICY_NO", DataTypes.STRING, 20);
+        dsOut.addColumn("PREM", DataTypes.BIG_DECIMAL);
+        int r = dsOut.newRow();
+        dsOut.set(r, "POLICY_NO", policyNo);
+        dsOut.set(r, "PREM", new java.math.BigDecimal("125000"));
+        out.addDataSet(dsOut);
+
+        outVar.add("ErrorCode", 0);
+        outVar.add("ErrorMsg", "SUCC");
+    } catch (Exception e) {
+        log.error("조회 실패", e);
+        outVar.add("ErrorCode", -1);
+        outVar.add("ErrorMsg", "조회 중 오류가 발생했습니다.");      // 사용자용 메시지
+    }
+    HttpPlatformResponse res = new HttpPlatformResponse(response, PlatformType.CONTENT_TYPE_XML, "UTF-8");
+    res.setData(out);
+    res.sendData();
+}
+```
+⚠ 상수 이름(`DataTypes` / `PlatformDataType` 등)은 X-API 버전에 따라 다를 수 있으니 프로젝트의 jar 를 기준으로 확인하세요.
+
+@@ X-API 로 변경 행(추가·수정·삭제) 처리 :: x-api rowtype 행상태 row_type_inserted updated deleted removed 저장 처리 삭제행
+```java
+DataSet ds = in.getDataSet("input");          // 화면에서 "input=dsList:U" 로 보냄
+
+// 1) 삭제된 행은 별도 영역에 있음 (먼저 처리)
+for (int i = 0; i < ds.getRemovedRowCount(); i++) {
+    String key = ds.getRemovedData(i, "POLICY_NO").toString();
+    dao.delete(key);
+}
+// 수정 → 추가
+for (int i = 0; i < ds.getRowCount(); i++) {
+    if (ds.getRowType(i) == DataSet.ROW_TYPE_UPDATED) dao.update(toMap(ds, i));
+}
+for (int i = 0; i < ds.getRowCount(); i++) {
+    if (ds.getRowType(i) == DataSet.ROW_TYPE_INSERTED) dao.insert(toMap(ds, i));
+}
+
+private Map<String, Object> toMap(DataSet ds, int row) {
+    Map<String, Object> m = new HashMap<String, Object>();       // Java 6: 다이아몬드(<>) 불가
+    for (int c = 0; c < ds.getColumnCount(); c++) {
+        m.put(ds.getColumn(c).getName(), ds.getObject(row, c));
+    }
+    return m;
+}
+```
+- **삭제 → 수정 → 추가** 순서로 처리해야 PK 를 바꿔 다시 넣는 경우 충돌(ORA-00001)이 나지 않습니다
+- 전체를 **하나의 트랜잭션**(Service 메서드)에서 처리해야 중간 실패 시 전부 롤백
+</script>
+<script type="text/x-devdict" data-id="tmax" data-name="JEUS / WebtoB" data-lang="bash">
+# 구조 한눈에
+@@ WebtoB와 JEUS는 무슨 관계인가 :: webtob jeus 관계 구조 웹서버 was 차이 jsv 연동 정적 동적
+- **WebtoB** = 웹 서버. 브라우저·XPLATFORM의 HTTP 요청을 **가장 먼저** 받습니다. 이미지·JS 같은 정적 파일은 직접 돌려주고, 업무 요청(동적)은 JEUS로 넘깁니다
+- **JEUS** = WAS(애플리케이션 서버). 자바 프로그램(Anyframe 업무 로직)이 실제로 돌아가는 곳. DB 커넥션풀도 JEUS가 관리
+- 둘을 잇는 통로를 **JSV 연동**이라고 부릅니다. WebtoB `http.m`의 `SVRTYPE = JSV` 서버 이름과 JEUS 쪽 등록 이름(registration-id)이 **같아야** 연결됩니다
+- 연동 포트 기본값은 `9900`(WebtoB `JSVPORT`). JEUS가 이 포트로 WebtoB에 **먼저 접속해서** 자기 스레드를 등록하는 구조
+```text
+XPLATFORM ──HTTP──▶ WebtoB(:80/8080) ──JSV(:9900)──▶ JEUS 웹 컨테이너 ──JDBC──▶ Oracle
+                     정적 파일은 여기서 응답          Anyframe 업무 로직
+```
+
+@@ 버전별 큰 차이 (JEUS 6 vs JEUS 7 이상) :: jeus6 jeus7 jeus8 jeus21 버전 차이 도메인 jeusmain domain.xml 명령어 다름
+**JEUS는 6과 7 이상에서 구조와 명령어가 크게 다릅니다.** 검색한 명령이 우리 버전용인지 먼저 확인하세요.
+- **JEUS 6**: 노드(node) → 엔진 컨테이너 구조. 설정 `JEUSMain.xml`, `WEBMain.xml`. 기동 `jboot` / `jeus` + `jeusadmin`의 `boot`
+- **JEUS 7·8·21**: 도메인(domain) → DAS(관리 서버) + MS(매니지드 서버) 구조. 설정 `domain.xml`. 기동 `startDomainAdminServer`, `startManagedServer`
+```bash
+# 버전 확인
+jeusadmin -version            # JEUS 7+
+cat $JEUS_HOME/lib/system/jeus.properties 2>/dev/null | grep -i version
+ls $JEUS_HOME                 # domains/ 폴더가 있으면 7 이상, config/<호스트명>/ 이면 6
+wsadmin -v                    # WebtoB 버전 (또는 wsboot -v)
+```
+
+# JEUS 6 운영
+@@ JEUS 6 기동 / 종료 :: jeus6 기동 종료 jboot jdown boot down jeusadmin 재기동 시작 중지
+⚠ 운영 서버마다 기동 스크립트를 감싸 둔 경우가 많습니다. **사내 운영 절차서의 스크립트가 우선**입니다.
+```bash
+# 1) 한 번에 (매니저 기동 + 컨테이너 boot)
+jboot
+jdown
+
+# 2) 단계별
+nohup jeus -Uadministrator -P비밀번호 > $JEUS_HOME/logs/jeus.out 2>&1 &   # JEUS 매니저 기동
+jeusadmin `hostname` -Uadministrator -P비밀번호                           # 관리 콘솔 접속
+#   > boot          엔진 컨테이너 기동
+#   > down          엔진 컨테이너 종료
+#   > jeusexit      매니저까지 종료
+#   > conlist       컨테이너 목록
+#   > downcon 컨테이너명 / startcon 컨테이너명   특정 컨테이너만
+#   > help
+```
+- 비밀번호가 쉘 히스토리·`ps`에 남지 않도록 사내 표준(암호화 파일 등)을 따르세요
+
+@@ JEUS 6 설정 파일 / 로그 위치 :: jeus6 설정파일 jeusmain.xml webmain.xml 로그 위치 jeusserver log 컨테이너 로그 access log
+경로는 설치 기준 기본값입니다. 실제는 `JEUSMain.xml`의 로그 설정을 확인하세요.
+```text
+$JEUS_HOME/config/<호스트명>/JEUSMain.xml                      노드·엔진 컨테이너·JVM 옵션·데이터소스
+$JEUS_HOME/config/<호스트명>/<호스트명>_servlet_<엔진>/WEBMain.xml   웹 엔진·WebtoB 연동·스레드풀
+$JEUS_HOME/logs/<호스트명>/                                     매니저 로그
+$JEUS_HOME/logs/<호스트명>_<컨테이너명>/                           컨테이너 로그 (JeusServer_*.log, stdout)
+$JEUS_HOME/logs/servlet/  또는 웹엔진 설정 경로                     access log
+```
+```bash
+cd $JEUS_HOME/logs && ls -lt | head
+tail -f $JEUS_HOME/logs/`hostname`_container1/JeusServer_$(date +%Y%m%d).log
+grep -n "Exception" JeusServer_$(date +%Y%m%d).log | tail -50
+```
+
+@@ JEUS 6 데이터소스 (커넥션풀) 설정 :: jeus6 datasource 데이터소스 커넥션풀 connection pool min max wait jeusmain.xml check-query
+`JEUSMain.xml`의 `<resource>` 아래에 있습니다. ⚠ 태그 이름은 패치 레벨에 따라 조금 다를 수 있으니 기존 파일을 기준으로 수정하세요.
+```xml
+<data-source>
+  <database>
+    <vendor>oracle</vendor>
+    <export-name>jdbc/appDS</export-name>          <!-- 애플리케이션이 찾는 JNDI 이름 -->
+    <data-source-class-name>oracle.jdbc.pool.OracleConnectionPoolDataSource</data-source-class-name>
+    <data-source-type>ConnectionPoolDataSource</data-source-type>
+    <server-name>10.0.0.20</server-name>
+    <port-number>1521</port-number>
+    <database-name>ORCL</database-name>
+    <user>APP</user>
+    <password>{DES}암호화된값</password>
+    <connection-pool>
+      <pooling>
+        <min>10</min>       <!-- 처음 만들어 두는 개수 -->
+        <max>50</max>       <!-- 최대 개수: JEUS 스레드 수 이상, DB processes 한도 이하 -->
+        <step>5</step>
+        <period>600000</period>
+      </pooling>
+      <wait-free-connection>
+        <enable-wait>true</enable-wait>
+        <wait-time>10000</wait-time>   <!-- 풀이 다 찼을 때 기다리는 ms → 초과 시 오류 -->
+      </wait-free-connection>
+      <check-query>select 1 from dual</check-query>
+    </connection-pool>
+  </database>
+</data-source>
+```
+- **max 계산 감각**: (WAS 인스턴스 수 × 풀 max)가 DB `processes` / `sessions` 한도를 넘으면 안 됨 → `ORA-12519/12516`
+
+@@ JEUS 6 ↔ WebtoB 연동 설정 (WEBMain.xml) :: jeus6 webtob 연동 webmain.xml registration-id 9900 jsv webtob-connector 스레드 수
+WebtoB `http.m`의 JSV 서버 이름 = JEUS의 `registration-id` 가 일치해야 합니다. ⚠ 태그 이름은 버전마다 다를 수 있으니 기존 설정을 기준으로 보세요.
+```xml
+<webtob-connector>
+  <listener-id>webtob1</listener-id>
+  <webtob-address>127.0.0.1</webtob-address>   <!-- WebtoB 서버 IP -->
+  <port>9900</port>                             <!-- WebtoB JSVPORT -->
+  <registration-id>MyGroup</registration-id>    <!-- http.m *SERVER 이름과 동일 -->
+  <thread-pool>
+    <min>10</min>
+    <max>20</max>     <!-- http.m 의 MAXPROC 와 맞추는 것이 일반적 -->
+  </thread-pool>
+</webtob-connector>
+```
+
+# JEUS 7 이상 운영
+@@ JEUS 7+ 기동 / 종료 / 상태 확인 :: jeus7 jeus8 jeus21 기동 종료 startdomainadminserver startmanagedserver stopserver das ms jeusadmin
+⚠ 명령·옵션은 JEUS 7 / 8 / 21 사이에도 조금씩 다릅니다. `jeusadmin` 접속 후 `help` 로 확인하세요.
+```bash
+# 관리 서버(DAS) → 매니지드 서버(MS) 순서로 기동
+startDomainAdminServer -domain domain1 -u administrator -p 비밀번호
+startManagedServer -domain domain1 -server server1 -u administrator -p 비밀번호 -dasurl 127.0.0.1:9736
+
+# 종료
+stopServer -host 127.0.0.1:9936 -u administrator -p 비밀번호    # MS 포트
+stopServer -host 127.0.0.1:9736 -u administrator -p 비밀번호    # DAS
+
+# 관리 콘솔
+jeusadmin -host 127.0.0.1:9736 -u administrator -p 비밀번호
+#   > help                     전체 명령
+#   > si                       서버 상태 (server-info)
+#   > start-server server1 / stop-server server1
+#   > help connection          커넥션풀 관련 명령 찾기
+```
+- 설정: `$JEUS_HOME/domains/<도메인>/config/domain.xml` (직접 수정보다 콘솔·jeusadmin 권장)
+- 로그: `$JEUS_HOME/domains/<도메인>/servers/<서버>/logs/JeusServer.log`
+
+# JVM 점검 (버전 공통)
+@@ JEUS 프로세스(PID) 찾기 :: jeus pid 프로세스 찾기 ps grep java 컨테이너 서버 어떤 프로세스
+```bash
+ps -ef | grep java | grep -v grep
+ps -ef | grep java | grep container1        # JEUS 6: 컨테이너 이름으로
+ps -ef | grep java | grep "\-server server1"  # JEUS 7+: 서버 이름으로
+jps -lv                                      # JDK 의 jps (같은 계정일 때)
+ps -o pid,rss,vsz,etime,args -p <PID>        # 메모리(KB)·가동 시간
+```
+
+@@ 스레드 덤프 (멈춤·느림 분석의 시작) :: 스레드덤프 thread dump kill -3 jstack 멈춤 hang 느림 분석 blocked 3회
+화면이 멈추거나 느릴 때 **재기동 전에 반드시** 뜹니다. 5~10초 간격으로 **3번** 떠야 "계속 같은 곳에 멈춰 있는지" 비교할 수 있습니다.
+```bash
+PID=12345
+for i in 1 2 3; do
+  jstack $PID > /tmp/tdump_${PID}_$(date +%H%M%S).txt 2>&1 || kill -3 $PID
+  sleep 5
+done
+# kill -3 은 프로세스를 죽이지 않음 → 덤프가 JEUS stdout 로그(컨테이너 로그)에 찍힘
+# jstack 은 JEUS 를 띄운 계정과 같은 계정으로 실행해야 함
+```
+읽는 법:
+- `BLOCKED (on object monitor)` 가 많다 → 동기화(synchronized) 경합. `- waiting to lock <0x...>` 의 주소를 **누가 locked 하고 있는지** 찾기
+- `socketRead0` 에서 `oracle.jdbc` 가 보인다 → **DB 응답 대기** (쿼리 느림·락). DB 쪽 세션 확인으로 넘어가기
+- `getConnection` / `waitForConnection` 류에서 대기 → **커넥션풀 고갈** (커넥션 반납 누락 또는 쿼리 지연)
+- 같은 스레드가 3번 모두 같은 줄 → 그 지점이 병목
+```bash
+grep -c "java.lang.Thread.State: BLOCKED" tdump_*.txt
+grep -A 12 "socketRead0" tdump_*.txt | grep "at com\.\|at kr\." | sort | uniq -c | sort -rn | head
+```
+
+@@ 힙 덤프 / 메모리 부족 (OutOfMemoryError) :: 힙덤프 heap dump oom outofmemory jmap 메모리 부족 permgen hprof mat
+```bash
+jmap -heap <PID>                                      # 힙 영역별 사용량 (Java 6~8)
+jmap -histo:live <PID> | head -30                     # 객체 개수·크기 상위 (live 는 Full GC 유발 주의)
+jmap -dump:format=b,file=/data/heap_$(date +%Y%m%d%H%M).hprof <PID>   # 운영 중 수 초~수십 초 멈춤
+```
+JVM 옵션에 미리 넣어 두면 OOM 순간 자동으로 남습니다 (JEUS 6: `JEUSMain.xml` 컨테이너 `command-option`, 7+: 서버 JVM 옵션).
+```text
+-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/data/dump
+-verbose:gc -XX:+PrintGCDetails -XX:+PrintGCTimeStamps -Xloggc:/data/logs/gc.log   (Java 6~8)
+```
+- `Java heap space` → 대량 조회를 한 번에 메모리에 올림(엑셀 다운로드 등) / 누수
+- `PermGen space` (Java 7 이하) → 재배포 반복·클래스 많음 → `-XX:MaxPermSize` 증가 또는 재기동
+- `.hprof` 파일은 Eclipse MAT 으로 분석 (Leak Suspects 리포트). 고객 정보가 담겨 있으니 **반출·보관 주의**
+
+@@ JVM 힙 크기 / 옵션 확인 :: jvm 옵션 xmx xms 힙크기 확인 jinfo 실행옵션
+```bash
+ps -ef | grep <PID> | tr ' ' '\n' | grep -E "^-X|^-D" | sort
+jinfo -flags <PID>
+jstat -gcutil <PID> 2000 10           # 2초마다 10번 (O: Old 사용률, FGC: Full GC 횟수)
+```
+- `jstat` 의 **O(Old) 가 Full GC 후에도 계속 90% 이상** → 메모리 누수 의심
+- **FGC 가 짧은 간격으로 계속 증가** → 응답 지연의 원인 (GC 동안 전체 멈춤)
+
+@@ 세션 타임아웃 (자동 로그아웃 시간) :: 세션 타임아웃 session timeout 자동로그아웃 web.xml 세션 끊김
+애플리케이션 `web.xml` 설정이 우선이고, 없으면 JEUS 웹 엔진 기본값을 씁니다.
+```xml
+<!-- WEB-INF/web.xml : 분 단위 -->
+<session-config>
+  <session-timeout>30</session-timeout>
+</session-config>
+```
+- 서버를 여러 대 두고 L4로 나눌 때 세션이 끊기면 → L4 **sticky(세션 고정)** 또는 JEUS 세션 클러스터링 설정 확인
+
+# WebtoB 운영
+@@ WebtoB 기동 / 종료 / 설정 반영 :: webtob 기동 종료 wsboot wsdown wscfl 컴파일 http.m 설정반영 재기동
+`http.m` 을 고친 뒤에는 **반드시 컴파일(`wscfl`)** 해야 반영됩니다. 컴파일 결과가 `config/wsconfig` 바이너리입니다.
+```bash
+cd $WEBTOBDIR/config
+cp http.m http.m.$(date +%Y%m%d)        # 수정 전 백업
+vi http.m
+wscfl -i http.m                         # 문법 검사 + 컴파일 (오류 나면 줄 번호 표시)
+wsdown                                  # 종료 (확인 질문) / wsdown -i : 즉시
+wsboot                                  # 기동
+```
+
+@@ WebtoB 상태 확인 (wsadmin) :: webtob wsadmin si ci st 상태 확인 jsv 연결 rdy nrdy 접속자 큐
+```bash
+wsadmin
+#   > si        서버(프로세스) 상태: JSV 서버의 RDY(대기) / RUN(처리 중) / NRDY(미연결)
+#   > ci        접속 중인 클라이언트
+#   > st        처리 통계
+#   > cfg       현재 설정
+#   > help
+#   > quit
+```
+- JSV 서버가 전부 **NRDY** 또는 개수 0 → JEUS 가 WebtoB 에 붙지 않은 상태 → **503**. JEUS 기동 여부·9900 포트·registration-id 확인
+- 전부 **RUN** 이고 대기 큐가 쌓임 → JEUS 처리 지연(스레드 덤프로)
+```bash
+netstat -an | grep 9900                 # JEUS ↔ WebtoB 연결 수 (ESTABLISHED)
+```
+
+@@ http.m 기본 구조 :: http.m 구조 설정 node svrgroup server uri ext logging jsvport docroot webtob 설정파일
+⚠ 아래는 구조 이해용 예시입니다. 항목 이름·기본값은 버전별 매뉴얼과 기존 설정 파일을 기준으로 하세요.
+```wsm
+*DOMAIN
+webtob1
+
+*NODE
+apphost     WEBTOBDIR = "/home/webtob",
+            SHMKEY = 54000,
+            DOCROOT = "/home/webtob/docs",
+            PORT = "8080",
+            HTH = 1,
+            JSVPORT = 9900,
+            LOGGING = "accLog",
+            ERRORLOG = "errLog"
+
+*SVRGROUP
+htmlg       NODENAME = "apphost", SVRTYPE = HTML
+jsvg        NODENAME = "apphost", SVRTYPE = JSV
+
+*SERVER
+html        SVGNAME = htmlg, MINPROC = 1, MAXPROC = 2
+MyGroup     SVGNAME = jsvg, MINPROC = 10, MAXPROC = 20   # 이 이름 = JEUS registration-id
+
+*URI
+uri_app     URI = "/app/", SVRTYPE = JSV, SVRNAME = MyGroup
+
+*EXT
+htm         MIMETYPE = "text/html", SVRTYPE = HTML
+jsp         MIMETYPE = "application/jsp", SVRTYPE = JSV, SVRNAME = MyGroup
+
+*LOGGING
+accLog      FORMAT = "DEFAULT", FILENAME = "/home/webtob/log/access_%M%%D%%Y%.log", OPTION = "sync"
+errLog      FORMAT = "ERROR",   FILENAME = "/home/webtob/log/error_%M%%D%%Y%.log",  OPTION = "sync"
+```
+- **\*URI**: 이 경로로 오면 어느 JSV(JEUS)로 보낼지 / **\*EXT**: 확장자별 처리 방식
+- 새 업무 경로가 404 면 `*URI` 에 매칭되는지 먼저 확인
+
+@@ WebtoB 로그 보기 :: webtob 로그 access log error log 접근로그 응답코드 응답시간 위치
+```bash
+cd $WEBTOBDIR/log && ls -lt | head
+tail -f access_$(date +%m%d%Y).log
+awk '{print $9}' access_$(date +%m%d%Y).log | sort | uniq -c | sort -rn   # 응답 코드별 건수 (FORMAT 에 따라 열 번호 다름)
+grep " 503 " access_$(date +%m%d%Y).log | tail
+grep "/app/contract/select" access_$(date +%m%d%Y).log | tail -20
+```
+- 파일명 날짜 형식은 `*LOGGING` 의 `FILENAME` 설정을 따릅니다
+- 응답 시간을 남기려면 로그 FORMAT 에 처리 시간 항목이 포함되어야 함 (사내 설정 확인)
+
+# 점검 체크리스트
+@@ 배포 후 확인 순서 :: 배포 후 확인 체크리스트 반영 확인 재기동 후 점검 헬스체크 스모크
+```bash
+# 1) 프로세스
+ps -ef | grep java | grep -v grep
+# 2) 기동 로그에 오류 없는지
+grep -iE "error|exception" $JEUS_HOME/logs/.../JeusServer_*.log | tail -20
+# 3) WebtoB ↔ JEUS 연결 (JSV RDY 개수)
+wsadmin    # > si
+# 4) 실제 호출
+curl -s -o /dev/null -w "%{http_code} %{time_total}s\n" http://127.0.0.1:8080/app/health
+# 5) 배포한 파일이 맞는지
+ls -l --time-style=long-iso /app/webapp/WEB-INF/lib | tail
+md5sum /app/webapp/WEB-INF/classes/kr/co/.../ContractService.class
+```
+- XPLATFORM 화면은 **클라이언트 캐시**가 있어 배포 후에도 옛 화면이 보일 수 있음 → XPLATFORM 분류의 "캐시" 항목 참고
+
+@@ 커넥션풀 고갈 의심 시 확인 :: 커넥션풀 고갈 부족 connection pool exhausted 대기 db 세션 수 누수
+증상: 화면이 전부 느려지다 멈춤, 로그에 커넥션 획득 대기·타임아웃.
+```sql
+-- DB 쪽: WAS 계정 세션이 풀 max 근처에서 꽉 차 있고, 오래 ACTIVE 인 세션이 있는지
+SELECT machine, status, COUNT(*) FROM v$session
+ WHERE username = 'APP' GROUP BY machine, status ORDER BY 1, 2;
+
+SELECT sid, serial#, machine, status, last_call_et AS sec, sql_id, event
+  FROM v$session WHERE username = 'APP' AND status = 'ACTIVE' ORDER BY last_call_et DESC;
+```
+- ACTIVE 가 오래 걸린 세션이 많다 → **느린 쿼리/락** 이 원인 (Oracle SQL 분류의 락 조회 참고)
+- INACTIVE 가 많은데 WAS 는 커넥션이 없다고 한다 → **커넥션 반납 누락**(close 안 함) 의심 → 스레드 덤프로 대기 위치 확인
+</script>
+<script type="text/x-devdict" data-id="err" data-name="오류 메시지 사전" data-lang="sql">
+# 읽는 법
+@@ 스택트레이스 읽는 법 (어디부터 봐야 하나) :: 스택트레이스 stacktrace 읽는법 caused by 오류 분석 예외 로그 보는법 원인 찾기
+긴 오류 로그는 **3군데만** 보면 됩니다.
+1. **맨 아래쪽 `Caused by:`** → 진짜 원인 (위쪽 예외들은 이걸 감싼 것)
+2. 그 `Caused by` 바로 밑에서 **우리 회사 패키지(`kr.co…`)가 처음 나오는 줄** → 우리 코드 어디서 터졌는지 (파일명:줄번호)
+3. 메시지에 **ORA- 번호**가 있으면 → 이 사전에서 그 번호 검색
+```text
+org.springframework.jdbc.UncategorizedSQLException: SqlMapClient operation; ...      ← 포장지
+    at org.springframework...                                                         ← 프레임워크 (건너뜀)
+Caused by: java.sql.SQLException: ORA-01722: 수치가 부적합합니다                         ← ① 진짜 원인
+    at oracle.jdbc.driver...                                                          ← 드라이버 (건너뜀)
+    at kr.co.company.contract.dao.ContractDao.selectList(ContractDao.java:58)         ← ② 우리 코드 위치
+    at kr.co.company.contract.service.impl.ContractServiceImpl.search(ContractServiceImpl.java:41)
+```
+```bash
+grep -n "Caused by" app.log | tail -20
+grep -n -A 3 "Caused by" app.log | grep "kr\.co" | sort | uniq -c | sort -rn | head
+```
+
+# Oracle: SQL 작성
+@@ ORA-00001 무결성 제약 조건 위배 (중복 키) :: ora-00001 unique constraint violated 무결성 제약 조건 위배 중복 pk 중복키 이미존재
+**뜻**: PK·UNIQUE 인덱스에 이미 있는 값을 넣으려 함.
+- 같은 데이터를 두 번 저장(버튼 더블클릭, 재전송)
+- `MAX+1` 채번 동시 실행
+- 화면에서 행을 삭제 후 같은 키로 다시 추가 → 서버가 **INSERT 를 DELETE 보다 먼저** 처리
+```sql
+-- 메시지의 제약조건 이름으로 어떤 컬럼인지 확인
+SELECT table_name, column_name, position FROM all_cons_columns
+ WHERE constraint_name = 'PK_TB_CONTRACT' ORDER BY position;
+```
+**조치**: 시퀀스 채번, 저장 버튼 중복 클릭 방지, 저장 순서 삭제→수정→추가, 필요 시 `MERGE`.
+
+@@ ORA-00054 리소스 사용 중 (NOWAIT / 락) :: ora-00054 resource busy nowait 리소스가 사용 중 락 lock ddl 실패 테이블 잠김
+**뜻**: 다른 세션이 잡고 있는 행·테이블을 `NOWAIT`(또는 DDL)로 잡으려 함. 운영 중 `ALTER TABLE`, 인덱스 생성 시 자주 발생.
+```sql
+-- 누가 그 테이블을 잡고 있나
+SELECT s.sid, s.serial#, s.username, s.machine, s.program, s.status, s.last_call_et
+  FROM v$locked_object lo JOIN dba_objects o ON o.object_id = lo.object_id
+  JOIN v$session s ON s.sid = lo.session_id
+ WHERE o.object_name = 'TB_CONTRACT';
+```
+**조치**: 해당 세션이 커밋/롤백하도록 확인(툴에서 커밋 안 하고 둔 개발자 세션이 흔함). DDL 은 업무 외 시간에. 세션 KILL 은 DBA 와 협의.
+
+@@ ORA-00060 교착 상태 (deadlock) :: ora-00060 deadlock detected 교착상태 데드락 자원 대기중 교착
+**뜻**: 두 세션이 서로 상대가 잡은 행을 기다림. Oracle 이 한쪽 문장을 실패시킴.
+- 같은 테이블들을 **서로 다른 순서로** 수정하는 두 업무(A: 계약→고객, B: 고객→계약)
+- FK 컬럼에 **인덱스가 없어서** 부모 수정 시 자식 테이블 전체 잠금
+**조치**: 수정 순서 통일(예: 항상 키 오름차순), FK 컬럼 인덱스 생성. DB 서버의 trace 파일(alert 로그에 경로 표시)에 관련 SQL 이 남음 → DBA 요청.
+
+@@ ORA-00904 부적합한 식별자 :: ora-00904 invalid identifier 부적합한 식별자 컬럼 없음 컬럼명 오타
+**뜻**: 없는 컬럼 이름. 오타, 다른 테이블의 컬럼, 별칭을 같은 레벨 WHERE 에서 사용, 큰따옴표로 만든 소문자 컬럼.
+```sql
+SELECT column_name FROM all_tab_columns WHERE table_name = 'TB_CONTRACT' AND column_name LIKE '%DT%';
+-- 별칭은 WHERE 에서 못 씀
+SELECT PREM * 12 AS YEAR_PREM FROM TB_CONTRACT WHERE YEAR_PREM > 100;   -- ORA-00904
+```
+
+@@ ORA-00942 테이블 또는 뷰가 존재하지 않음 :: ora-00942 table or view does not exist 테이블 없음 권한 시노님 스키마
+**뜻**: 테이블이 없거나 **권한·시노님이 없어 안 보임**. 개발 DB 에선 되는데 운영에서만 나면 대부분 권한/시노님 누락.
+```sql
+SELECT owner, object_name, object_type FROM all_objects WHERE object_name = 'TB_CONTRACT';
+SELECT * FROM all_synonyms WHERE synonym_name = 'TB_CONTRACT';
+SELECT grantee, privilege FROM all_tab_privs WHERE table_name = 'TB_CONTRACT';
+```
+**조치**: `스키마.테이블` 로 확인 → 앱 계정에 GRANT + SYNONYM 생성 요청(DBA).
+
+@@ ORA-00911 / ORA-00933 문자가 부적합 / SQL 종료 오류 :: ora-00911 invalid character 문자가 부적합합니다 ora-00933 sql command not properly ended 세미콜론
+- **ORA-00911**: JDBC·iBatis SQL 끝에 **세미콜론(;)** 을 붙임 (툴에서 복사해 올 때 흔함), 전각 문자·특수 공백
+- **ORA-00933**: 문장이 엉뚱한 곳에서 끝남. 동적 조건으로 `AND` 가 하나 더 붙거나, `ORDER BY` 뒤에 무언가, `AS` 를 테이블 별칭에 씀(`FROM T AS A` 는 Oracle 불가)
+
+@@ ORA-00936 / ORA-00907 표현식 누락 / 우괄호 누락 :: ora-00936 missing expression 누락된 표현식 ora-00907 missing right parenthesis 우괄호 동적쿼리 콤마
+- **ORA-00936**: `SELECT , A` 처럼 비어 있는 자리. 동적 쿼리에서 조건이 빠지면서 `WHERE AND`, `IN ()` 이 된 경우가 많음
+- **ORA-00907**: 괄호 짝이 안 맞음. 또는 괄호 안에 허용 안 되는 구문(서브쿼리 안 `ORDER BY` 일부 경우)
+- 실행된 실제 SQL(로그)을 툴에 붙여 보면 바로 보입니다
+
+@@ ORA-00918 / 00979 / 00937 (애매한 열, GROUP BY) :: ora-00918 column ambiguously defined 열의 정의가 애매합니다 ora-00979 not a group by expression ora-00937 단일 그룹 그룹함수
+- **ORA-00918**: 조인한 두 테이블에 같은 컬럼명 → `A.POLICY_NO` 처럼 별칭 붙이기
+- **ORA-00979**: SELECT 에 있는 일반 컬럼이 GROUP BY 에 없음
+- **ORA-00937**: GROUP BY 없이 `SUM()` 과 일반 컬럼을 같이 SELECT
+
+@@ ORA-01722 수치가 부적합합니다 :: ora-01722 invalid number 수치가 부적합합니다 숫자 변환 오류 문자 숫자 비교 to_number
+**뜻**: 숫자로 바꿀 수 없는 문자를 숫자로 변환하려 함.
+- **문자 컬럼 = 숫자 값** 비교: `WHERE CUST_NO = 123` → Oracle 이 컬럼 전체를 `TO_NUMBER` → 'A123' 같은 행에서 터짐 (+ 인덱스도 안 탐)
+- `TO_NUMBER(컬럼)` 에 공백·콤마·빈 문자 섞인 데이터
+```sql
+WHERE CUST_NO = '123'                 -- 타입 맞추기 (문자 컬럼엔 문자로)
+SELECT * FROM TB_X WHERE NOT REGEXP_LIKE(AMT_TXT, '^-?[0-9]+(\.[0-9]+)?$');   -- 범인 행 찾기
+```
+
+@@ ORA-01400 / ORA-01407 NULL 을 넣을 수 없음 :: ora-01400 cannot insert null null을 삽입할 수 없습니다 ora-01407 not null 필수 컬럼
+**뜻**: NOT NULL 컬럼에 NULL. 메시지에 `("스키마"."테이블"."컬럼")` 이 나오니 그 컬럼 값이 왜 비었는지 확인.
+- 화면 Dataset 컬럼명과 SQL 파라미터 이름 **대소문자 불일치**(맵 키가 달라 null 로 들어감)
+- 빈 문자열 `''` 은 Oracle 에서 **NULL** 입니다
+
+@@ ORA-01403 / ORA-01422 / ORA-01427 (행이 없음 / 너무 많음) :: ora-01403 no data found 데이터를 찾을 수 없습니다 ora-01422 exact fetch returns more ora-01427 single-row subquery returns more than one row 단일 행 하위 질의
+- **ORA-01403**: PL/SQL `SELECT INTO` 결과 0건 → `EXCEPTION WHEN NO_DATA_FOUND` 처리
+- **ORA-01422**: PL/SQL `SELECT INTO` 결과 2건 이상
+- **ORA-01427**: `= (SELECT ...)` 서브쿼리가 2건 이상 → 조건이 덜 걸림(이력 테이블에서 최신 1건 조건 누락이 흔함)
+```sql
+-- 최신 1건만
+WHERE H.SEQ = (SELECT MAX(SEQ) FROM TB_HIST WHERE POLICY_NO = H.POLICY_NO)
+```
+
+@@ ORA-01438 / ORA-12899 값이 너무 큼 (자릿수·길이 초과) :: ora-01438 value larger than specified precision 자릿수 ora-12899 value too large for column 열에 대한 값이 너무 큼 바이트 한글
+- **ORA-01438**: `NUMBER(5,2)` 에 1000 같은 큰 숫자
+- **ORA-12899**: 문자열이 컬럼 길이 초과. 메시지에 `(실제: 32, 최대값: 30)` 표시. **한글은 바이트 기준**(UTF-8 이면 한 글자 3바이트) 이라 화면 글자 수 제한과 어긋나는 경우가 많음
+```sql
+SELECT value FROM nls_database_parameters WHERE parameter = 'NLS_CHARACTERSET';   -- AL32UTF8 / KO16MSWIN949
+SELECT LENGTHB('홍길동') FROM dual;
+```
+
+@@ ORA-01476 제수가 0 입니다 :: ora-01476 divisor is equal to zero 제수가 0 나누기 0 비율 계산
+```sql
+SELECT PAID_AMT / NULLIF(TOT_AMT, 0) AS RATE FROM ...          -- 0 이면 NULL
+SELECT DECODE(TOT_AMT, 0, 0, PAID_AMT / TOT_AMT) AS RATE FROM ...
+```
+
+@@ ORA-01861 / 01830 / 01843 / 01847 날짜 형식 오류 :: ora-01861 literal does not match format string 리터럴이 형식 문자열과 일치 ora-01830 ora-01843 not a valid month ora-01847 날짜 to_date 형식
+- **01861**: `TO_DATE('2026-12-16', 'YYYYMMDD')` 처럼 형식이 다름, 또는 **형식 없이** 문자를 DATE 컬럼과 비교(세션 NLS 에 따라 됐다 안 됐다 함)
+- **01830**: 형식보다 문자열이 김 (`'20261216123000'` 을 `'YYYYMMDD'` 로)
+- **01843 / 01847**: 13월, 2월 30일 같은 잘못된 날짜 데이터
+```sql
+WHERE CONT_DT = TO_DATE(#contDt#, 'YYYYMMDD')     -- 항상 형식 명시
+-- 잘못된 날짜 문자열 찾기 (11g)
+SELECT * FROM TB_X WHERE NOT REGEXP_LIKE(DT, '^(19|20)[0-9]{2}(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])$');
+```
+
+@@ ORA-02291 / ORA-02292 부모 키 없음 / 자식 레코드 존재 :: ora-02291 parent key not found 부모 키가 없습니다 ora-02292 child record found 자식 레코드 fk 외래키
+- **02291**: 자식 INSERT 인데 FK 가 가리키는 부모 행이 없음 → 부모 먼저 저장했는지, 코드값 오타
+- **02292**: 부모 DELETE 인데 자식 행이 남아 있음 → 자식 먼저 삭제(또는 업무상 삭제 불가 안내)
+```sql
+SELECT a.table_name child, a.constraint_name, b.table_name parent
+  FROM all_constraints a JOIN all_constraints b ON b.constraint_name = a.r_constraint_name
+ WHERE a.constraint_name = 'FK_CONTRACT_CUST';
+```
+
+@@ ORA-01795 IN 목록 1000개 초과 :: ora-01795 maximum number of expressions in a list is 1000 in절 1000개 초과 목록에는 최대 1000개
+**조치**: 1000개씩 나눠서 `IN (…) OR COL IN (…)`, 또는 임시 테이블에 넣고 조인. **IN절 생성기** 페이지에서 자동으로 나눌 수 있습니다.
+
+@@ ORA-01008 / 부적합한 열 인덱스 (바인드 변수 개수 불일치) :: ora-01008 not all variables bound 일부 변수가 바인드되지 않았습니다 부적합한 열 인덱스 invalid column index 바인드 물음표
+- SQL 의 `?` 개수와 넘긴 값 개수가 다름
+- iBatis/MyBatis: **주석 안의 `#var#`**, 작은따옴표 안에 넣은 `'#var#'`(문자로 취급되어 바인드 안 됨)
+```xml
+WHERE CUST_NM LIKE '%#custNm#%'          <!-- 틀림 -->
+WHERE CUST_NM LIKE '%' || #custNm# || '%' <!-- 맞음 -->
+```
+
+@@ 부적합한 열 유형: 1111 (Invalid column type) :: 부적합한 열 유형 1111 invalid column type null 바인드 jdbctype ibatis mybatis
+iBatis/MyBatis 로 **null 값**을 바인드할 때 타입을 몰라 나는 오류.
+**조치**: `#email:VARCHAR#` (iBatis) / `#{email,jdbcType=VARCHAR}` (MyBatis), 또는 전역 `jdbcTypeForNull` 설정. → Anyframe/iBatis 분류 참고.
+
+@@ ORA-01461 / ORA-01704 긴 문자열 (4000 바이트 초과) :: ora-01461 can bind a long value only for insert into a long column ora-01704 string literal too long 4000 clob 긴문자열
+- VARCHAR2 한도(4000바이트, 11g SQL 기준)를 넘는 문자열을 바인드·리터럴로 넣음
+- **조치**: 컬럼을 CLOB 으로, 바인드 타입을 `CLOB` 으로 지정. SQL 에 긴 문자열을 직접 이어 붙이지 않기
+
+@@ ORA-30926 MERGE 안정적인 행 집합을 가져올 수 없음 :: ora-30926 unable to get a stable set of rows merge 중복 using 절
+**뜻**: `MERGE ... USING` 쪽에 같은 키가 **2건 이상** → 대상 한 행을 두 번 수정하려 함.
+```sql
+-- USING 쪽 중복 확인
+SELECT POLICY_NO, COUNT(*) FROM (USING 서브쿼리) GROUP BY POLICY_NO HAVING COUNT(*) > 1;
+```
+
+# Oracle: 운영 / 접속
+@@ ORA-01555 스냅샷이 너무 오래됨 :: ora-01555 snapshot too old 스냅샷이 너무 오래 됨 undo 장시간 쿼리 배치
+**뜻**: 오래 도는 조회가 시작 시점 데이터를 읽어야 하는데, 그 사이 다른 세션 변경으로 UNDO 가 덮어써짐.
+- 대량 배치에서 조회 커서를 열어 둔 채 **같은 테이블을 수정하며 중간중간 커밋**
+- 야간 대형 조회 + 동시 대량 변경
+**조치**: 쿼리 튜닝(실행 시간 단축), 커밋 간격 조정, 작업 시간 분리. UNDO 크기·보존 시간은 DBA 검토.
+
+@@ ORA-01652 / 01653 / 01654 공간 부족 (TEMP / 테이블스페이스) :: ora-01652 unable to extend temp segment temp ora-01653 ora-01654 unable to extend table index 테이블스페이스 부족 확장 공간부족
+- **01652 (TEMP)**: 대량 정렬·해시 조인·`DISTINCT`·`GROUP BY` 가 TEMP 를 다 씀 → 보통 **나쁜 실행계획 / 조건 누락 쿼리**가 원인
+- **01653 / 01654**: 테이블·인덱스가 늘어날 공간이 없음 → DBA 에 테이블스페이스 증설 요청
+```sql
+SELECT tablespace_name, ROUND(SUM(bytes)/1024/1024) AS free_mb FROM dba_free_space GROUP BY tablespace_name;
+SELECT s.sid, s.username, s.sql_id, u.tablespace, ROUND(u.blocks*8/1024) AS mb     -- 블록 8K 가정
+  FROM v$tempseg_usage u JOIN v$session s ON s.saddr = u.session_addr ORDER BY u.blocks DESC;
+```
+
+@@ ORA-04031 공유 메모리 할당 불가 :: ora-04031 unable to allocate shared memory 공유 메모리 shared pool 하드파싱 리터럴
+**뜻**: shared pool 부족. 앱 쪽 흔한 원인은 **바인드 변수를 안 쓴 SQL**(값마다 다른 SQL → 하드 파싱 폭증).
+- iBatis `$var$`, 자바에서 문자열 더하기로 SQL 생성
+```sql
+-- 리터럴 SQL 이 많은지 (앞 60자가 같은 SQL 이 수백 개)
+SELECT SUBSTR(sql_text, 1, 60) t, COUNT(*) FROM v$sql GROUP BY SUBSTR(sql_text, 1, 60) HAVING COUNT(*) > 100 ORDER BY 2 DESC;
+```
+
+@@ ORA-04068 / ORA-06508 패키지 상태 폐기 :: ora-04068 existing state of packages has been discarded 패키지의 기존 상태 ora-06508 패키지 재컴파일
+**뜻**: 사용 중인 PL/SQL 패키지가 재컴파일(배포)되어 기존 세션의 패키지 상태가 무효. 패키지 배포 직후 WAS 커넥션풀의 세션에서 **한 번씩** 발생.
+**조치**: 다시 호출하면 대개 정상. 반복되면 WAS 데이터소스 재시작(커넥션 재생성). 패키지 배포는 업무 외 시간에.
+
+@@ ORA-06502 / ORA-06512 PL/SQL 값 오류 / 줄 번호 :: ora-06502 numeric or value error 수치 또는 값 오류 문자열 버퍼 ora-06512 at line 줄에서 plsql
+- **06502**: 변수 길이보다 큰 값 대입(`VARCHAR2(10)` 에 20자), 숫자 변환 실패
+- **06512**: 오류 위치 안내. `at "APP.PKG_CONTRACT", line 152` → 그 패키지 152행
+```sql
+SELECT line, text FROM all_source WHERE name = 'PKG_CONTRACT' AND type = 'PACKAGE BODY' AND line BETWEEN 145 AND 160;
+```
+
+@@ ORA-01000 최대 열기 커서 수 초과 :: ora-01000 maximum open cursors exceeded 최대 열기 커서 수를 초과 커서 누수 resultset close
+**뜻**: 한 세션이 닫지 않은 커서가 한도(`open_cursors`) 초과. **Java 에서 ResultSet/Statement 를 close 하지 않음**(직접 JDBC 코드), 반복문 안에서 PreparedStatement 생성.
+```sql
+SELECT s.sid, s.machine, COUNT(*) cnt FROM v$open_cursor oc JOIN v$session s ON s.sid = oc.sid
+ GROUP BY s.sid, s.machine ORDER BY cnt DESC;
+```
+**조치**: finally 에서 close (Java 6 은 try-with-resources 없음 → Java 6 분류 "finally close" 참고).
+
+@@ ORA-01013 사용자 요청으로 취소 (쿼리 타임아웃) :: ora-01013 user requested cancel of current operation 취소를 요청합니다 쿼리 타임아웃 query timeout statement timeout
+**뜻**: JDBC `queryTimeout`(iBatis `defaultStatementTimeout`, 트랜잭션 타임아웃)에 걸려 드라이버가 취소.
+**조치**: 그 SQL 의 실행계획 확인(인덱스 미사용, 조건 누락), 락 대기였는지 확인. 타임아웃을 늘리는 건 마지막 수단.
+
+@@ ORA-01017 / 28000 / 28001 로그인 실패 / 계정 잠김 / 비밀번호 만료 :: ora-01017 invalid username password 로그인 실패 ora-28000 account is locked 계정 잠김 ora-28001 password expired 비밀번호 만료
+- **01017**: 아이디·비밀번호 틀림 (대소문자 구분, 11g 기본)
+- **28000**: 틀린 비밀번호로 여러 번 시도 → 잠김. **WAS 데이터소스 비밀번호를 안 바꾼 채 DB 비밀번호만 바꾸면** 풀이 재접속을 반복하다 잠김
+- **28001**: 비밀번호 만료 (프로파일 정책)
+```sql
+SELECT username, account_status, lock_date, expiry_date, profile FROM dba_users WHERE username = 'APP';
+```
+
+@@ ORA-12154 / 12505 / 12514 / 12541 접속 정보 / 리스너 오류 :: ora-12154 could not resolve the connect identifier tns ora-12505 sid ora-12514 listener does not currently know of service ora-12541 no listener 리스너 접속 오류
+- **12154**: tnsnames.ora 에 그 별칭이 없음 / 경로 다른 tnsnames 를 읽음
+- **12505**: URL 의 **SID** 가 틀림 (`@host:1521:ORCL`)
+- **12514**: **서비스 이름** 이 틀림 (`@//host:1521/ORCLSVC`) 또는 DB 가 아직 리스너에 등록 전(기동 직후)
+- **12541**: 그 호스트·포트에 리스너가 없음 (포트 오타, 리스너 다운, 방화벽)
+```bash
+tnsping ORCL
+lsnrctl status          # DB 서버에서: 등록된 서비스 목록
+```
+- JDBC URL: SID 방식 `jdbc:oracle:thin:@host:1521:SID` / 서비스 방식 `jdbc:oracle:thin:@//host:1521/SERVICE`
+
+@@ ORA-12519 / 12516 / 12520 적절한 서비스 처리기 없음 (접속 한도) :: ora-12519 tns no appropriate service handler found ora-12516 적절한 서비스 처리기 접속 폭주 processes sessions 커넥션 한도
+**뜻**: DB 의 `processes` / `sessions` 한도에 거의 도달해 새 접속을 거절.
+- WAS 를 늘리거나 풀 max 를 올려 (WAS 수 × max) 가 한도를 넘음
+- 커넥션 누수로 풀이 계속 새 접속을 만듦
+```sql
+SELECT resource_name, current_utilization, max_utilization, limit_value FROM v$resource_limit
+ WHERE resource_name IN ('processes', 'sessions');
+```
+
+@@ ORA-03113 / 17008 / 17002 접속 끊김 (통신 채널 EOF, Closed Connection) :: ora-03113 end-of-file on communication channel 통신 채널에 eof ora-17008 closed connection 접속 종료 ora-17002 io exception connection reset 네트워크 어댑터
+- **03113 / Closed Connection(17008)**: 쓰던 커넥션이 끊어져 있음. **방화벽 유휴 세션 정리**(오래 안 쓴 풀 커넥션), DB 재기동, DB 프로세스 비정상 종료
+- **17002 Io 예외: Connection reset / The Network Adapter could not establish the connection**: 네트워크·포트 불통 또는 DB 다운
+**조치**: 데이터소스에 **check-query(검증 쿼리)** 와 유휴 커넥션 정리 주기 설정 → 방화벽 타임아웃보다 짧게. DB alert 로그 확인(DBA).
+
+# Java 예외
+@@ NullPointerException :: nullpointerexception npe null 널 포인터 오류
+**뜻**: null 인 객체의 메서드·필드를 사용. 스택트레이스 **첫 줄(우리 코드)** 의 줄 번호에서 `.` 앞에 있는 것들이 후보.
+- 맵에서 꺼낸 값(`map.get("KEY")`) — 키 **대소문자** 다름, DB 값이 NULL
+- 조회 결과 0건인데 `list.get(0)` / 단건 조회 결과 null
+```java
+String stat = (String) m.get("STAT_CD");
+if ("10".equals(stat)) { ... }       // 상수.equals(변수) 로 쓰면 NPE 안 남
+```
+
+@@ ClassCastException (BigDecimal cannot be cast to …) :: classcastexception cannot be cast bigdecimal integer string 형변환 오류 hashmap 숫자
+**뜻**: 잘못된 형변환. iBatis `resultClass="hashmap"` 에서 **Oracle NUMBER 는 `BigDecimal`** 로 들어옵니다.
+```java
+int cnt = (Integer) m.get("CNT");                       // ClassCastException
+int cnt = ((Number) m.get("CNT")).intValue();          // OK
+BigDecimal amt = (BigDecimal) m.get("AMT");            // OK
+String dt = String.valueOf(m.get("CONT_DT"));          // DATE 는 java.sql.Timestamp/Date
+```
+
+@@ NumberFormatException :: numberformatexception for input string 숫자변환 parseint 빈문자열 공백 콤마
+`Integer.parseInt("")`, `parseInt("1,000")`, `parseInt(" 12")`, 범위 초과(`parseInt("3000000000")`) 등.
+```java
+String s = (v == null) ? "" : v.trim().replace(",", "");
+long n = s.length() == 0 ? 0L : Long.parseLong(s);
+```
+
+@@ OutOfMemoryError (Java heap space / PermGen / GC overhead / native thread) :: outofmemoryerror java heap space permgen space gc overhead limit exceeded unable to create new native thread 메모리 부족 oom
+- **Java heap space**: 대량 조회 결과를 한 번에 List 로(엑셀 다운로드 10만 건), 누수 → 힙 덤프 분석
+- **PermGen space** (Java 7 이하): 클래스 메모리 부족. 재배포를 반복할수록 증가 → 재기동, `-XX:MaxPermSize`
+- **GC overhead limit exceeded**: GC 만 하다 시간 다 씀 = 사실상 힙 부족
+- **unable to create new native thread**: 스레드 수가 OS 한도(`ulimit -u`) 초과 → 스레드 누수, 한도 확인
+→ JEUS/WebtoB 분류의 "힙 덤프" 항목 참고
+
+@@ StackOverflowError :: stackoverflowerror 무한재귀 재귀 호출 순환참조 tostring
+무한 재귀. 스택트레이스에 **같은 몇 줄이 수백 번 반복** → 그 메서드의 종료 조건 확인. 서로를 `toString()` 하는 순환 참조, 트리 구조(상위코드) 데이터의 순환도 원인.
+
+@@ ConcurrentModificationException :: concurrentmodificationexception 리스트 삭제 반복 중 수정 for each remove iterator
+for-each 로 돌면서 그 리스트를 `remove` / `add`. → `Iterator.remove()` 사용 또는 새 리스트에 담기.
+```java
+for (Iterator<Map<String, Object>> it = list.iterator(); it.hasNext();) {
+    if ("N".equals(it.next().get("USE_YN"))) it.remove();
+}
+```
+- 여러 스레드가 공유하는 `static` List/Map 을 수정할 때도 발생 → 공유 캐시는 `Collections.synchronizedMap` / `ConcurrentHashMap`
+
+@@ ClassNotFoundException / NoClassDefFoundError / NoSuchMethodError (jar 문제) :: classnotfoundexception noclassdeffounderror nosuchmethoderror jar 충돌 라이브러리 버전 배포 누락 클래스 없음
+- **ClassNotFoundException**: 그 클래스가 든 jar 가 `WEB-INF/lib`·클래스패스에 없음
+- **NoClassDefFoundError**: 컴파일 땐 있었는데 실행 시 없음, 또는 **static 초기화 실패** 후 재시도(로그 위쪽에 `ExceptionInInitializerError` 확인)
+- **NoSuchMethodError**: 같은 라이브러리의 **다른 버전 jar 가 두 개** → 엉뚱한 쪽이 로딩됨 (JEUS lib 와 앱 lib 중복 포함)
+```bash
+find /app/webapp/WEB-INF/lib $JEUS_HOME/lib -name "*.jar" | xargs -I{} sh -c 'unzip -l {} 2>/dev/null | grep -q "org/apache/commons/lang/StringUtils.class" && echo {}'
+```
+
+@@ UnsupportedClassVersionError (major.minor version) :: unsupportedclassversionerror unsupported major minor version 50 51 52 자바버전 불일치 컴파일 버전
+**뜻**: 더 높은 JDK 로 컴파일한 클래스를 낮은 JVM 에서 실행. `51.0` = Java 7, `52.0` = Java 8, `50.0` = Java 6.
+**조치**: 빌드 설정 `source/target 1.6` 확인, 새로 가져온 라이브러리가 Java 7+ 전용인지 확인. → Java 6 분류 참고.
+
+@@ SocketTimeoutException: Read timed out / ConnectException: Connection refused :: sockettimeoutexception read timed out connectexception connection refused connect timed out 대외 연계 타임아웃 거부
+- **Connection refused**: 상대 서버 그 포트에 프로그램이 안 떠 있음 (즉시 실패)
+- **connect timed out**: 방화벽에서 막힘 / 경로 없음 (한참 기다리다 실패)
+- **Read timed out**: 연결은 됐는데 응답이 설정 시간 안에 안 옴 → 상대 처리 지연. **재전송 시 중복 처리** 위험(입금·청약 등)이 있으니 상대방 처리 결과 확인 후 재처리
+```bash
+nc -zv 10.1.1.10 9443        # Linux 에서 포트 확인 (Windows: Test-NetConnection)
+```
+
+@@ SSLHandshakeException / PKIX path building failed :: sslhandshakeexception pkix path building failed unable to find valid certification path 인증서 tls 1.2 handshake_failure received fatal alert
+- **PKIX path building failed**: 상대 인증서(사설 CA)를 JVM 이 신뢰하지 않음 → JDK `cacerts` 에 CA 인증서 추가
+- **Received fatal alert: handshake_failure / protocol_version**: TLS 버전 불일치. **Java 6 은 TLS 1.2 를 기본 지원하지 않음** → Java 6 분류 "TLS 1.2" 항목 참고
+```bash
+keytool -list -keystore $JAVA_HOME/jre/lib/security/cacerts -storepass changeit | grep -i company
+keytool -importcert -alias company-ca -file company-ca.crt -keystore $JAVA_HOME/jre/lib/security/cacerts -storepass changeit
+```
+
+@@ Too many open files / Address already in use :: too many open files 파일핸들 ulimit address already in use bindexception 포트 사용중
+- **Too many open files**: 프로세스의 파일·소켓 개수 한도 초과. 파일·소켓·커넥션을 닫지 않는 누수 또는 한도가 작음
+```bash
+ls /proc/<PID>/fd | wc -l
+cat /proc/<PID>/limits | grep "open files"
+```
+- **BindException: Address already in use**: 그 포트를 이미 다른 프로세스가 씀 (이전 프로세스가 덜 죽음) → `netstat -anp | grep :포트` / `lsof -i :포트`
+
+# Spring / iBatis 오류
+@@ CannotGetJdbcConnectionException / 커넥션을 얻을 수 없음 :: cannotgetjdbcconnectionexception could not get jdbc connection 커넥션 획득 실패 풀 고갈 데이터소스
+**뜻**: 데이터소스에서 커넥션을 못 얻음. 메시지 아래 `Caused by` 를 보세요.
+- 풀 고갈(대기 시간 초과) → 느린 쿼리·락·커넥션 반납 누락 → JEUS/WebtoB 분류 "커넥션풀 고갈" 참고
+- DB 접속 자체 실패 → ORA-12xxx, ORA-01017/28000 등
+
+@@ There is no statement named … / Invalid bound statement :: there is no statement named invalid bound statement not found mapped statements collection does not contain statement id 쿼리 아이디
+**뜻**: 호출한 SQL id 를 못 찾음.
+- `namespace.id` 오타, 대소문자
+- SQL XML 이 **로딩 대상 경로에 없음** (`mappingLocations` 패턴 밖, 빌드 시 XML 이 복사되지 않음)
+- 같은 id 가 두 파일에 중복이면 기동 때 다른 오류가 남
+```bash
+grep -rn 'id="selectList"' --include="*_SQL.xml" src/ | grep -i contract
+```
+
+@@ UnexpectedRollbackException (rollback-only) :: unexpectedrollbackexception transaction rolled back because it has been marked as rollback-only 롤백 전용 중첩 트랜잭션
+**뜻**: 안쪽 Service 메서드(같은 트랜잭션)가 예외로 **롤백 표시**를 했는데, 바깥에서 그 예외를 catch 하고 커밋하려 함.
+**조치**: 안쪽 실패를 무시하고 계속 진행해야 하는 업무면 안쪽 메서드를 `REQUIRES_NEW` 로 분리(별도 트랜잭션), 아니라면 바깥에서도 예외를 다시 던지기.
+
+@@ DataIntegrityViolationException / DuplicateKeyException :: dataintegrityviolationexception duplicatekeyexception spring 무결성 중복 제약조건
+Spring 이 ORA-00001(중복), ORA-01400(NULL), ORA-02291/02292(FK), ORA-12899(길이) 등을 감싼 예외입니다. `Caused by` 의 ORA 번호로 이 사전에서 검색하세요.
+
+# HTTP / WebtoB / JEUS
+@@ HTTP 상태 코드 빠른 정리 :: http 상태코드 400 401 403 404 405 413 500 502 503 504 응답코드 status code
+- **400** 요청 형식 오류(파라미터·본문) / **401** 인증 필요 / **403** 권한 없음·접근 차단(IP 제한, 디렉터리 목록 금지)
+- **404** 경로 없음 — URL 오타, WebtoB `*URI` 매칭 안 됨, 앱 매핑(@RequestMapping) 없음, 배포 누락
+- **405** 메서드 불일치(GET/POST) / **413** 요청 본문이 너무 큼(파일 업로드 한도)
+- **500** 서버 내부 오류 — **JEUS 로그에 예외 스택** 이 있음
+- **502** 중간 서버가 뒷단에서 잘못된 응답 받음 / **503** 뒷단을 쓸 수 없음 / **504** 뒷단 응답 시간 초과
+
+@@ 503 Service Unavailable (WebtoB) :: 503 service unavailable webtob jsv 연결 안됨 jeus 미기동 서버 사용불가
+WebtoB 가 요청을 넘길 JEUS(JSV)를 쓸 수 없을 때.
+1. JEUS 가 떠 있나 (`ps -ef | grep java`)
+2. JEUS 가 WebtoB 에 붙었나 (`wsadmin` → `si` 에서 JSV 서버가 RDY 인지, `netstat -an | grep 9900`)
+3. JEUS 쪽 `registration-id` 와 `http.m` 서버 이름이 같은가
+4. JSV 가 전부 RUN(처리 중) + 대기 큐 초과 → JEUS 처리 지연 → 스레드 덤프
+
+@@ 404 Not Found (배포·경로 문제) :: 404 not found 페이지 없음 경로 uri 매핑 배포 누락 context path
+1. WebtoB access log 에 그 요청이 있나 → 없으면 L4·방화벽·URL 문제
+2. WebtoB `*URI` 에 그 경로가 JSV 로 매핑되어 있나 → 없으면 WebtoB 가 정적 파일로 찾다가 404
+3. JEUS access log 에 왔나 → 왔으면 앱 쪽: 컨텍스트 경로, `@RequestMapping` / `*.do` 서블릿 매핑, 배포된 class 확인
+
+@@ 500 Internal Server Error :: 500 internal server error 서버 내부 오류 jeus 예외 로그
+JEUS(또는 앱)에서 처리 중 예외. 같은 시각 JEUS 로그에서 스택트레이스를 찾고 **맨 아래 Caused by** 를 이 사전에서 검색하세요.
+```bash
+grep -n "$(date +%H:%M)" JeusServer_$(date +%Y%m%d).log | grep -i exception | head
+```
+
+# XPLATFORM
+@@ XPLATFORM 통신 오류 (errCd 음수) 원인 찾기 :: xplatform 통신오류 errcd 음수 errormsg 콜백 오류 transaction 실패 failed http
+콜백의 `errCd < 0` 은 **서버가 음수 ErrorCode 를 보냈거나**, **통신 자체가 실패**한 경우입니다. `errMsg` 를 먼저 그대로 로그로 남겨 보세요.
+- 메시지가 서버에서 만든 업무 메시지 → 서버 로그에서 해당 시각 예외 확인
+- HTTP 404 / 500 / 503 관련 → 위 HTTP 항목 순서로 (URL 의 `svc::` 접두어와 TypeDefinition Services 주소도 확인)
+- **응답을 해석할 수 없음** 류 → 서버가 XPLATFORM 형식이 아닌 **HTML(오류 페이지·로그인 페이지)** 을 돌려줌. 세션 만료 후 로그인 페이지로 리다이렉트되는 경우가 흔함
+- 타임아웃 → 서버 처리 시간이 클라이언트 타임아웃을 넘김 (요청 한 바퀴 페이지의 "타임아웃 사다리" 참고)
+⚠ 오류 코드 번호와 문구는 XPLATFORM 버전에 따라 다릅니다.
+
+@@ 한글 깨짐 (XPLATFORM ↔ 서버) :: 한글깨짐 인코딩 utf-8 euc-kr xplatform 서버 응답 깨짐 물음표
+- 서버 응답 생성 시 인코딩: `new HttpPlatformResponse(response, type, "UTF-8")`
+- 요청 수신 쪽 인코딩, 필터(`CharacterEncodingFilter`) 설정 확인
+- DB 는 정상인데 화면만 깨짐 → 응답 인코딩 / DB 부터 깨짐 → 저장 시점(요청 수신) 인코딩
+- 로그 파일만 깨짐 → 로그 appender 인코딩, 터미널 `LANG`(`ko_KR.UTF-8`) 확인
 </script>
 <script type="text/x-devdict" data-id="js" data-name="JavaScript" data-lang="js">
 # 변수 / 문법
@@ -5690,6 +7111,7 @@ function parse(cat, src){
     if(m){ code = { lang:(m[1]||cat.lang), lines:[] }; continue; }
     if(!raw.trim()) continue;
     if(/^- /.test(raw)) e.body.push({t:'li', text:raw.slice(2)});
+    else if(/^\d+\. /.test(raw)) e.body.push({t:'ol', text:raw.replace(/^\d+\.\s+/, '')});
     else e.body.push({t:'p', text:raw});
   }
   if(code && e) e.body.push({t:'code', lang:code.lang, text:code.lines.join('\n')});
@@ -5731,9 +7153,15 @@ const LANG = {
     kw:W('if elseif else foreach for while do switch function param return try catch finally throw break continue in begin process end'),
     fn:W(''), cm:'<#[\\s\\S]*?#>|(?:^|(?<=\\s))#[^\\n]*', str:'"(?:`.|[^"`\\n])*"|\'[^\'\\n]*\'',
     vars:'\\$\\{[^}\\n]*\\}|\\$(?:env:)?[A-Za-z_]\\w*|\\$[?_$]', cmdlet:true },
+  wsm: { label:'WebtoB http.m', ci:false,
+    kw:W('DOMAIN NODE SVRGROUP SERVER URI ALIAS EXT LOGGING ERRORDOCUMENT VHOST SSL REVERSE_PROXY'),
+    fn:W('WEBTOBDIR SHMKEY DOCROOT PORT HTH JSVPORT LOGGING ERRORLOG NODENAME SVRTYPE SVGNAME MINPROC MAXPROC SVRNAME MIMETYPE FORMAT FILENAME OPTION'),
+    cm:'(?:^|(?<=\\s))#[^\\n]*', str:'"[^"\\n]*"' },
   text: { label:'Text', plain:true }
 };
-const ALIAS = { cmd:'bat', batch:'bat', powershell:'ps', pwsh:'ps', ps1:'ps', javascript:'js', ts:'js', python:'py', sh:'bash', shell:'bash', plsql:'sql', oracle:'sql', nginx:'conf', ini:'conf', properties:'conf', dockerfile:'docker', html:'xml', yml:'yaml', txt:'text' };
+LANG.xp = Object.assign({}, LANG.js, { label:'XPLATFORM Script',
+  fn:W('transaction application trace alert confirm Dataset this parseInt parseFloat Math String Number Date Array') });
+const ALIAS = { xplatform:'xp', xfdl:'xp', httpm:'wsm', webtob:'wsm', cmd:'bat', batch:'bat', powershell:'ps', pwsh:'ps', ps1:'ps', javascript:'js', ts:'js', python:'py', sh:'bash', shell:'bash', plsql:'sql', oracle:'sql', nginx:'conf', ini:'conf', properties:'conf', dockerfile:'docker', html:'xml', yml:'yaml', txt:'text' };
 function langOf(l){ l = (l||'text').toLowerCase(); l = ALIAS[l]||l; return LANG[l] ? l : 'text'; }
 
 const RX = {};
@@ -5767,7 +7195,7 @@ function highlight(code, lang){
       if(L.kw[key]) k = 'kw';
       else if(L.fn[key]) k = 'fn';
       else if(L.types && /^[A-Z][a-z0-9]\w*$/.test(t)) k = 'type';
-      else if(code.charAt(m.index + t.length) === '(' && (id==='java'||id==='js'||id==='py')) k = 'fn';
+      else if(code.charAt(m.index + t.length) === '(' && (id==='java'||id==='js'||id==='py'||id==='xp')) k = 'fn';
       else k = null;
     }
     out += k ? '<span class="t-'+k+'">'+esc(t)+'</span>' : esc(t);
@@ -5880,14 +7308,18 @@ function cardHTML(e, idx){
   if(st.q || st.cat === 'fav') h += '<span class="badge">'+esc(e.sub)+'</span>';
   h += '<span class="acts"><button class="ibtn'+(favs.has(e.id)?' fav':'')+'" data-act="fav" title="즐겨찾기">'+(favs.has(e.id)?'★':'☆')+'</button>'
      + '<button class="ibtn" data-act="link" title="이 항목 링크 복사">🔗</button></span></div>';
-  let inList = false;
+  let inList = '';
   e.body.forEach(function(b, bi){
-    if(b.t === 'li'){ if(!inList){ h += '<ul>'; inList = true; } h += '<li>'+inline(b.text)+'</li>'; return; }
-    if(inList){ h += '</ul>'; inList = false; }
+    if(b.t === 'li' || b.t === 'ol'){
+      const tag = b.t === 'li' ? 'ul' : 'ol';
+      if(inList !== tag){ if(inList) h += '</'+inList+'>'; h += '<'+tag+'>'; inList = tag; }
+      h += '<li>'+inline(b.text)+'</li>'; return;
+    }
+    if(inList){ h += '</'+inList+'>'; inList = ''; }
     if(b.t === 'p') h += '<p>'+inline(b.text)+'</p>';
     else h += '<div class="code"><div class="code-h"><span>'+esc(LANG[langOf(b.lang)].label)+'</span><button class="copy" data-act="copy" data-b="'+bi+'">복사</button></div><pre><code>'+highlight(b.text, b.lang)+'</code></pre></div>';
   });
-  if(inList) h += '</ul>';
+  if(inList) h += '</'+inList+'>';
   return h + '</article>';
 }
 function verClass(v){ const n = parseInt(v, 10); return n <= 6 ? 'v6' : n === 7 ? 'v7' : n <= 8 ? 'v8' : n <= 11 ? 'v11' : 'v17'; }
