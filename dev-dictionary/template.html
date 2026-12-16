@@ -13,7 +13,7 @@
   --accent:#2457d6; --accent-bg:#e8eefc; --hover:#eef1f5; --sel:#dde7fd; --mark:#ffe27a; --ok:#0d8a5f;
   --code-bg:#f6f8fa; --code-line:#e4e8ee; --ic-bg:#eef1f5;
   --t-kw:#8a3fc4; --t-str:#0b7a3e; --t-cm:#8b95a3; --t-num:#b3530b; --t-fn:#1f5fbf; --t-type:#0e7c86; --t-var:#c2304a; --t-at:#9a6700;
-  --c-java6:#8a5a2b; --c-java8:#c25e00; --c-sql:#c2304a; --c-js:#a07800; --c-py:#2b6cb0; --c-linux:#0d8a5f; --c-infra:#7a3fc4; --c-git:#d14b1f; --c-ins:#0f7490; --c-fav:#d4a000;
+  --c-java6:#8a5a2b; --c-java8:#c25e00; --c-sql:#c2304a; --c-js:#a07800; --c-py:#2b6cb0; --c-linux:#0d8a5f; --c-infra:#7a3fc4; --c-git:#d14b1f; --c-ins:#0f7490; --c-win:#0067b8; --c-fav:#d4a000;
   --mono:"D2Coding",Consolas,"JetBrains Mono","Menlo","Courier New",monospace;
   --sans:"Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Segoe UI",system-ui,sans-serif;
   color-scheme: light;
@@ -23,7 +23,7 @@
   --accent:#7aa2ff; --accent-bg:#22304f; --hover:#252b35; --sel:#2a3a5e; --mark:#6d5800; --ok:#4fcf9d;
   --code-bg:#151920; --code-line:#2a313b; --ic-bg:#262c36;
   --t-kw:#c792ea; --t-str:#9ccc65; --t-cm:#6b7686; --t-num:#f5a65b; --t-fn:#82aaff; --t-type:#5fd3dc; --t-var:#f27f95; --t-at:#e5c07b;
-  --c-java6:#d9a877; --c-java8:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-ins:#5cc6e6; --c-fav:#f2c94c;
+  --c-java6:#d9a877; --c-java8:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-ins:#5cc6e6; --c-win:#4da3ff; --c-fav:#f2c94c;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark){
@@ -32,7 +32,7 @@
     --accent:#7aa2ff; --accent-bg:#22304f; --hover:#252b35; --sel:#2a3a5e; --mark:#6d5800; --ok:#4fcf9d;
     --code-bg:#151920; --code-line:#2a313b; --ic-bg:#262c36;
     --t-kw:#c792ea; --t-str:#9ccc65; --t-cm:#6b7686; --t-num:#f5a65b; --t-fn:#82aaff; --t-type:#5fd3dc; --t-var:#f27f95; --t-at:#e5c07b;
-    --c-java6:#d9a877; --c-java8:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-ins:#5cc6e6; --c-fav:#f2c94c;
+    --c-java6:#d9a877; --c-java8:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-ins:#5cc6e6; --c-win:#4da3ff; --c-fav:#f2c94c;
     color-scheme: dark;
   }
 }
@@ -264,9 +264,17 @@ const LANG = {
   conf: { label:'Config', ci:false, kw:W('server location listen proxy_pass proxy_set_header root index upstream include return rewrite try_files ssl_certificate ssl_certificate_key server_name worker_processes events http'), fn:W(''), cm:'(?:^|(?<=\\s))#[^\\n]*', str:'"(?:\\\\.|[^"\\\\\\n])*"|\'[^\'\\n]*\'' },
   docker: { label:'Dockerfile', ci:false, kw:W('FROM RUN CMD ENTRYPOINT COPY ADD ENV ARG WORKDIR EXPOSE VOLUME USER LABEL HEALTHCHECK AS'), fn:W(''), cm:'(?:^|(?<=\\s))#[^\\n]*', str:'"(?:\\\\.|[^"\\\\\\n])*"' },
   xml: { label:'XML', ci:false, kw:W(''), fn:W(''), cm:'<!--[\\s\\S]*?-->', str:'"[^"\\n]*"|\'[^\'\\n]*\'', tags:true },
+  bat: { label:'CMD', ci:true,
+    kw:W('if else for do in set echo goto call exit not exist defined errorlevel setlocal endlocal enabledelayedexpansion pushd popd start nul con equ neq lss leq gtr geq'),
+    fn:W('ping tracert pathping nslookup ipconfig netstat route arp netsh telnet curl ssh scp dir cd copy xcopy robocopy move ren del rmdir rd mkdir md type more findstr find where tree tasklist taskkill sc net schtasks systeminfo hostname whoami shutdown setx chcp certutil forfiles attrib fc tar sfc dism gpupdate gpresult mstsc wmic powershell java javac winget'),
+    cm:'^[ \\t]*(?:@?[Rr][Ee][Mm]\\b|::)[^\\n]*', str:'"[^"\\n]*"', vars:'%%~?[A-Za-z]|%~[a-z]*[0-9]|%[A-Za-z_][\\w]*(?::[^%\\n]*)?%|![A-Za-z_]\\w*!|%[0-9*]' },
+  ps: { label:'PowerShell', ci:true,
+    kw:W('if elseif else foreach for while do switch function param return try catch finally throw break continue in begin process end'),
+    fn:W(''), cm:'<#[\\s\\S]*?#>|(?:^|(?<=\\s))#[^\\n]*', str:'"(?:`.|[^"`\\n])*"|\'[^\'\\n]*\'',
+    vars:'\\$\\{[^}\\n]*\\}|\\$(?:env:)?[A-Za-z_]\\w*|\\$[?_$]', cmdlet:true },
   text: { label:'Text', plain:true }
 };
-const ALIAS = { javascript:'js', ts:'js', python:'py', sh:'bash', shell:'bash', plsql:'sql', oracle:'sql', nginx:'conf', ini:'conf', properties:'conf', dockerfile:'docker', html:'xml', yml:'yaml', txt:'text' };
+const ALIAS = { cmd:'bat', batch:'bat', powershell:'ps', pwsh:'ps', ps1:'ps', javascript:'js', ts:'js', python:'py', sh:'bash', shell:'bash', plsql:'sql', oracle:'sql', nginx:'conf', ini:'conf', properties:'conf', dockerfile:'docker', html:'xml', yml:'yaml', txt:'text' };
 function langOf(l){ l = (l||'text').toLowerCase(); l = ALIAS[l]||l; return LANG[l] ? l : 'text'; }
 
 const RX = {};
@@ -276,6 +284,7 @@ function rxFor(id){
   function add(k, p){ if(p){ parts.push('('+p+')'); kinds.push(k); } }
   add('cm', L.cm); add('str', L.str);
   if(L.vars) add('var', L.vars);
+  if(L.cmdlet){ add('fn', '\\b[A-Za-z]+-[A-Za-z][A-Za-z0-9]*\\b'); add('at', '(?<=\\s)-[A-Za-z][\\w]*'); }
   if(L.tags) add('kw', '<\\/?[\\w:.-]+|\\/?>');
   if(L.at) add('at', '@[A-Za-z_][\\w.]*');
   if(L.yamlKey) add('fn', '^[ \\t-]*[\\w.\\-/]+(?=\\s*:)');

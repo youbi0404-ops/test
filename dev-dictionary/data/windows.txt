@@ -1,0 +1,747 @@
+!meta win|Windows 명령어|bat
+# 시작하기
+@@ CMD와 PowerShell 차이 / 여는 방법 :: cmd powershell 차이 명령프롬프트 관리자권한 실행 터미널 열기
+- **CMD(명령 프롬프트)**: 오래된 기본 셸. `ping`, `ipconfig` 같은 실행 파일 명령은 둘 다에서 똑같이 동작
+- **PowerShell**: 객체 기반 셸. `Get-Process` 처럼 `동사-명사` 형태(cmdlet)이고 결과를 필터·정렬·CSV 저장하기 쉬움
+- 여는 방법: `Win + R` → `cmd` 또는 `powershell` / 탐색기 주소창에 `cmd` 입력하면 **그 폴더에서** 열림
+- **관리자 권한**: `Win + X` → "터미널(관리자)" 또는 시작 메뉴에서 우클릭 → 관리자 권한으로 실행. 서비스·방화벽·hosts 수정 등은 관리자 필요
+- 이 사전에서 회색 라벨 **CMD** 블록은 명령 프롬프트용, **PowerShell** 블록은 PowerShell용입니다
+```ps
+$PSVersionTable.PSVersion            # PowerShell 버전 (5.1 = Windows 기본, 7.x = 별도 설치)
+Start-Process powershell -Verb RunAs # 관리자 PowerShell 새 창
+```
+
+@@ 리눅스 ↔ 윈도우 명령 대응표 :: 리눅스 윈도우 대응 비교 ls dir grep findstr cat type 대체명령 linux windows
+- **ls** → CMD `dir` / PS `Get-ChildItem` (`ls`, `dir` 별칭도 동작)
+- **cat** → CMD `type` / PS `Get-Content`
+- **tail -f** → PS `Get-Content 파일 -Tail 50 -Wait`
+- **grep** → CMD `findstr` / PS `Select-String`
+- **which** → CMD `where` / PS `Get-Command`
+- **ps / kill** → CMD `tasklist` / `taskkill` · PS `Get-Process` / `Stop-Process`
+- **netstat -tlnp / ss** → CMD `netstat -ano` · PS `Get-NetTCPConnection`
+- **traceroute** → `tracert`
+- **nc -zv** → PS `Test-NetConnection 호스트 -Port 포트`
+- **dig / nslookup** → `nslookup` · PS `Resolve-DnsName`
+- **ifconfig / ip a** → `ipconfig /all` · PS `Get-NetIPAddress`
+- **df -h** → PS `Get-PSDrive -PSProvider FileSystem`
+- **systemctl** → CMD `sc`, `net start` · PS `Get-Service`, `Restart-Service`
+- **crontab** → CMD `schtasks` · 작업 스케줄러(`taskschd.msc`)
+- **export VAR=값** → CMD `set` / `setx` · PS `$env:VAR = "값"`
+- **sha256sum** → CMD `certutil -hashfile 파일 SHA256` · PS `Get-FileHash`
+- **rm -rf** → CMD `rmdir /s /q` · PS `Remove-Item -Recurse -Force`
+
+@@ 실행창(Win + R)에서 바로 여는 관리 도구 :: win+r 실행창 msc cpl 단축 services.msc ncpa.cpl appwiz.cpl 관리도구 제어판
+```text
+services.msc     서비스 (시작/중지/자동 시작 설정)
+taskschd.msc     작업 스케줄러
+eventvwr.msc     이벤트 뷰어 (시스템·애플리케이션 오류 로그)
+compmgmt.msc     컴퓨터 관리 (디스크·사용자·공유 폴더)
+devmgmt.msc      장치 관리자
+ncpa.cpl         네트워크 연결 (어댑터 IP 설정)
+appwiz.cpl       프로그램 추가/제거
+sysdm.cpl        시스템 속성 → 고급 → 환경 변수
+firewall.cpl     Windows 방화벽
+inetcpl.cpl      인터넷 옵션 (프록시·인증서)
+certmgr.msc      인증서 관리자 (현재 사용자)
+resmon           리소스 모니터 (프로세스별 디스크·네트워크·포트)
+perfmon          성능 모니터
+msinfo32         시스템 정보
+taskmgr          작업 관리자 (Ctrl + Shift + Esc)
+mstsc            원격 데스크톱
+regedit          레지스트리 편집기 (주의)
+cleanmgr         디스크 정리
+%temp%           임시 폴더 열기
+shell:startup    시작 프로그램 폴더
+```
+
+# 네트워크
+@@ ping (연결 확인) :: ping 핑 연결확인 응답 패킷 test-connection 네트워크 확인 icmp
+상대 서버까지 네트워크가 닿는지, 응답 시간이 얼마인지 확인합니다. **응답이 없어도 서버가 죽은 것은 아닐 수 있습니다** (방화벽이 ICMP를 막는 경우가 많음 → 포트 테스트로 확인).
+```bat
+ping 10.0.0.10
+ping -n 10 10.0.0.10
+ping -t 10.0.0.10
+ping -l 1472 -f 10.0.0.10
+ping -4 api.company.local
+ping -a 10.0.0.10
+rem -n 횟수 / -t 멈출 때까지 계속(Ctrl+C) / -l 패킷 크기 / -f 조각화 금지(MTU 확인) / -4 IPv4 강제 / -a IP로 호스트명 조회
+```
+```ps
+Test-Connection 10.0.0.10 -Count 4
+Test-Connection 10.0.0.10 -Count 1 -Quiet          # True / False 만 반환 (스크립트용)
+"web01","web02","db01" | ForEach-Object { "{0} : {1}" -f $_, (Test-Connection $_ -Count 1 -Quiet) }
+```
+
+@@ tracert / pathping (경로 추적) :: tracert traceroute pathping 경로추적 홉 hop 어디서 막히는지 네트워크경로
+목적지까지 거쳐 가는 라우터(홉)를 순서대로 보여 줍니다. 어느 구간에서 끊기거나 느려지는지 찾을 때 씁니다.
+```bat
+tracert 10.0.0.10
+tracert -d 10.0.0.10
+tracert -h 15 -w 1000 api.company.com
+pathping -n 10.0.0.10
+rem -d 호스트명 조회 생략(빠름) / -h 최대 홉 수 / -w 응답 대기 ms
+rem pathping: 경로 + 구간별 손실률 (수 분 걸림)
+```
+- `* * *`(요청 시간 초과)이 몇 줄 나와도 그 장비가 ICMP 응답만 안 하는 경우가 많습니다. **마지막까지 도달하는지**가 중요합니다
+- 특정 홉 이후로 계속 `*` 이면 그 구간 방화벽·라우팅 문제를 의심합니다
+```ps
+Test-NetConnection 10.0.0.10 -TraceRoute
+```
+
+@@ 포트 연결 테스트 (Test-NetConnection / telnet) :: 포트 연결 테스트 test-netconnection tnc telnet 방화벽 확인 1521 443 통신테스트 포트오픈
+방화벽 신청 후 **실제로 포트가 열렸는지** 확인할 때 가장 많이 씁니다.
+```ps
+Test-NetConnection 10.0.0.10 -Port 1521
+tnc 10.0.0.10 -Port 443                       # 줄임말
+(Test-NetConnection 10.0.0.10 -Port 8080 -WarningAction SilentlyContinue).TcpTestSucceeded   # True/False
+# 여러 대상 한 번에
+@("10.0.0.10:1521","10.0.0.11:8080","api.company.com:443") | ForEach-Object {
+    $h, $p = $_ -split ":"
+    [pscustomobject]@{ Target = $_; Open = (Test-NetConnection $h -Port $p -WarningAction SilentlyContinue).TcpTestSucceeded }
+}
+```
+`TcpTestSucceeded : True` 면 열림입니다. telnet은 기본으로 꺼져 있어 기능을 켜야 씁니다(관리자).
+```bat
+dism /online /Enable-Feature /FeatureName:TelnetClient
+telnet 10.0.0.10 1521
+curl -v telnet://10.0.0.10:1521
+```
+
+@@ ipconfig (내 IP / DNS 캐시) :: ipconfig ip확인 내아이피 flushdns dns캐시 release renew 게이트웨이 mac주소
+```bat
+ipconfig
+ipconfig /all
+ipconfig /flushdns
+ipconfig /displaydns
+ipconfig /release
+ipconfig /renew
+getmac /v
+rem /all: MAC·DNS 서버·DHCP 포함 / /flushdns: DNS 캐시 삭제(도메인 IP가 바뀌었는데 예전 IP로 갈 때)
+```
+```ps
+Get-NetIPConfiguration
+Get-NetIPAddress -AddressFamily IPv4 | Select-Object InterfaceAlias, IPAddress
+Clear-DnsClientCache
+```
+
+@@ nslookup / Resolve-DnsName (도메인 조회) :: nslookup dns 도메인 조회 resolve-dnsname 아이피 확인 네임서버
+```bat
+nslookup api.company.com
+nslookup api.company.com 8.8.8.8
+nslookup 10.0.0.10
+nslookup -type=MX company.com
+rem 두 번째 인자: 특정 DNS 서버에 물어보기 / IP를 넣으면 역조회
+```
+```ps
+Resolve-DnsName api.company.com
+Resolve-DnsName api.company.com -Server 10.0.0.53 -Type A
+```
+
+@@ hosts 파일 수정 :: hosts 파일 위치 도메인 강제 매핑 hosts수정 drivers etc 로컬 dns
+DNS 대신 특정 도메인을 원하는 IP로 보내고 싶을 때(개발·검증 서버 접속) 씁니다. **관리자 권한** 메모장으로 열어야 저장됩니다.
+```bat
+notepad C:\Windows\System32\drivers\etc\hosts
+rem 파일 맨 아래에 "IP  도메인" 형식으로 추가 → 저장 후 ipconfig /flushdns
+rem 10.0.0.20   api.company.com
+```
+```ps
+Start-Process notepad "C:\Windows\System32\drivers\etc\hosts" -Verb RunAs
+```
+
+@@ netstat (포트 사용 확인 → 프로세스 찾기) :: netstat 포트 사용중 확인 listening pid 8080 이미 사용중 port already in use 포트점유
+"Address already in use / 8080 포트가 이미 사용 중" 오류 때 어떤 프로그램이 점유했는지 찾습니다.
+```bat
+netstat -ano | findstr :8080
+netstat -ano | findstr LISTENING
+tasklist /fi "PID eq 12345"
+taskkill /PID 12345 /F
+netstat -ano | find /c "ESTABLISHED"
+rem 맨 오른쪽 숫자가 PID → tasklist로 프로그램 이름 확인 → 필요하면 taskkill
+```
+```ps
+Get-NetTCPConnection -LocalPort 8080 -State Listen | Select-Object LocalAddress, LocalPort, OwningProcess, @{n='Process';e={(Get-Process -Id $_.OwningProcess).ProcessName}}
+Get-NetTCPConnection -State Established | Group-Object RemoteAddress | Sort-Object Count -Descending | Select-Object -First 10 Count, Name
+```
+
+@@ curl / Invoke-WebRequest (HTTP 호출) :: curl http 호출 api 테스트 invoke-webrequest invoke-restmethod 응답코드 json post
+Windows 10(1803)+ 에는 `curl.exe`가 기본 포함입니다. **PowerShell 5.1에서 `curl`은 Invoke-WebRequest 별칭**이라 옵션이 다르니 `curl.exe`라고 써야 합니다.
+```bat
+curl -i http://localhost:8080/health
+curl -s -o nul -w "%{http_code} %{time_total}\n" http://localhost:8080/
+curl -k https://10.0.0.10/
+curl -X POST -H "Content-Type: application/json" -d "{\"name\":\"kim\"}" http://localhost:8080/api/users
+curl -x http://proxy.company.com:8080 https://example.com
+```
+```ps
+Invoke-RestMethod http://localhost:8080/api/users            # JSON을 객체로 바로 변환
+Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/users -ContentType "application/json" -Body (@{ name = "kim" } | ConvertTo-Json)
+(Invoke-WebRequest http://localhost:8080/health -UseBasicParsing).StatusCode
+curl.exe -I https://example.com
+```
+
+@@ 프록시 설정 확인 :: 프록시 proxy 확인 netsh winhttp 설정 인터넷옵션 사내망
+```bat
+netsh winhttp show proxy
+netsh winhttp import proxy source=ie
+reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings" /v ProxyServer
+set HTTPS_PROXY=http://proxy.company.com:8080
+rem winhttp: 서비스·시스템 프로그램용 / 브라우저(사용자) 프록시는 inetcpl.cpl 또는 설정 → 네트워크 → 프록시
+```
+
+@@ route / arp (라우팅·MAC 테이블) :: route print 라우팅 테이블 arp 게이트웨이 경로추가 정적라우트
+```bat
+route print -4
+arp -a
+route add 10.20.0.0 mask 255.255.0.0 10.0.0.1
+route -p add 10.20.0.0 mask 255.255.0.0 10.0.0.1
+route delete 10.20.0.0
+rem -p: 재부팅 후에도 유지 (관리자 권한)
+```
+```ps
+Get-NetRoute -AddressFamily IPv4 | Sort-Object RouteMetric
+```
+
+@@ 방화벽 규칙 (netsh / New-NetFirewallRule) :: 방화벽 firewall 포트열기 인바운드 규칙 netsh advfirewall new-netfirewallrule
+관리자 권한이 필요합니다.
+```bat
+netsh advfirewall show allprofiles state
+netsh advfirewall firewall add rule name="App 8080" dir=in action=allow protocol=TCP localport=8080
+netsh advfirewall firewall delete rule name="App 8080"
+```
+```ps
+New-NetFirewallRule -DisplayName "App 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow
+Get-NetFirewallRule -DisplayName "App*" | Format-Table DisplayName, Enabled, Direction, Action
+Remove-NetFirewallRule -DisplayName "App 8080"
+```
+
+@@ ssh / scp (Windows 기본 OpenSSH) :: ssh scp 원격접속 파일전송 openssh windows ssh-keygen putty대체
+Windows 10(1809)+ 에는 OpenSSH 클라이언트가 기본 포함이라 PuTTY 없이 접속할 수 있습니다.
+```bat
+ssh app@10.0.0.10
+ssh -p 2222 app@10.0.0.10
+scp C:\work\app.jar app@10.0.0.10:/app/
+scp app@10.0.0.10:/app/logs/app.log C:\work\
+ssh-keygen -t ed25519
+type %USERPROFILE%\.ssh\id_ed25519.pub
+ssh -L 15210:db-server:1521 app@bastion
+rem 마지막 줄: 내 PC 15210 포트 → bastion 경유 → db-server:1521 (DB 툴은 localhost:15210 으로 접속)
+```
+
+@@ 원격 데스크톱 / 공유 폴더 접속 :: mstsc 원격데스크톱 rdp net use 공유폴더 네트워크드라이브 unc
+```bat
+mstsc /v:10.0.0.10
+mstsc /v:10.0.0.10:3390 /admin
+net use Z: \\10.0.0.30\share /user:DOMAIN\kim
+net use
+net use Z: /delete
+explorer \\10.0.0.30\share
+```
+
+# 파일 / 폴더
+@@ dir / Get-ChildItem (목록) :: dir ls 목록 파일목록 하위폴더 최신순 크기순 get-childitem gci 숨김파일
+```bat
+dir
+dir /a
+dir /o-d
+dir /o-s
+dir /s /b *.log
+dir /s /b | find /c /v ""
+rem /a 숨김 포함 / /o-d 최신순 / /o-s 큰 순 / /s 하위 폴더 / /b 경로만
+```
+```ps
+Get-ChildItem -Force
+Get-ChildItem -Recurse -Filter *.log | Sort-Object LastWriteTime -Descending | Select-Object -First 20 FullName, Length, LastWriteTime
+(Get-ChildItem -Recurse -File).Count
+```
+
+@@ 폴더 이동 (cd, 드라이브 변경) :: cd 이동 드라이브 변경 cd /d pushd popd 경로 공백
+CMD에서 다른 드라이브로 가려면 `/d`가 필요합니다. 경로에 공백이 있으면 큰따옴표로 감쌉니다.
+```bat
+cd /d D:\work\project
+cd "C:\Program Files\Java"
+cd ..
+pushd \\10.0.0.30\share
+popd
+```
+
+@@ 복사 / 이동 / 이름 변경 / 삭제 :: copy xcopy move ren del rmdir 복사 이동 삭제 이름변경 remove-item copy-item
+```bat
+copy app.conf app.conf.bak
+xcopy C:\src D:\dst /E /I /Y
+move *.log D:\archive\
+ren old.txt new.txt
+del /q *.tmp
+rmdir /s /q build
+rem xcopy /E 하위 폴더 포함 /I 대상이 폴더 /Y 덮어쓰기 확인 안 함 / rmdir /s /q 폴더 통째로 삭제(복구 불가)
+```
+```ps
+Copy-Item C:\src D:\dst -Recurse -Force
+Move-Item *.log D:\archive\
+Rename-Item old.txt new.txt
+Remove-Item .\build -Recurse -Force
+Copy-Item app.conf ("app.conf." + (Get-Date -Format yyyyMMdd))      # 날짜 붙여 백업
+```
+
+@@ robocopy (대용량·폴더 동기화 복사) :: robocopy 대용량복사 동기화 미러 mir 백업 재시도 로그 xcopy대체
+끊겨도 이어서 복사하고 로그를 남겨 대용량·배포 복사에 좋습니다. **`/MIR`은 대상에서 원본에 없는 파일을 삭제**하니 경로를 꼭 확인하세요.
+```bat
+robocopy C:\src D:\dst /E /R:2 /W:5 /LOG:C:\temp\copy.log
+robocopy C:\src D:\dst /MIR /L
+robocopy C:\src D:\dst /MIR /MT:8
+robocopy C:\logs D:\archive *.log /MOV /MINAGE:30
+rem /E 하위 폴더 / /R 재시도 횟수 /W 대기 초 / /L 실제 복사 없이 목록만(미리보기) / /MT 멀티스레드 / /MOV 복사 후 원본 삭제 / /MINAGE:30 30일 지난 파일
+```
+
+@@ 파일 내용 보기 / 실시간 로그 (tail -f) :: type more get-content tail -f 실시간 로그 wait 마지막 줄 head
+```bat
+type app.log
+more app.log
+```
+```ps
+Get-Content app.log -Tail 100
+Get-Content app.log -Tail 20 -Wait                     # tail -f (Ctrl+C 로 종료)
+Get-Content app.log -Wait | Select-String "ERROR"      # 실시간 + 필터
+Get-Content app.log -TotalCount 20                     # head
+Get-Content app.log -Encoding UTF8                     # 5.1에서 한글 깨질 때
+(Get-Content app.log).Count                            # 줄 수
+```
+
+@@ findstr / Select-String (내용 검색, grep) :: findstr select-string grep 문자열검색 내용찾기 sls 로그검색 하위폴더
+```bat
+findstr "ERROR" app.log
+findstr /i /n "error" app.log
+findstr /s /i /m "TB_USER" *.java *.xml
+findstr /v "DEBUG" app.log
+findstr /r "ERROR.*timeout" app.log
+type app.log | find /c "ERROR"
+rem /i 대소문자 무시 /n 줄번호 /s 하위 폴더 /m 파일명만 /v 제외 /r 정규식 (find /c: 줄 개수)
+```
+```ps
+Select-String -Path app.log -Pattern "ERROR"
+Get-ChildItem -Recurse -Include *.java,*.xml | Select-String "TB_USER" | Select-Object Path, LineNumber, Line
+Select-String -Path app.log -Pattern "Exception" -Context 2,5          # 앞 2줄, 뒤 5줄
+Select-String -Path *.log -Pattern "ERROR|WARN" | Group-Object Filename | Select-Object Count, Name
+```
+
+@@ where / Get-Command (명령·프로그램 위치) :: where which get-command 위치 java 경로 어떤 java 실행
+여러 버전이 깔려 있을 때 **어떤 java가 실행되는지** 확인할 때 유용합니다 (PATH에서 먼저 나온 것이 실행됨).
+```bat
+where java
+where /r C:\ ojdbc*.jar
+java -version
+echo %JAVA_HOME%
+```
+```ps
+Get-Command java | Select-Object Source
+```
+
+@@ tree / 폴더 구조 출력 :: tree 폴더구조 트리 디렉토리구조 문서화
+```bat
+tree /f
+tree /f /a > structure.txt
+rem /f 파일까지 표시 / /a ASCII 문자로 (문서에 붙여넣기 좋음)
+```
+
+@@ 큰 파일 / 폴더 용량 찾기 :: 큰파일 용량 폴더크기 디스크정리 대용량 찾기 du
+```ps
+Get-ChildItem C:\ -Recurse -File -ErrorAction SilentlyContinue | Sort-Object Length -Descending | Select-Object -First 20 FullName, @{n='MB';e={[math]::Round($_.Length/1MB,1)}}
+# 현재 위치 하위 폴더별 크기 (du -sh *)
+Get-ChildItem -Directory | ForEach-Object {
+    [pscustomobject]@{ Folder = $_.Name; MB = [math]::Round((Get-ChildItem $_.FullName -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum / 1MB, 1) }
+} | Sort-Object MB -Descending
+```
+
+@@ 오래된 파일 삭제 (forfiles) :: forfiles 오래된파일 삭제 로그정리 30일 날짜기준 정리
+```bat
+forfiles /p "D:\app\logs" /s /m *.log /d -30 /c "cmd /c echo @path"
+forfiles /p "D:\app\logs" /s /m *.log /d -30 /c "cmd /c del @path"
+rem 먼저 echo로 대상 확인 → 그다음 del 실행 / /d -30: 30일 이전 수정
+```
+```ps
+Get-ChildItem D:\app\logs -Recurse -Filter *.log | Where-Object LastWriteTime -lt (Get-Date).AddDays(-30) | Remove-Item -WhatIf
+# -WhatIf 로 확인 후, 지우고 싶으면 -WhatIf 를 빼고 실행
+```
+
+@@ 파일 해시 (무결성 확인) :: 해시 hash sha256 md5 certutil get-filehash 무결성 파일비교 checksum
+배포 파일이 전송 중 깨지지 않았는지, 두 파일이 같은지 확인합니다.
+```bat
+certutil -hashfile app.war SHA256
+certutil -hashfile app.war MD5
+```
+```ps
+Get-FileHash app.war -Algorithm SHA256
+(Get-FileHash a.jar).Hash -eq (Get-FileHash b.jar).Hash
+```
+
+@@ 두 파일 비교 (fc / Compare-Object) :: fc 파일비교 diff compare-object 차이 비교
+```bat
+fc a.conf b.conf
+fc /b a.jar b.jar
+rem /b 바이너리 비교
+```
+```ps
+Compare-Object (Get-Content a.conf) (Get-Content b.conf)
+# <= 왼쪽(a)에만 있는 줄, => 오른쪽(b)에만 있는 줄
+```
+
+@@ 압축 / 해제 (tar, Compress-Archive) :: 압축 해제 zip tar unzip compress-archive expand-archive tar.gz
+Windows 10(1803)+ 에는 `tar`가 기본 포함되어 `.tar.gz`, `.zip` 모두 다룰 수 있습니다.
+```bat
+tar -czf logs.tar.gz logs
+tar -xzf backup.tar.gz -C D:\restore
+tar -xf web.zip
+tar -tf app.war
+```
+```ps
+Compress-Archive -Path .\dist\* -DestinationPath web.zip -Force
+Expand-Archive web.zip -DestinationPath .\web -Force
+```
+
+@@ 한글 깨짐 (chcp / 인코딩) :: 한글깨짐 인코딩 chcp 65001 949 utf-8 euc-kr 콘솔 깨짐 out-file encoding
+콘솔 코드페이지가 949(한국어 ANSI)인데 UTF-8 출력을 보면 한글이 깨집니다.
+```bat
+chcp
+chcp 65001
+chcp 949
+rem 65001 = UTF-8 / 949 = 한국어(MS949). 배치 파일을 UTF-8로 저장했다면 맨 위에 chcp 65001 >nul
+```
+```ps
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+Get-Content data.txt -Encoding UTF8
+Get-Content euckr.txt -Encoding Default                         # 5.1: 시스템 ANSI(949)로 읽기
+Get-Content in.txt -Encoding Default | Set-Content out.txt -Encoding UTF8   # EUC-KR → UTF-8 변환
+```
+
+# 프로세스 / 서비스
+@@ tasklist / taskkill (프로세스 확인·종료) :: tasklist taskkill 프로세스 종료 강제종료 java 프로세스 pid get-process stop-process
+```bat
+tasklist
+tasklist | findstr java
+tasklist /fi "imagename eq java.exe" /v
+taskkill /PID 12345
+taskkill /PID 12345 /F
+taskkill /IM chrome.exe /F /T
+rem /F 강제 / /T 자식 프로세스까지 / /IM 이름으로
+```
+```ps
+Get-Process java
+Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 10 Name, Id, @{n='MemMB';e={[math]::Round($_.WorkingSet64/1MB)}}
+Get-Process | Sort-Object CPU -Descending | Select-Object -First 10 Name, Id, CPU
+Stop-Process -Id 12345 -Force
+Get-CimInstance Win32_Process -Filter "name='java.exe'" | Select-Object ProcessId, CommandLine   # 어떤 jar로 실행됐는지
+```
+
+@@ 서비스 관리 (sc / net / Get-Service) :: 서비스 service 시작 중지 재시작 상태 sc query net start get-service restart-service 자동시작
+Tomcat, Oracle 리스너, 에이전트 등 서비스로 등록된 프로그램을 다룹니다. 시작·중지는 관리자 권한이 필요합니다.
+```bat
+sc query state= all | findstr SERVICE_NAME
+sc query Tomcat9
+net stop Tomcat9
+net start Tomcat9
+sc config Tomcat9 start= auto
+sc qc Tomcat9
+rem sc 옵션은 "start= auto" 처럼 등호 뒤에 공백 필수 / qc: 실행 경로·시작 유형 확인
+```
+```ps
+Get-Service | Where-Object Status -eq Running
+Get-Service *tomcat*, *oracle*
+Restart-Service Tomcat9
+Set-Service Tomcat9 -StartupType Automatic
+```
+
+@@ 작업 스케줄러 (schtasks, 윈도우의 crontab) :: schtasks 작업스케줄러 예약 배치 crontab 매일 실행 스케줄
+```bat
+schtasks /query /fo table | findstr /i backup
+schtasks /create /tn "DailyBackup" /tr "D:\bin\backup.bat" /sc daily /st 02:30
+schtasks /create /tn "Every5Min" /tr "D:\bin\health.bat" /sc minute /mo 5
+schtasks /run /tn "DailyBackup"
+schtasks /delete /tn "DailyBackup" /f
+rem /sc daily|weekly|monthly|minute|hourly|onstart|onlogon / /st 시작 시각 / /mo 간격
+```
+```ps
+$a = New-ScheduledTaskAction -Execute "D:\bin\backup.bat"
+$t = New-ScheduledTaskTrigger -Daily -At 2:30am
+Register-ScheduledTask -TaskName "DailyBackup" -Action $a -Trigger $t
+Get-ScheduledTask -TaskName DailyBackup | Get-ScheduledTaskInfo      # 마지막 실행 결과
+```
+
+@@ 이벤트 로그 (시스템 오류·재부팅 이력) :: 이벤트로그 eventvwr get-winevent 재부팅 이력 오류 로그 블루스크린 시스템로그
+```ps
+Get-WinEvent -LogName System -MaxEvents 50 | Where-Object Level -le 2 | Format-Table TimeCreated, Id, ProviderName, Message -Wrap
+Get-WinEvent -FilterHashtable @{ LogName='System'; Id=1074,6005,6006,6008 } -MaxEvents 20 | Format-Table TimeCreated, Id, Message -Wrap
+Get-WinEvent -FilterHashtable @{ LogName='Application'; Level=2; StartTime=(Get-Date).AddDays(-1) }
+# Level 1=위험 2=오류 3=경고 / 1074 재시작 요청자, 6008 비정상 종료
+```
+```bat
+eventvwr.msc
+```
+
+# 시스템 정보 / 관리
+@@ 시스템 정보 (OS, 부팅 시각, 사양) :: systeminfo 시스템정보 os 버전 winver hostname 부팅시간 사양 메모리 cpu
+```bat
+systeminfo
+systeminfo | findstr /c:"OS" /c:"부팅" /c:"Boot Time" /c:"Memory" /c:"메모리"
+hostname
+ver
+winver
+whoami
+whoami /groups
+```
+```ps
+Get-ComputerInfo -Property OsName, OsVersion, CsTotalPhysicalMemory, OsLastBootUpTime
+(Get-CimInstance Win32_OperatingSystem).LastBootUpTime
+Get-CimInstance Win32_Processor | Select-Object Name, NumberOfCores, NumberOfLogicalProcessors
+```
+
+@@ 디스크 용량 확인 :: 디스크 용량 남은공간 drive df get-psdrive get-volume c드라이브 꽉참
+```ps
+Get-PSDrive -PSProvider FileSystem
+Get-Volume | Select-Object DriveLetter, FileSystemLabel, @{n='SizeGB';e={[math]::Round($_.Size/1GB)}}, @{n='FreeGB';e={[math]::Round($_.SizeRemaining/1GB)}}
+```
+```bat
+fsutil volume diskfree C:
+cleanmgr
+```
+
+@@ 환경 변수 (PATH, JAVA_HOME) :: 환경변수 path java_home set setx env 영구설정 변수확인
+```bat
+set
+echo %PATH%
+echo %JAVA_HOME%
+set JAVA_HOME=C:\Java\jdk1.8.0_401
+set PATH=%JAVA_HOME%\bin;%PATH%
+setx JAVA_HOME "C:\Java\jdk1.8.0_401"
+rem set: 현재 창에서만 / setx: 영구(새 창부터 적용)
+rem 주의: setx PATH "%PATH%;..." 는 1024자에서 잘리고 시스템·사용자 PATH가 섞일 수 있음 → PATH는 sysdm.cpl 화면에서 수정 권장
+```
+```ps
+$env:JAVA_HOME
+$env:Path -split ";"                                                      # PATH 한 줄씩 보기
+$env:JAVA_HOME = "C:\Java\jdk-17"                                         # 현재 창만
+[Environment]::SetEnvironmentVariable("JAVA_HOME", "C:\Java\jdk-17", "User")   # 영구 (User 또는 Machine)
+```
+
+@@ 설치된 프로그램 / winget :: 설치프로그램 목록 winget 패키지 설치 버전확인 appwiz
+```ps
+Get-ItemProperty HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*, HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\* |
+    Where-Object DisplayName | Select-Object DisplayName, DisplayVersion | Sort-Object DisplayName
+```
+```bat
+winget list
+winget search git
+winget install Git.Git
+rem winget 은 인터넷 연결이 필요 (폐쇄망에서는 설치 파일 직접 반입)
+```
+
+@@ 종료 / 재부팅 예약 :: shutdown 재부팅 종료 예약 취소 restart-computer
+```bat
+shutdown /r /t 0
+shutdown /s /t 3600
+shutdown /a
+shutdown /r /m \\10.0.0.10 /t 60 /c "패치 적용"
+rem /r 재부팅 /s 종료 /t 초 /a 예약 취소 /m 원격 PC
+```
+```ps
+Restart-Computer -Force
+```
+
+@@ 시스템 파일 복구 (sfc / DISM) :: sfc scannow dism 시스템파일 손상 복구 윈도우 오류
+윈도우가 이상하게 동작할 때(업데이트 실패, 기본 프로그램 오류) 관리자 권한으로 실행합니다.
+```bat
+sfc /scannow
+DISM /Online /Cleanup-Image /RestoreHealth
+rem DISM 은 Windows Update(인터넷) 또는 설치 원본이 필요할 수 있음
+```
+
+@@ 그룹 정책 적용 / 확인 :: gpupdate gpresult 그룹정책 정책적용 도메인 보안정책
+```bat
+gpupdate /force
+gpresult /r
+gpresult /h C:\temp\gp.html
+```
+
+@@ 사용자 / 권한 확인 :: whoami net user 사용자 계정 관리자 그룹 권한 icacls 폴더권한
+```bat
+whoami /all
+net user
+net user kim
+net localgroup Administrators
+icacls D:\app\logs
+icacls D:\app\logs /grant "kim:(OI)(CI)M"
+rem net user 계정명 /domain : 도메인 계정 정보(암호 만료일 등) / icacls M = 수정 권한, (OI)(CI) = 하위에 상속
+```
+
+@@ 인증서 확인 / 가져오기 :: 인증서 certificate certutil cert store 루트인증서 import 사설인증서 신뢰
+```ps
+Get-ChildItem Cert:\LocalMachine\Root | Where-Object Subject -like "*Company*"
+Get-ChildItem Cert:\CurrentUser\My | Select-Object Subject, NotAfter, Thumbprint
+Import-Certificate -FilePath C:\temp\company-ca.crt -CertStoreLocation Cert:\LocalMachine\Root   # 관리자
+```
+```bat
+certutil -dump C:\temp\server.crt
+certmgr.msc
+```
+
+# PowerShell 기본
+@@ 스크립트 실행 정책 (.ps1 실행 안 될 때) :: execution policy 실행정책 ps1 실행안됨 스크립트를 로드할 수 없습니다 set-executionpolicy remotesigned
+".ps1 파일을 로드할 수 없습니다. 이 시스템에서 스크립트를 실행할 수 없으므로…" 오류가 나면 실행 정책을 확인합니다. 회사 정책으로 막혀 있을 수 있으니 보안 담당 지침을 따르세요.
+```ps
+Get-ExecutionPolicy -List
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned     # 내 계정만, 로컬 스크립트 허용
+.\deploy.ps1                                            # 현재 폴더 스크립트는 .\ 필수
+Unblock-File .\deploy.ps1                               # 인터넷에서 받은 파일 차단 해제
+```
+```bat
+powershell -NoProfile -ExecutionPolicy Bypass -File D:\bin\deploy.ps1
+rem CMD/배치에서 이번 실행만 정책 우회
+```
+
+@@ 도움말 / 명령 찾기 :: get-help get-command get-member 도움말 사용법 예제 cmdlet 찾기
+```ps
+Get-Help Test-NetConnection -Examples
+Get-Command *firewall*                    # 이름에 firewall 이 들어간 명령
+Get-Command -Verb Get -Noun *Net*
+Get-Process | Get-Member                  # 어떤 속성을 쓸 수 있는지
+Get-Alias ls                              # 별칭이 실제로 어떤 명령인지
+```
+
+@@ 파이프라인 (필터 / 선택 / 정렬 / 집계) :: where-object select-object sort-object group-object measure-object 파이프라인 필터 정렬 집계
+PowerShell은 텍스트가 아니라 **객체**를 넘기므로 속성 이름으로 바로 거르고 정렬합니다.
+```ps
+Get-Service | Where-Object { $_.Status -eq "Running" -and $_.Name -like "*sql*" }
+Get-Process | Select-Object Name, Id, CPU -First 5
+Get-ChildItem *.log | Sort-Object Length -Descending
+Get-ChildItem -Recurse -File | Group-Object Extension | Sort-Object Count -Descending
+Get-ChildItem -Recurse -File | Measure-Object Length -Sum -Average -Maximum
+# 비교 연산자: -eq -ne -gt -lt -ge -le -like(와일드카드) -match(정규식) -contains -in
+```
+
+@@ 결과 저장 (CSV / JSON / 파일 / 표) :: export-csv out-file convertto-json format-table out-gridview 결과저장 엑셀 csv 내보내기
+```ps
+Get-Process | Select-Object Name, Id, CPU | Export-Csv C:\temp\proc.csv -NoTypeInformation -Encoding UTF8
+Import-Csv C:\temp\list.csv | ForEach-Object { $_.Name }
+Get-Service | ConvertTo-Json | Out-File C:\temp\svc.json -Encoding utf8
+Get-Process | Format-Table -AutoSize
+Get-Process | Out-GridView                      # 창으로 띄워 정렬·필터
+Get-Content data.json -Raw | ConvertFrom-Json
+"작업 완료 $(Get-Date)" | Add-Content C:\temp\run.log
+```
+엑셀에서 한글이 깨지면 5.1의 `-Encoding UTF8`(BOM 포함)로 저장하세요.
+
+@@ 변수 / 조건 / 반복 기본 :: powershell 변수 if foreach for 반복 조건 문자열 배열 해시테이블 기초문법
+```ps
+$name = "web01"
+$hosts = @("web01", "web02")                    # 배열
+$conf = @{ Port = 8080; Env = "prod" }          # 해시테이블
+"서버: $name, 포트: $($conf.Port)"               # 큰따옴표 안에서 변수 치환 (작은따옴표는 그대로)
+if ($conf.Port -eq 8080) { "기본 포트" } elseif ($conf.Port -gt 9000) { "높음" } else { "기타" }
+foreach ($h in $hosts) { Write-Host "점검: $h" }
+1..5 | ForEach-Object { "번호 $_" }
+$today = Get-Date -Format "yyyyMMdd"
+try { Get-Content .\none.txt -ErrorAction Stop } catch { Write-Warning "읽기 실패: $($_.Exception.Message)" }
+```
+
+@@ 날짜 다루기 (Get-Date) :: get-date 날짜 포맷 yyyymmdd 어제 adddays 시간 timestamp
+```ps
+Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+Get-Date -Format "yyyyMMdd"
+(Get-Date).AddDays(-1).ToString("yyyyMMdd")              # 어제
+(New-TimeSpan -Start "2026-01-01" -End (Get-Date)).Days  # 경과 일수
+[datetime]::ParseExact("20261215", "yyyyMMdd", $null)
+Measure-Command { .\batch.ps1 }                          # 실행 시간 측정
+```
+
+@@ 작업 기록 남기기 (Transcript / Tee) :: start-transcript tee-object 작업기록 로그 남기기 화면 저장 증적
+운영 작업 증적을 남길 때 화면에 나온 내용을 통째로 파일로 저장합니다.
+```ps
+Start-Transcript -Path "C:\work\작업로그_$(Get-Date -Format yyyyMMdd_HHmm).txt"
+# ... 작업 ...
+Stop-Transcript
+Test-NetConnection 10.0.0.10 -Port 1521 | Tee-Object -FilePath C:\work\check.txt
+```
+```bat
+ipconfig /all > C:\work\ip.txt 2>&1
+ping 10.0.0.10 >> C:\work\ping.txt
+rem > 덮어쓰기 / >> 이어쓰기 / 2>&1 에러도 같이 저장
+```
+
+@@ 원격 서버에 명령 실행 (PowerShell Remoting) :: invoke-command enter-pssession 원격 명령 winrm 여러서버
+대상 서버에 WinRM(PowerShell 원격)이 허용되어 있어야 합니다.
+```ps
+Enter-PSSession -ComputerName web01 -Credential DOMAIN\kim
+Invoke-Command -ComputerName web01, web02 -ScriptBlock { Get-Service Tomcat9; Get-PSDrive C }
+```
+
+# 배치 파일 (.bat)
+@@ 배치 파일 기본 틀 :: bat 배치파일 batch 스크립트 기본 echo off setlocal 인자 %~dp0 errorlevel
+```bat
+@echo off
+chcp 65001 >nul
+setlocal enabledelayedexpansion
+
+rem 스크립트가 있는 폴더 (마지막 \ 포함)
+set BASE=%~dp0
+set LOG=%BASE%logs\run.log
+
+if "%~1"=="" (
+    echo 사용법: %~nx0 ^<대상일자^>
+    exit /b 1
+)
+set TARGET=%~1
+
+echo [%date% %time%] start %TARGET% >> "%LOG%"
+java -jar "%BASE%app.jar" %TARGET%
+if errorlevel 1 (
+    echo [%date% %time%] 실패 >> "%LOG%"
+    exit /b 1
+)
+echo [%date% %time%] 완료 >> "%LOG%"
+endlocal
+```
+- `%~1` 첫 번째 인자(따옴표 제거) / `%~dp0` 배치 파일 폴더 / `%~nx0` 배치 파일 이름
+- `if errorlevel 1` = 종료 코드가 **1 이상**이면 / `exit /b 코드` = 배치만 종료
+- 괄호 블록 안에서 바뀐 변수는 `!VAR!` 로 읽어야 함 (enabledelayedexpansion)
+
+@@ 배치에서 날짜 (yyyyMMdd) 구하기 :: 배치 날짜 yyyymmdd 오늘날짜 date 변수 로케일 파일명 날짜
+`%date%` 형식은 PC 지역 설정마다 달라 잘라 쓰면 다른 PC에서 깨집니다. PowerShell을 불러 쓰면 안전합니다.
+```bat
+for /f %%i in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd"') do set TODAY=%%i
+for /f %%i in ('powershell -NoProfile -Command "(Get-Date).AddDays(-1).ToString(\"yyyyMMdd\")"') do set YESTERDAY=%%i
+echo %TODAY% %YESTERDAY%
+copy app.log app_%TODAY%.log
+```
+배치 파일 안에서는 `%%i`, 명령 창에서 직접 칠 때는 `%i` 입니다.
+
+@@ 배치 반복문 (for) :: for 반복 배치 파일목록 줄단위 읽기 for /f for /l 서버목록
+```bat
+rem 파일마다
+for %%f in (D:\logs\*.log) do echo %%~nxf
+rem 숫자 1~5
+for /l %%i in (1,1,5) do echo %%i
+rem 텍스트 파일 한 줄씩 (서버 목록 등)
+for /f "usebackq delims=" %%h in ("servers.txt") do ping -n 1 %%h
+rem 콤마 구분 2번째 열
+for /f "tokens=2 delims=," %%a in (data.csv) do echo %%a
+rem 하위 폴더까지
+for /r D:\src %%f in (*.java) do echo %%f
+```
+
+@@ 배치 조건문 / 파일 존재 확인 :: if exist 조건 배치 비교 문자열 숫자 equ gtr 파일존재 폴더생성
+```bat
+if exist "D:\app\app.jar" echo 있음
+if not exist "D:\app\logs\" mkdir "D:\app\logs"
+if /i "%ENV%"=="prod" (echo 운영) else (echo 개발)
+if %COUNT% GTR 10 echo 10보다 큼
+rem 숫자 비교: EQU NEQ LSS LEQ GTR GEQ / /i 대소문자 무시
+ping -n 1 10.0.0.10 >nul && echo 응답 OK || echo 응답 없음
+```
+
+@@ 배치 대기 / 일시정지 / 다른 프로그램 실행 :: timeout pause start 대기 sleep 배치 새창 call
+```bat
+timeout /t 10 /nobreak
+pause
+start "" "C:\Program Files\Notepad++\notepad++.exe" app.log
+start /wait setup.exe /S
+call other.bat arg1
+rem call 없이 다른 .bat 을 부르면 돌아오지 않고 끝남
+```

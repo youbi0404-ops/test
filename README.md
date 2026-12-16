@@ -163,7 +163,7 @@ SQL ID 불일치 의심 5건은 모두 실제 결함이었습니다. 스케줄�
 
 # 개발 사전 (Dev Dictionary)
 
-Java 6 · Java 8(금융권) · Oracle SQL · JavaScript · Python · Linux 명령어 · 인프라 용어 · 생명보험 용어 · Git을 한곳에서 검색하고 바로 복사해 쓰는 로컬 전용 사전입니다.
+Java 6 · Java 8(금융권) · Oracle SQL · JavaScript · Python · Linux 명령어 · Windows 명령어(CMD·PowerShell) · 인프라 용어 · 생명보험 용어 · Git을 한곳에서 검색하고 바로 복사해 쓰는 로컬 전용 사전입니다.
 
 - **Java 6** 분류: 모든 코드가 Java 6 문법(다이아몬드·람다·try-with-resources·java.time 없음)으로 작성되어 있고, 6↔8 대응표, TLS 1.2 문제, 고정길이 전문 처리 등을 담았습니다.
 - **Java 8 (금융권)** 분류: Java 8에서 그대로 동작하는 코드. Java 9 이상 기능은 맨 아래 "Java 9+ 신기능 (참고)"에 따로 모았습니다.
