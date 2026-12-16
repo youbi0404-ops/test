@@ -13,7 +13,7 @@
   --accent:#2457d6; --accent-bg:#e8eefc; --hover:#eef1f5; --sel:#dde7fd; --mark:#ffe27a; --ok:#0d8a5f;
   --code-bg:#f6f8fa; --code-line:#e4e8ee; --ic-bg:#eef1f5;
   --t-kw:#8a3fc4; --t-str:#0b7a3e; --t-cm:#8b95a3; --t-num:#b3530b; --t-fn:#1f5fbf; --t-type:#0e7c86; --t-var:#c2304a; --t-at:#9a6700;
-  --c-java6:#8a5a2b; --c-java8:#c25e00; --c-sql:#c2304a; --c-js:#a07800; --c-py:#2b6cb0; --c-linux:#0d8a5f; --c-infra:#7a3fc4; --c-git:#d14b1f; --c-fav:#d4a000;
+  --c-java6:#8a5a2b; --c-java8:#c25e00; --c-sql:#c2304a; --c-js:#a07800; --c-py:#2b6cb0; --c-linux:#0d8a5f; --c-infra:#7a3fc4; --c-git:#d14b1f; --c-ins:#0f7490; --c-fav:#d4a000;
   --mono:"D2Coding",Consolas,"JetBrains Mono","Menlo","Courier New",monospace;
   --sans:"Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Segoe UI",system-ui,sans-serif;
   color-scheme: light;
@@ -23,7 +23,7 @@
   --accent:#7aa2ff; --accent-bg:#22304f; --hover:#252b35; --sel:#2a3a5e; --mark:#6d5800; --ok:#4fcf9d;
   --code-bg:#151920; --code-line:#2a313b; --ic-bg:#262c36;
   --t-kw:#c792ea; --t-str:#9ccc65; --t-cm:#6b7686; --t-num:#f5a65b; --t-fn:#82aaff; --t-type:#5fd3dc; --t-var:#f27f95; --t-at:#e5c07b;
-  --c-java6:#d9a877; --c-java8:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-fav:#f2c94c;
+  --c-java6:#d9a877; --c-java8:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-ins:#5cc6e6; --c-fav:#f2c94c;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark){
@@ -32,7 +32,7 @@
     --accent:#7aa2ff; --accent-bg:#22304f; --hover:#252b35; --sel:#2a3a5e; --mark:#6d5800; --ok:#4fcf9d;
     --code-bg:#151920; --code-line:#2a313b; --ic-bg:#262c36;
     --t-kw:#c792ea; --t-str:#9ccc65; --t-cm:#6b7686; --t-num:#f5a65b; --t-fn:#82aaff; --t-type:#5fd3dc; --t-var:#f27f95; --t-at:#e5c07b;
-    --c-java6:#d9a877; --c-java8:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-fav:#f2c94c;
+    --c-java6:#d9a877; --c-java8:#f0a34e; --c-sql:#f27f95; --c-js:#e6c54f; --c-py:#7ab3f0; --c-linux:#4fcf9d; --c-infra:#c58df5; --c-git:#ff8a5c; --c-ins:#5cc6e6; --c-fav:#f2c94c;
     color-scheme: dark;
   }
 }
@@ -61,6 +61,8 @@ button{cursor:pointer}
 .tbtn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;color:var(--mute)}
 .tbtn:hover{background:var(--hover);color:var(--text)}
 .spacer{flex:1}
+.cyclelink{text-decoration:none;white-space:nowrap;color:var(--c-ins);border-color:var(--c-ins);font-weight:600}
+@media (max-width: 820px){.cyclelink{order:4}}
 
 /* 사이드바 */
 .side{grid-area:side;overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:12px 10px 20px}
@@ -147,6 +149,7 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 <body>
 <header class="top">
   <div class="brand"><span class="logo">{ }</span>개발 사전</div>
+  <a class="tbtn cyclelink" href="insurance-cycle.html" title="생명보험이 돌아가는 과정을 그림으로 설명한 페이지">🔄 보험 한 바퀴 (그림 설명)</a>
   <div class="searchbox" id="sb">
     <span class="ico">⌕</span>
     <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="검색: 예) 날짜 포맷, stream group, 페이징, 포트 확인, 권한 …">

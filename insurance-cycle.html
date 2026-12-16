@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 외부 통신 차단: 이 파일 안의 스크립트·스타일만 사용 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>보험 한 바퀴 · 생명보험이 돌아가는 과정</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --panel:#ffffff; --panel2:#f9fafb; --line:#e2e6eb; --text:#1d2530; --mute:#5f6b7a; --faint:#98a2b0;
+  --accent:#0f7490; --accent-bg:#e3f3f8;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --plan:#a3acb7;
+  --good:#0a8a3a; --bad:#d23b3b; --grid:#e8ebef;
+  --kid:#fff7e0; --kid-line:#f2c94c; --work:#eef4ff; --work-line:#9cbcf0;
+  --p1:#e8f1fd; --p2:#fdeee6; --p3:#e2f7f1; --p4:#f1ecfd;
+  --sans:"Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Segoe UI",system-ui,sans-serif;
+  --mono:"D2Coding",Consolas,"Courier New",monospace;
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#121519; --panel:#1a1e24; --panel2:#1f242b; --line:#2e353f; --text:#e5e9ee; --mute:#9aa4b1; --faint:#6c7684;
+  --accent:#5cc6e6; --accent-bg:#183641;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --plan:#6f7985;
+  --good:#3ecf74; --bad:#f07070; --grid:#2a3038;
+  --kid:#2c2716; --kid-line:#8a6d1a; --work:#1b2638; --work-line:#3c5a8a;
+  --p1:#1a2a40; --p2:#3a2418; --p3:#14322a; --p4:#2a2340;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121519; --panel:#1a1e24; --panel2:#1f242b; --line:#2e353f; --text:#e5e9ee; --mute:#9aa4b1; --faint:#6c7684;
+    --accent:#5cc6e6; --accent-bg:#183641;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --plan:#6f7985;
+    --good:#3ecf74; --bad:#f07070; --grid:#2a3038;
+    --kid:#2c2716; --kid-line:#8a6d1a; --work:#1b2638; --work-line:#3c5a8a;
+    --p1:#1a2a40; --p2:#3a2418; --p3:#14322a; --p4:#2a2340;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.75 var(--sans);word-break:keep-all}
+a{color:var(--accent)}
+button{font:inherit;color:inherit;cursor:pointer}
+
+/* 상단 바 */
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb, var(--panel) 92%, transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1120px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:12px}
+.brand{font-weight:800;white-space:nowrap}
+.chips{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips a{flex:none;text-decoration:none;color:var(--mute);font-size:13px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:var(--panel)}
+.chips a:hover,.chips a.on{color:var(--text);border-color:var(--accent);background:var(--accent-bg)}
+.tbtn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 10px;font-size:13px;color:var(--mute);text-decoration:none;white-space:nowrap}
+.tbtn:hover{color:var(--text)}
+
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px 80px}
+section{margin-top:56px}
+h1{font-size:38px;line-height:1.3;margin:40px 0 8px;letter-spacing:-.02em}
+h2{font-size:27px;line-height:1.35;margin:0 0 6px;letter-spacing:-.01em;display:flex;align-items:center;gap:12px}
+h3{font-size:19px;margin:28px 0 10px}
+.lead{font-size:18px;color:var(--mute);margin:0 0 20px}
+.sub{color:var(--mute);margin:0 0 22px}
+.num{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--accent);color:#fff;font-size:20px;font-weight:800;flex:none}
+:root[data-theme="dark"] .num{color:#0f1418}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 24px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:860px){ .grid2,.grid3{grid-template-columns:1fr} h1{font-size:30px} h2{font-size:23px} }
+
+/* 쉽게 말하면 / 회사에서는 */
+.kid,.work{border-radius:14px;padding:16px 20px;margin:14px 0}
+.kid{background:var(--kid);border:1.5px dashed var(--kid-line)}
+.work{background:var(--work);border:1px solid var(--work-line)}
+.tag{display:inline-block;font-size:13px;font-weight:800;margin-bottom:4px}
+.kid .tag::before{content:"🧒 "} .work .tag::before{content:"🏢 "}
+.kid p,.work p{margin:4px 0}
+dl.terms{display:grid;grid-template-columns:max-content 1fr;gap:8px 16px;margin:8px 0 0}
+dl.terms dt{font-weight:800;white-space:nowrap}
+dl.terms dd{margin:0;color:var(--text)}
+@media (max-width:640px){ dl.terms{grid-template-columns:1fr} dl.terms dd{margin-bottom:6px} }
+.metrics{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.metrics .lbl{font-size:13px;color:var(--mute);font-weight:700}
+.metric{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--panel);border:1px solid var(--accent);color:var(--accent);font-weight:700;cursor:help}
+
+/* 흐름 칩 */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:16px 0}
+.flow .box{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;min-width:110px;text-align:center;font-weight:700;line-height:1.4}
+.flow .box small{display:block;font-weight:400;color:var(--mute);font-size:12.5px;margin-top:2px}
+.flow .ar{align-self:center;color:var(--faint);font-size:22px}
+.flow .box.ok{border-color:var(--good)} .flow .box.no{border-color:var(--bad)}
+
+/* 사이클 */
+.cycle-wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:center}
+@media (max-width:900px){ .cycle-wrap{grid-template-columns:1fr} }
+svg.cycle{width:100%;height:auto;max-width:640px;display:block;margin:0 auto}
+.node{cursor:pointer}
+.node circle.bgc{fill:var(--panel);stroke:var(--accent);stroke-width:3;transition:.15s}
+.node:hover circle.bgc,.node:focus circle.bgc{fill:var(--accent-bg);stroke-width:5}
+.node text{fill:var(--text);text-anchor:middle;font-family:var(--sans)}
+.node .badge{fill:var(--accent)} .node .bnum{fill:#fff;font-weight:800;font-size:15px}
+:root[data-theme="dark"] .node .bnum{fill:#0f1418}
+.cyc-arrow{fill:none;stroke:var(--faint);stroke-width:3}
+.steplist{list-style:none;padding:0;margin:0;counter-reset:s}
+.steplist li{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;cursor:pointer}
+.steplist li:hover{background:var(--accent-bg)}
+.steplist .n{flex:none;width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;font-weight:800;display:grid;place-items:center;font-size:14px}
+:root[data-theme="dark"] .steplist .n{color:#0f1418}
+.steplist b{display:block}
+.steplist span{color:var(--mute);font-size:14px}
+
+/* 사람 모형 */
+.people{display:grid;grid-template-columns:repeat(20,1fr);gap:4px;max-width:520px}
+.people i{aspect-ratio:1;border-radius:50%;background:var(--s1);opacity:.35}
+.people i.hit{background:var(--s2);opacity:1;outline:3px solid var(--s2);outline-offset:1px}
+.bigeq{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:18px;font-weight:800;margin-top:16px}
+.bigeq .pill{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:8px 14px}
+.who{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.who .card{text-align:center}
+.who .ico{font-size:44px;line-height:1}
+.who h4{margin:6px 0 2px;font-size:18px}
+@media (max-width:700px){ .who{grid-template-columns:1fr} }
+
+/* 차트 */
+.chart{margin-top:12px}
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart .ttl{font-weight:800;margin-bottom:2px}
+.chart .cap{font-size:13px;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin:6px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.ax text{fill:var(--mute);font-size:12px;font-family:var(--sans)}
+.ax line{stroke:var(--grid)}
+.lbl-in{fill:#fff;font-size:13px;font-weight:700;font-family:var(--sans)}
+.lbl-out{fill:var(--text);font-size:12.5px;font-weight:700;font-family:var(--sans)}
+.hit{fill:transparent}
+details.tbl{margin-top:8px;font-size:14px}
+details.tbl summary{cursor:pointer;color:var(--mute);font-size:13px}
+details.tbl table{border-collapse:collapse;margin-top:6px;min-width:260px}
+details.tbl th,details.tbl td{border:1px solid var(--line);padding:4px 10px;text-align:right}
+details.tbl th:first-child,details.tbl td:first-child{text-align:left}
+.example{display:inline-block;font-size:12px;font-weight:700;color:var(--mute);border:1px dashed var(--faint);border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:middle}
+.tip{position:fixed;z-index:50;pointer-events:none;background:var(--text);color:var(--bg);font-size:13px;line-height:1.5;padding:7px 10px;border-radius:8px;max-width:300px;opacity:0;transition:opacity .1s}
+.tip.on{opacity:1}
+
+/* 3이원 결과 */
+.res{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:14px;padding:3px 10px;border-radius:99px;margin-top:6px}
+.res.good{color:var(--good);border:1.5px solid var(--good)} .res.bad{color:var(--bad);border:1.5px solid var(--bad)}
+
+/* IFRS17 블록 */
+.ifrs{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:stretch}
+@media (max-width:760px){ .ifrs{grid-template-columns:1fr} .ifrs .eq{transform:rotate(90deg)} }
+.ifrs .col{display:flex;flex-direction:column;gap:6px}
+.blk{border-radius:12px;padding:12px 14px;font-weight:700;line-height:1.45}
+.blk small{display:block;font-weight:400;font-size:13px;opacity:.9}
+.blk.in{background:var(--panel2);border:2px solid var(--accent);flex:1;display:flex;flex-direction:column;justify-content:center;font-size:18px}
+.blk.bel{background:var(--p1);border:1.5px solid var(--s1);flex:3}
+.blk.ra{background:var(--p4);border:1.5px solid #7a5cd6;flex:1}
+.blk.csm{background:var(--p2);border:1.5px solid var(--s2);flex:1.4}
+.ifrs .eq{align-self:center;font-size:32px;color:var(--faint);text-align:center}
+.formula{font-family:var(--mono);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0;overflow-x:auto;white-space:pre}
+
+/* 지표 지도 */
+svg.map{width:100%;height:auto;display:block}
+.mnode rect{fill:var(--panel);stroke:var(--line);stroke-width:1.5;rx:12}
+.mnode.k rect{stroke:var(--accent);stroke-width:2.5}
+.mnode text{fill:var(--text);text-anchor:middle;font-family:var(--sans)}
+.mnode .t1{font-weight:800;font-size:15px} .mnode .t2{fill:var(--mute);font-size:12px}
+.mnode{cursor:help}
+.mnode:hover rect{fill:var(--accent-bg);stroke:var(--accent)}
+.medge{stroke:var(--faint);stroke-width:2;fill:none}
+.mlbl{fill:var(--mute);font-size:12px;font-family:var(--sans);paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin:round;text-anchor:middle}
+
+/* 지표 표 */
+table.kpi{width:100%;border-collapse:collapse;font-size:15px}
+table.kpi th,table.kpi td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}
+table.kpi th{font-size:13px;color:var(--mute);font-weight:700}
+table.kpi td:first-child{font-weight:800;white-space:nowrap}
+table.kpi code{font-family:var(--mono);font-size:13px;background:var(--panel2);padding:1px 5px;border-radius:4px}
+.up{color:var(--good);font-weight:800} .down{color:var(--bad);font-weight:800}
+.recap{counter-reset:r;list-style:none;padding:0}
+.recap li{counter-increment:r;padding:8px 0 8px 44px;position:relative;border-bottom:1px dashed var(--line)}
+.recap li::before{content:counter(r);position:absolute;left:0;top:8px;width:30px;height:30px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font-weight:800;display:grid;place-items:center}
+.foot{margin-top:60px;color:var(--faint);font-size:13px;text-align:center}
+@media print{ .top{display:none} section{break-inside:avoid-page} }
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <span class="brand">🔄 보험 한 바퀴</span>
+  <nav class="chips" id="chips">
+    <a href="#what">보험이란</a><a href="#s1">① 상품</a><a href="#s2">② 판매</a><a href="#s3">③ 심사</a><a href="#s4">④ 성립</a>
+    <a href="#s5">⑤ 수수료</a><a href="#s6">⑥ 유지</a><a href="#s7">⑦ 보험금</a><a href="#s8">⑧ 결산·가정</a><a href="#map">지표 지도</a><a href="#kpi">지표 표</a>
+  </nav>
+  <a class="tbtn" href="dev-dictionary.html#cat=ins" title="생명보험 용어 사전으로 이동">📖 용어 사전</a>
+  <button class="tbtn" id="theme" title="라이트/다크 전환">◐</button>
+</div></header>
+
+<main class="wrap">
+
+<!-- ───────── 표지 + 사이클 ───────── -->
+<section style="margin-top:0">
+  <h1>생명보험은 어떻게 한 바퀴 돌까?</h1>
+  <p class="lead">상품을 만들고 → 팔고 → 지키고 → 점검해서 → 다시 더 좋은 상품을 만드는 <b>8단계 순환</b>입니다.<br>그림의 동그라미를 누르면 그 단계 설명으로 이동해요.</p>
+  <div class="cycle-wrap">
+    <svg class="cycle" id="cycle" viewBox="0 0 680 680" role="img" aria-label="보험 사이클 8단계 순환도"></svg>
+    <ol class="steplist" id="steplist"></ol>
+  </div>
+</section>
+
+<!-- ───────── 보험이란 ───────── -->
+<section id="what">
+  <h2>🤔 먼저, 보험이 뭘까요?</h2>
+  <p class="sub">한 사람이 감당하기 힘든 일을 <b>여러 사람이 조금씩 나눠서</b> 감당하는 약속이에요.</p>
+  <div class="grid2">
+    <div class="card">
+      <div class="kid"><span class="tag">쉽게 말하면</span>
+        <p>우리 마을 사람 <b>200명</b>이 매년 <b>1만 원</b>씩 모으면 <b>200만 원</b>이 돼요.</p>
+        <p>그해 마을에서 <b>1명</b>이 크게 아프면, 모아 둔 돈으로 그 사람을 도와줘요. 누가 아플지는 모르지만, 200명 중 1명 정도가 아프다는 건 경험으로 알 수 있어요.</p>
+      </div>
+      <div class="people" id="people" aria-label="200명 중 1명이 아픈 모습"></div>
+      <div class="bigeq"><span class="pill">200명 × 1만 원</span><span>=</span><span class="pill">200만 원</span><span>→</span><span class="pill">아픈 1명에게 💝</span></div>
+    </div>
+    <div class="card">
+      <div class="work"><span class="tag">회사에서는</span>
+        <dl class="terms">
+          <dt>보험료</dt><dd>모두가 조금씩 내는 돈</dd>
+          <dt>보험금</dt><dd>사고가 난 사람이 받는 큰돈</dd>
+          <dt>대수의 법칙</dt><dd>사람이 많을수록 "몇 명이 아플지"가 잘 맞아요. 그래서 보험료를 미리 정할 수 있어요.</dd>
+          <dt>수지상등</dt><dd>받을 돈(보험료) = 줄 돈(보험금 + 운영비)이 되도록 보험료를 정해요.</dd>
+          <dt>역선택</dt><dd>아픈 사람만 몰려 가입하면 돈이 모자라요. 그래서 가입할 때 건강을 물어보고 심사해요.</dd>
+        </dl>
+      </div>
+      <h3 style="margin-top:18px">보험 속 세 사람</h3>
+      <div class="who">
+        <div class="card"><div class="ico">👩</div><h4>계약자</h4><div class="sub" style="margin:0;font-size:14px">보험료를 내고<br>계약을 가진 사람</div></div>
+        <div class="card"><div class="ico">👨</div><h4>피보험자</h4><div class="sub" style="margin:0;font-size:14px">보험이 지켜 주는 사람<br>(이 사람이 아프면 보험금)</div></div>
+        <div class="card"><div class="ico">🧒</div><h4>수익자</h4><div class="sub" style="margin:0;font-size:14px">보험금을<br>받는 사람</div></div>
+      </div>
+      <p style="font-size:14px;color:var(--mute);margin-bottom:0">예) 엄마(계약자)가 아빠(피보험자)를 위해 가입하고, 보험금은 아이(수익자)가 받기로 정할 수 있어요.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── ① 상품 만들기 ───────── -->
+<section id="s1">
+  <h2><span class="num">1</span>상품 만들기 <small style="font-size:16px;color:var(--mute);font-weight:500">계리 · 상품개발</small></h2>
+  <p class="sub">보험료를 얼마로 할지 <b>미리 예상(가정)</b>해서 정하는 단계예요.</p>
+  <div class="grid2">
+    <div>
+      <div class="kid"><span class="tag">쉽게 말하면</span>
+        <p>모임 통장을 만들기 전에 <b>세 가지</b>를 예상해요.</p>
+        <p>① 올해 몇 명이 아플까? ② 모은 돈을 은행에 맡기면 이자가 얼마나 붙을까? ③ 모임을 운영하는 데 돈이 얼마나 들까?</p>
+        <p>이 예상으로 "한 사람당 얼마씩 내자"를 정해요. 이걸 계산하는 수학 선생님이 <b>계리사</b>예요.</p>
+      </div>
+      <div class="work"><span class="tag">회사에서는</span>
+        <dl class="terms">
+          <dt>예정위험률</dt><dd>몇 명이 아프거나 사망할지 (경험생명표·경험통계) → 높으면 보험료 ↑</dd>
+          <dt>예정이율</dt><dd>모은 돈에 붙을 이자 → <b>높으면 보험료 ↓</b> (이자가 대신 채워 줌)</dd>
+          <dt>예정사업비율</dt><dd>판매·관리 비용 → 높으면 보험료 ↑</dd>
+          <dt>기초서류</dt><dd>사업방법서 · 약관 · 보험료 및 책임준비금 산출방법서 → 당국 신고 후 판매 (전산 개발의 기준 문서)</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="card">
+      <div class="chart" id="chPremium"></div>
+      <p style="font-size:14px;margin:14px 0 0"><b>부가보험료</b>는 다시 셋으로 나뉘어요:
+        <b>신계약비(α)</b> 계약 만드는 비용(수수료·심사) · <b>유지비(β)</b> 관리 비용 · <b>수금비(γ)</b> 보험료 걷는 비용</p>
+    </div>
+  </div>
+  <div class="metrics"><span class="lbl">연결 지표</span>
+    <span class="metric" data-tip="예정위험률·예정이율·예정사업비율. 실제와 차이가 나면 3이원 손익(⑧)이 생겨요.">예정률 3가지</span>
+    <span class="metric" data-tip="상품을 팔았을 때 기대되는 미래 이익. 상품 개발 때 수익성을 미리 검토해요.">예상 CSM·수익성</span>
+  </div>
+</section>
+
+<!-- ───────── ② 판매 ───────── -->
+<section id="s2">
+  <h2><span class="num">2</span>판매 · 상담 <small style="font-size:16px;color:var(--mute);font-weight:500">설계사 · 판매채널</small></h2>
+  <p class="sub">고객에게 맞는 보험을 <b>설명하고 추천</b>하는 단계예요.</p>
+  <div class="kid"><span class="tag">쉽게 말하면</span>
+    <p>모임 안내원이 집집마다 찾아가 "우리 모임은 이렇게 도와줘요"라고 <b>정확하게</b> 설명해요. 필요 없는 사람에게 억지로 권하면 안 돼요.</p>
+  </div>
+  <div class="flow">
+    <div class="box">👩‍💼 전속 설계사(FC)<small>한 회사 상품만</small></div>
+    <div class="box">🏢 GA(대리점)<small>여러 회사 비교 판매</small></div>
+    <div class="box">🏦 방카슈랑스<small>은행 창구</small></div>
+    <div class="box">📞 TM<small>전화</small></div>
+    <div class="box">💻 CM<small>온라인 (사업비↓)</small></div>
+  </div>
+  <div class="work"><span class="tag">회사에서는</span>
+    <dl class="terms">
+      <dt>설명의무</dt><dd>보장 내용, 면책, 해지환급금 등 중요한 내용을 설명해야 해요 (금융소비자보호법).</dd>
+      <dt>적합성 원칙</dt><dd>고객의 나이·소득·목적에 맞는 상품만 권해야 해요.</dd>
+      <dt>불완전판매</dt><dd>설명이 부족하거나 맞지 않는 상품을 판 것 → 나중에 해지·민원·수수료 환수로 돌아와요.</dd>
+      <dt>부당승환</dt><dd>멀쩡한 기존 계약을 깨고 비슷한 새 계약으로 갈아타게 하는 것 (고객 손해)</dd>
+    </dl>
+  </div>
+  <div class="metrics"><span class="lbl">연결 지표</span>
+    <span class="metric" data-tip="새로 판매한 계약 실적. APE = 월납×12 + 일시납×10%">신계약 · APE</span>
+    <span class="metric" data-tip="그달 새 계약의 첫 회 보험료(월납 환산). 영업 현장의 대표 실적 단위">월초보험료</span>
+    <span class="metric" data-tip="판매된 계약 중 불완전판매로 해지·취소된 비율">불완전판매율</span>
+  </div>
+</section>
+
+<!-- ───────── ③ 청약·심사 ───────── -->
+<section id="s3">
+  <h2><span class="num">3</span>청약 · 심사 <small style="font-size:16px;color:var(--mute);font-weight:500">언더라이팅</small></h2>
+  <p class="sub">고객이 "가입할게요" 하면, 회사가 <b>받아들일지</b> 살펴보는 단계예요.</p>
+  <div class="kid"><span class="tag">쉽게 말하면</span>
+    <p>모임에 들어오려는 사람에게 "지금 아픈 데 있나요?"라고 물어봐요. 이미 많이 아픈 사람만 들어오면 다른 사람들이 손해를 보니까요. 그래서 <b>솔직하게 대답할 약속(고지의무)</b>이 있어요.</p>
+  </div>
+  <div class="flow">
+    <div class="box">✍️ 청약<small>청약서 서명·제출</small></div><span class="ar">→</span>
+    <div class="box">🗣️ 고지<small>건강·직업 사실대로</small></div><span class="ar">→</span>
+    <div class="box">🔍 심사<small>서류·진단·가입한도</small></div><span class="ar">→</span>
+    <div class="box ok">✅ 승낙<small>표준체 / 우량체 할인</small></div>
+    <div class="box">⚠️ 조건부 승낙<small>할증 · 부담보 · 삭감</small></div>
+    <div class="box no">❌ 거절</div>
+  </div>
+  <div class="work"><span class="tag">회사에서는</span>
+    <dl class="terms">
+      <dt>고지의무 위반</dt><dd>사실과 다르게 알리면 회사가 계약을 해지하거나 보험금을 안 줄 수 있어요 (기간 제한 있음).</dd>
+      <dt>할증</dt><dd>위험이 높은 만큼 보험료를 더 받아요.</dd>
+      <dt>부담보</dt><dd>특정 부위·질병은 보장에서 빼고 받아요.</dd>
+      <dt>재보험</dt><dd>아주 큰 금액의 계약은 위험 일부를 재보험사에 다시 맡겨요(출재).</dd>
+    </dl>
+  </div>
+  <div class="metrics"><span class="lbl">연결 지표</span>
+    <span class="metric" data-tip="심사를 엄격하게 하면 나중 손해율이 낮아지고, 너무 엄격하면 신계약이 줄어요.">인수율 · 거절률</span>
+    <span class="metric" data-tip="심사 품질은 몇 년 뒤 손해율로 나타나요.">손해율(미래)</span>
+  </div>
+</section>
+
+<!-- ───────── ④ 계약 성립 ───────── -->
+<section id="s4">
+  <h2><span class="num">4</span>계약 성립 · 보험료 납입 <small style="font-size:16px;color:var(--mute);font-weight:500">보장 시작</small></h2>
+  <p class="sub">약속이 맺어지고, <b>첫 보험료</b>를 내면서 보장이 시작돼요.</p>
+  <div class="grid2">
+    <div>
+      <div class="kid"><span class="tag">쉽게 말하면</span>
+        <p>모임 회원증(<b>보험증권</b>)과 규칙책(<b>약관</b>)을 받아요. 첫 회비를 내는 날부터 모임이 나를 지켜 줘요.</p>
+        <p>"앗, 생각해 보니 필요 없네!" 싶으면 <b>짧은 기간 안에는 그냥 취소</b>하고 돈을 돌려받을 수 있어요.</p>
+      </div>
+    </div>
+    <div class="work"><span class="tag">회사에서는</span>
+      <dl class="terms">
+        <dt>책임개시</dt><dd>보통 <b>제1회 보험료를 받은 때</b>부터 보장 시작</dd>
+        <dt>면책·감액기간</dt><dd>예) 암은 가입 후 90일 동안 보장 안 함, 1년 이내 50%만 지급 등</dd>
+        <dt>청약철회</dt><dd>증권 받은 날부터 15일 이내(청약일부터 30일 이내) 철회 → 전액 반환</dd>
+        <dt>품질보증해지</dt><dd>약관 미전달·설명 누락·자필서명 누락 시 3개월 이내 취소 → 보험료 + 이자 반환</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="metrics"><span class="lbl">연결 지표</span>
+    <span class="metric" data-tip="계약이 성립하면 IFRS17 부채(BEL·RA·CSM)가 처음 잡혀요.">신계약 CSM 인식</span>
+    <span class="metric" data-tip="청약철회·품질보증해지가 많으면 판매 과정에 문제가 있다는 신호">청약철회율</span>
+  </div>
+</section>
+
+<!-- ───────── ⑤ 수수료 ───────── -->
+<section id="s5">
+  <h2><span class="num">5</span>수수료 지급 <small style="font-size:16px;color:var(--mute);font-weight:500">모집수수료 · 환수</small></h2>
+  <p class="sub">계약을 만들어 준 설계사·대리점에게 <b>수고비</b>를 주는 단계예요.</p>
+  <div class="grid2">
+    <div>
+      <div class="kid"><span class="tag">쉽게 말하면</span>
+        <p>안내원이 새 회원을 데려오면 수고비를 줘요. 그런데 회원이 금방 나가 버리면? 준 수고비 일부를 <b>돌려받아요(환수)</b>.</p>
+        <p>그래서 안내원은 "오래 함께할 회원"을 데려오려고 노력하게 돼요.</p>
+      </div>
+      <div class="work"><span class="tag">회사에서는</span>
+        <dl class="terms">
+          <dt>모집수수료</dt><dd>보험료 속 <b>신계약비</b>에서 나가요. 첫해에 크게, 이후 나눠서(분급) 주는 구조가 많아요.</dd>
+          <dt>1200% 룰</dt><dd>첫해 수수료(시책 포함)가 월 보험료의 12배를 넘지 못하게 한 규제 (제도 개편 중이니 최신 규정 확인)</dd>
+          <dt>환수</dt><dd>조기 해지·철회되면 이미 준 수수료를 일부 회수</dd>
+          <dt>시책</dt><dd>판매 촉진을 위해 추가로 주는 인센티브</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="card"><div class="chart" id="chComm"></div></div>
+  </div>
+  <div class="metrics"><span class="lbl">연결 지표</span>
+    <span class="metric" data-tip="실제 쓴 사업비 ÷ 수입보험료. 예정보다 많이 쓰면 사업비차 손실">사업비율</span>
+    <span class="metric" data-tip="수수료가 예정 신계약비보다 크면 사업비차 손실이 나요.">사업비차 손익</span>
+    <span class="metric" data-tip="유지율이 낮으면 환수가 많아지고 설계사 소득도 불안정해져요.">환수율</span>
+  </div>
+</section>
+
+<!-- ───────── ⑥ 계약 유지 ───────── -->
+<section id="s6">
+  <h2><span class="num">6</span>계약 유지 · 적립 · 운용 <small style="font-size:16px;color:var(--mute);font-weight:500">가장 긴 단계</small></h2>
+  <p class="sub">고객은 매달 보험료를 내고, 회사는 그 돈을 <b>안전하게 쌓고 굴려요.</b> 몇십 년 이어지는 단계예요.</p>
+  <div class="kid"><span class="tag">쉽게 말하면</span>
+    <p>모임 통장에 돈이 차곡차곡 쌓여요(<b>준비금</b>). 통장 관리인은 이 돈을 안전한 곳에 맡겨 이자를 벌어요(<b>자산운용</b>).</p>
+    <p>중간에 모임을 그만두면 쌓인 돈 일부를 돌려받지만(<b>해지환급금</b>), 처음 몇 년은 <b>낸 돈보다 훨씬 적어요.</b> 이미 다른 회원을 지켜 주는 데 쓰였고, 가입할 때 든 비용도 빼기 때문이에요.</p>
+  </div>
+  <div class="grid2">
+    <div class="card"><div class="chart" id="chPersist"></div></div>
+    <div class="card"><div class="chart" id="chSurr"></div></div>
+  </div>
+  <div class="work"><span class="tag">회사에서는</span>
+    <dl class="terms">
+      <dt>책임준비금</dt><dd>앞으로 줄 돈을 위해 쌓는 돈 (회사의 <b>부채</b>)</dd>
+      <dt>해지환급금</dt><dd>중도 해지 시 돌려주는 돈. 초기엔 신계약비를 빼서(해지공제) 적어요.</dd>
+      <dt>실효 · 부활</dt><dd>보험료를 안 내면 독촉 기간 후 해지(실효), 보통 3년 안에 밀린 보험료를 내고 다시 살릴 수 있음(부활)</dd>
+      <dt>보험계약대출</dt><dd>해지환급금 범위 안에서 빌려주는 돈</dd>
+      <dt>감액완납·납입면제</dt><dd>내기 힘들 때 보장을 줄여 유지 / 큰 사고 시 이후 보험료 면제</dd>
+      <dt>공시이율</dt><dd>금리연동형 적립금에 붙는 이율. 최저보증이율 아래로는 안 내려가요.</dd>
+    </dl>
+  </div>
+  <div class="metrics"><span class="lbl">연결 지표</span>
+    <span class="metric" data-tip="13번째·25번째 보험료까지 유지된 계약 비율. 높을수록 좋아요.">유지율 13·25회차</span>
+    <span class="metric" data-tip="실제 해지가 가정보다 많으면 CSM이 줄어요.">해지율</span>
+    <span class="metric" data-tip="굴린 자산에서 번 수익률. 약속한 이율보다 낮으면 역마진">운용자산이익률</span>
+  </div>
+</section>
+
+<!-- ───────── ⑦ 보험금 ───────── -->
+<section id="s7">
+  <h2><span class="num">7</span>보험금 지급 <small style="font-size:16px;color:var(--mute);font-weight:500">약속을 지키는 순간</small></h2>
+  <p class="sub">피보험자에게 사고가 생기면 약속한 보험금을 주는 단계예요. <b>보험의 존재 이유</b>죠.</p>
+  <div class="kid"><span class="tag">쉽게 말하면</span>
+    <p>회원이 아프면 "이런 일이 생겼어요" 하고 증거(진단서)를 내요. 관리인은 규칙책(약관)에 맞는지 확인하고 돈을 보내 줘요.</p>
+  </div>
+  <div class="flow">
+    <div class="box">🩺 사고 발생<small>진단·입원·수술·사망</small></div><span class="ar">→</span>
+    <div class="box">📨 청구<small>청구서 + 진단서·영수증</small></div><span class="ar">→</span>
+    <div class="box">🔎 지급심사<small>약관·면책·고지 확인</small></div><span class="ar">→</span>
+    <div class="box ok">💸 지급<small>수익자 계좌로</small></div>
+  </div>
+  <div class="work"><span class="tag">회사에서는</span>
+    <dl class="terms">
+      <dt>정액보상</dt><dd>정해진 금액을 지급 (예: 암 진단 3,000만 원). 생명보험의 대부분</dd>
+      <dt>실손보상</dt><dd>실제 쓴 치료비만큼 지급</dd>
+      <dt>소멸시효</dt><dd>보험금 청구권은 3년이 지나면 소멸</dd>
+      <dt>보험사기 조사</dt><dd>의심 건은 조사 후 지급 (도덕적 해이 방지)</dd>
+    </dl>
+  </div>
+  <div class="metrics"><span class="lbl">연결 지표</span>
+    <span class="metric" data-tip="실제 보험금 ÷ 위험보험료. 100% 미만이면 예상보다 덜 나간 것">위험손해율</span>
+    <span class="metric" data-tip="예정 위험보험금 − 실제 위험보험금">위험률차 손익</span>
+  </div>
+</section>
+
+<!-- ───────── ⑧ 결산·가정 ───────── -->
+<section id="s8">
+  <h2><span class="num">8</span>결산 · 가정 점검 <small style="font-size:16px;color:var(--mute);font-weight:500">3이원 · IFRS17 · K-ICS</small></h2>
+  <p class="sub">"처음 예상(①)과 실제가 얼마나 달랐나?"를 따져 보고, 다음 상품과 회계에 반영하는 단계예요.</p>
+  <div class="kid"><span class="tag">쉽게 말하면</span>
+    <p>1년이 지나면 통장을 정리해요. "10명 아플 줄 알았는데 8명만 아팠네(이익)", "이자는 예상보다 더 붙었네(이익)", "운영비는 예상보다 더 썼네(손해)".</p>
+    <p>이걸 보고 다음번엔 예상을 더 정확하게 고쳐요(<b>가정 변경</b>). 그리고 새 예상으로 <b>더 좋은 상품을 만들어요 → 다시 ①번으로!</b></p>
+  </div>
+
+  <h3>📏 예정 vs 실제 → 3이원 손익 <span class="example">예시 숫자</span></h3>
+  <div class="legend"><span><i style="background:var(--plan)"></i>예정 (상품 만들 때 예상)</span><span><i style="background:var(--s1)"></i>실제</span></div>
+  <div class="grid3">
+    <div class="card"><div class="chart" id="chRisk"></div><span class="res good">▲ 위험률차 이익 +15</span><p style="font-size:14px;margin:6px 0 0">예상보다 <b>덜 아팠어요</b>. 보험금이 덜 나갔어요.</p></div>
+    <div class="card"><div class="chart" id="chRate"></div><span class="res good">▲ 이자율차 이익 +0.6%p</span><p style="font-size:14px;margin:6px 0 0">약속한 이자보다 <b>더 잘 굴렸어요</b>. 반대면 <b>역마진</b>.</p></div>
+    <div class="card"><div class="chart" id="chExp"></div><span class="res bad">▼ 사업비차 손실 −8</span><p style="font-size:14px;margin:6px 0 0">수수료·운영비를 <b>예상보다 더 썼어요</b>.</p></div>
+  </div>
+
+  <h3>🏦 IFRS17: 보험 부채를 세 칸으로 나눠 보기</h3>
+  <div class="card">
+    <div class="ifrs">
+      <div class="col">
+        <div class="blk in">📦 보험부채 전체<small>고객과의 약속(보험금·환급금)을 지키기 위해 회사가 안고 있는 몫. 오른쪽 세 칸을 더한 것이에요.</small></div>
+      </div>
+      <div class="eq">=</div>
+      <div class="col">
+        <div class="blk bel">BEL · 최선추정부채<small>앞으로 줄 보험금·사업비 − 받을 보험료를 가장 그럴듯하게 예측해 지금 가치로 바꾼 것</small></div>
+        <div class="blk ra">RA · 위험조정<small>예측이 빗나갈 때를 대비한 안전 쿠션</small></div>
+        <div class="blk csm">CSM · 계약서비스마진 🐷<small>계약으로 기대되는 미래 이익을 넣어 둔 저금통. 보장하는 동안 조금씩 꺼내 이익으로 인정</small></div>
+      </div>
+    </div>
+    <div class="formula">보험부채 = BEL + RA + CSM</div>
+    <div class="grid2" style="margin-top:10px">
+      <div class="chart" id="chCsm"></div>
+      <div>
+        <div class="kid" style="margin-top:0"><span class="tag">쉽게 말하면</span>
+          <p>계약할 때 "이 계약으로 1,000원쯤 남겠다"를 저금통(CSM)에 넣어요. 한 번에 다 써 버리지 않고 <b>보장해 주는 매년 조금씩 꺼내</b> "올해 이익"으로 셉니다.</p>
+          <p>해지가 예상보다 많거나 더 많이 아플 것 같으면(가정 변경) 저금통 금액이 줄어요.</p>
+        </div>
+        <dl class="terms" style="font-size:15px">
+          <dt>CSM 상각</dt><dd>저금통에서 꺼내 올해 보험이익으로 인식하는 것</dd>
+          <dt>손실부담계약</dt><dd>처음부터 손해가 예상되는 계약 → 저금통 없이 바로 손실</dd>
+          <dt>보험수익</dt><dd>받은 보험료가 아니라 그해 제공한 보장만큼만 수익으로 봐요</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <h3>🛡️ K-ICS: 회사가 나쁜 일이 겹쳐도 버틸 수 있을까?</h3>
+  <div class="grid2">
+    <div class="card">
+      <div class="chart" id="chKics"></div>
+    </div>
+    <div>
+      <div class="kid" style="margin-top:0"><span class="tag">쉽게 말하면</span>
+        <p>금리가 뚝 떨어지고, 주가가 내려가고, 아픈 사람이 확 늘어나는 <b>나쁜 일이 한꺼번에 생겨도</b> 회원들에게 약속을 지킬 돈이 있는지 재는 체력 검사예요.</p>
+      </div>
+      <div class="formula">K-ICS 비율 = 가용자본 ÷ 요구자본 × 100</div>
+      <dl class="terms" style="font-size:15px">
+        <dt>가용자본</dt><dd>손실이 나도 꺼내 쓸 수 있는 회사의 체력 (CSM 상당 부분도 포함)</dd>
+        <dt>요구자본</dt><dd>나쁜 일이 겹치면 생길 것으로 계산한 손실</dd>
+        <dt>기준</dt><dd>법정 최소 100%, 감독 당국은 그보다 높은 수준을 권고해요</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="metrics"><span class="lbl">연결 지표</span>
+    <span class="metric" data-tip="위험률차 + 이자율차 + 사업비차">3이원 손익</span>
+    <span class="metric" data-tip="매년 CSM에서 꺼내 인식하는 이익">CSM 상각액</span>
+    <span class="metric" data-tip="실제 경험(해지·위험률·사업비)으로 가정을 고치면 BEL·CSM이 다시 계산돼요.">가정 변경 효과</span>
+    <span class="metric" data-tip="가용자본 ÷ 요구자본">K-ICS 비율</span>
+    <span class="metric" data-tip="자기자본 대비 순이익">ROE</span>
+  </div>
+</section>
+
+<!-- ───────── 지표 지도 ───────── -->
+<section id="map">
+  <h2>🗺️ 지표들은 이렇게 서로 이어져 있어요</h2>
+  <p class="sub">화살표는 "앞의 것이 바뀌면 뒤의 것이 영향을 받는다"는 뜻이에요. 상자에 마우스를 올리면 설명이 나와요.</p>
+  <div class="card"><svg class="map" id="mapSvg" viewBox="0 0 1060 590" role="img" aria-label="보험 핵심 지표 연결 지도"></svg></div>
+  <div class="grid3" style="margin-top:16px">
+    <div class="kid" style="margin:0"><span class="tag">예시 ①</span><p><b>잘 팔고 오래 유지</b>되면 → 신계약 CSM ↑, 환수 ↓ → 매년 보험이익 ↑ → 자본 ↑ → K-ICS ↑</p></div>
+    <div class="kid" style="margin:0"><span class="tag">예시 ②</span><p><b>무리하게 팔아 금방 해지</b>되면 → 수수료는 이미 나감(사업비차 ↓) + 해지율 가정 ↑ → CSM ↓</p></div>
+    <div class="kid" style="margin:0"><span class="tag">예시 ③</span><p><b>금리가 내려가면</b> → 운용수익률 ↓ → 이자율차 ↓(역마진) + 부채 현재가치 ↑ → K-ICS 관리 필요</p></div>
+  </div>
+</section>
+
+<!-- ───────── 지표 표 ───────── -->
+<section id="kpi">
+  <h2>📋 핵심 지표 한눈에 보기</h2>
+  <p class="sub">"좋은 방향"은 다른 조건이 같을 때 일반적으로 회사에 좋은 방향이에요.</p>
+  <div class="card" style="overflow-x:auto">
+    <table class="kpi">
+      <thead><tr><th>지표</th><th>쉽게 말하면</th><th>계산</th><th>좋은 방향</th><th>단계</th></tr></thead>
+      <tbody>
+        <tr><td>APE</td><td>1년 기준으로 맞춘 새 계약 판매량</td><td><code>월납×12 + 일시납×10%</code></td><td class="up">▲ 높을수록</td><td>②</td></tr>
+        <tr><td>월초보험료</td><td>이번 달 새 계약의 첫 보험료</td><td><code>신계약 월납 환산 보험료 합</code></td><td class="up">▲ 높을수록</td><td>②④</td></tr>
+        <tr><td>신계약 CSM 배수</td><td>판 계약이 얼마나 남는 장사인지</td><td><code>신계약 CSM ÷ 월초보험료</code></td><td class="up">▲ 높을수록</td><td>①④</td></tr>
+        <tr><td>13·25회차 유지율</td><td>1년·2년 뒤에도 남아 있는 계약 비율</td><td><code>유지 계약 ÷ 가입 계약</code></td><td class="up">▲ 높을수록</td><td>⑥</td></tr>
+        <tr><td>해지율</td><td>중간에 그만둔 비율</td><td><code>해지 계약 ÷ 유효 계약</code></td><td class="down">▼ 낮을수록</td><td>⑥⑧</td></tr>
+        <tr><td>위험손해율</td><td>예상 대비 실제로 나간 보험금</td><td><code>실제 위험보험금 ÷ 위험보험료</code></td><td class="down">▼ 낮을수록</td><td>⑦⑧</td></tr>
+        <tr><td>사업비율</td><td>운영·판매에 쓴 돈의 비율</td><td><code>실제 사업비 ÷ 수입보험료</code></td><td class="down">▼ 낮을수록</td><td>⑤⑧</td></tr>
+        <tr><td>운용자산이익률</td><td>모은 돈을 굴려 번 수익률</td><td><code>투자수익 ÷ 평균 운용자산</code></td><td class="up">▲ 높을수록</td><td>⑥⑧</td></tr>
+        <tr><td>CSM 잔액·상각</td><td>미래 이익 저금통 / 올해 꺼낸 이익</td><td><code>기초 + 신계약 ± 조정 − 상각</code></td><td class="up">▲ 높을수록</td><td>⑧</td></tr>
+        <tr><td>K-ICS 비율</td><td>위기에도 버틸 체력</td><td><code>가용자본 ÷ 요구자본</code></td><td class="up">▲ 높을수록</td><td>⑧</td></tr>
+        <tr><td>ROE</td><td>회사가 자기 돈으로 번 수익률</td><td><code>당기순이익 ÷ 자기자본</code></td><td class="up">▲ 높을수록</td><td>⑧</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ───────── 정리 ───────── -->
+<section id="recap">
+  <h2>✅ 한 바퀴 다시 정리</h2>
+  <ol class="recap">
+    <li><b>상품 만들기</b> — 몇 명이 아플지·이자·비용을 예상(예정률)해서 보험료를 정해요.</li>
+    <li><b>판매</b> — 맞는 고객에게 정확히 설명해서 팔아요. (APE·월초보험료)</li>
+    <li><b>심사</b> — 건강을 확인하고 받아들일지 정해요. (고지의무·언더라이팅)</li>
+    <li><b>계약 성립</b> — 첫 보험료를 내면 보장이 시작돼요. (CSM이 처음 생김)</li>
+    <li><b>수수료</b> — 설계사에게 수고비를 주고, 금방 해지되면 돌려받아요. (사업비·환수)</li>
+    <li><b>유지</b> — 보험료를 쌓고 굴려요. 오래 유지될수록 모두에게 좋아요. (유지율·준비금)</li>
+    <li><b>보험금</b> — 약속한 일이 생기면 보험금을 줘요. (손해율)</li>
+    <li><b>결산·가정 점검</b> — 예상과 실제를 비교해 이익을 계산하고(3이원·CSM), 체력을 재고(K-ICS), 예상을 고쳐 <b>다음 상품</b>을 만들어요. 🔄</li>
+  </ol>
+  <p style="color:var(--mute)">더 많은 용어는 <a href="dev-dictionary.html#cat=ins">📖 개발 사전 → 생명보험 용어</a>에서 검색할 수 있어요.</p>
+</section>
+
+<p class="foot">그래프의 숫자는 이해를 돕기 위한 <b>예시</b>이며 실제 상품·회사 수치와 다릅니다. 제도(청약철회 기간, 수수료 규제, K-ICS 기준 등)는 바뀔 수 있으니 최신 약관·감독규정을 확인하세요.<br>외부 통신 없이 이 파일 하나로 동작합니다.</p>
+</main>
+
+<div class="tip" id="tip"></div>
+
+<script>
+(function(){
+"use strict";
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = n => n.toLocaleString('ko-KR');
+
+/* ───── 툴팁 (data-tip 속성 공통) ───── */
+const tip = $('tip');
+function showTip(html, x, y){
+  tip.innerHTML = html; tip.classList.add('on');
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let lx = x + 14, ly = y + 14;
+  if(lx + w > innerWidth - 8) lx = x - w - 14;
+  if(ly + h > innerHeight - 8) ly = y - h - 14;
+  tip.style.left = lx + 'px'; tip.style.top = ly + 'px';
+}
+function hideTip(){ tip.classList.remove('on'); }
+document.addEventListener('mousemove', e => {
+  const t = e.target.closest && e.target.closest('[data-tip]');
+  if(t) showTip(t.getAttribute('data-tip'), e.clientX, e.clientY); else hideTip();
+});
+document.addEventListener('scroll', hideTip, { passive:true });
+
+/* ───── 사이클 그림 ───── */
+const STEPS = [
+  { ico:'🧮', t:'상품 만들기', s:'계리·보험료 계산', d:'몇 명이 아플지·이자·비용을 예상해서 보험료를 정해요.' },
+  { ico:'🤝', t:'판매·상담', s:'설계사·채널', d:'고객에게 맞는 보험을 정확히 설명하고 추천해요.' },
+  { ico:'🔍', t:'청약·심사', s:'언더라이팅', d:'고객이 가입을 신청하면 건강을 확인하고 받아들일지 정해요.' },
+  { ico:'📄', t:'계약 성립', s:'보장 시작', d:'증권을 받고 첫 보험료를 내면 보장이 시작돼요.' },
+  { ico:'💰', t:'수수료 지급', s:'모집수수료·환수', d:'계약을 만든 설계사에게 수고비를 줘요. 금방 해지되면 돌려받아요.' },
+  { ico:'🏦', t:'계약 유지', s:'적립·자산운용', d:'매달 보험료를 쌓고 안전하게 굴려요. 가장 긴 단계예요.' },
+  { ico:'🩺', t:'보험금 지급', s:'청구·지급심사', d:'약속한 사고가 생기면 보험금을 지급해요.' },
+  { ico:'📊', t:'결산·가정 점검', s:'IFRS17·K-ICS', d:'예상과 실제를 비교해 이익을 계산하고, 예상을 고쳐 다음 상품에 반영해요.' }
+];
+(function drawCycle(){
+  const svg = $('cycle'); const cx = 340, cy = 340, R = 250, r = 58;
+  let h = '<defs><marker id="arw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--faint)"/></marker></defs>';
+  // 화살표 (노드 사이 호)
+  const ang = i => (-90 + i * 45) * Math.PI / 180;
+  const gap = (r + 10) / R;              // 노드 반지름만큼 각도 비우기
+  for(let i = 0; i < 8; i++){
+    const a1 = ang(i) + gap, a2 = ang(i + 1) - gap;
+    const x1 = cx + R * Math.cos(a1), y1 = cy + R * Math.sin(a1), x2 = cx + R * Math.cos(a2), y2 = cy + R * Math.sin(a2);
+    h += '<path class="cyc-arrow" marker-end="url(#arw)" d="M'+x1.toFixed(1)+','+y1.toFixed(1)+' A'+R+','+R+' 0 0 1 '+x2.toFixed(1)+','+y2.toFixed(1)+'"/>';
+  }
+  // 가운데
+  h += '<circle cx="'+cx+'" cy="'+cy+'" r="118" fill="var(--accent-bg)"/>';
+  h += '<text x="'+cx+'" y="'+(cy-18)+'" text-anchor="middle" font-size="44">🔄</text>';
+  h += '<text x="'+cx+'" y="'+(cy+24)+'" text-anchor="middle" font-size="24" font-weight="800" fill="var(--text)" font-family="var(--sans)">보험 한 바퀴</text>';
+  h += '<text x="'+cx+'" y="'+(cy+50)+'" text-anchor="middle" font-size="14" fill="var(--mute)" font-family="var(--sans)">만들고 · 팔고 · 지키고 · 점검</text>';
+  STEPS.forEach((s, i) => {
+    const x = cx + R * Math.cos(ang(i)), y = cy + R * Math.sin(ang(i));
+    h += '<g class="node" tabindex="0" role="link" data-go="s'+(i+1)+'" data-tip="<b>'+(i+1)+'. '+esc(s.t)+'</b><br>'+esc(s.d)+'">'
+       + '<circle class="bgc" cx="'+x+'" cy="'+y+'" r="'+r+'"/>'
+       + '<text x="'+x+'" y="'+(y-8)+'" font-size="30">'+s.ico+'</text>'
+       + '<text x="'+x+'" y="'+(y+18)+'" font-size="14.5" font-weight="800">'+esc(s.t)+'</text>'
+       + '<text x="'+x+'" y="'+(y+35)+'" font-size="11" fill="var(--mute)" style="fill:var(--mute)">'+esc(s.s)+'</text>'
+       + '<circle class="badge" cx="'+(x - r*0.72)+'" cy="'+(y - r*0.72)+'" r="15"/>'
+       + '<text class="bnum" x="'+(x - r*0.72)+'" y="'+(y - r*0.72 + 5)+'">'+(i+1)+'</text></g>';
+  });
+  svg.innerHTML = h;
+  $('steplist').innerHTML = STEPS.map((s, i) => '<li data-go="s'+(i+1)+'"><span class="n">'+(i+1)+'</span><div><b>'+s.ico+' '+esc(s.t)+'</b><span>'+esc(s.d)+'</span></div></li>').join('');
+  function go(e){
+    const n = e.target.closest('[data-go]'); if(!n) return;
+    document.getElementById(n.dataset.go).scrollIntoView({ behavior:'smooth' });
+  }
+  svg.addEventListener('click', go); $('steplist').addEventListener('click', go);
+  svg.addEventListener('keydown', e => { if(e.key === 'Enter') go(e); });
+})();
+
+/* ───── 200명 그림 ───── */
+$('people').innerHTML = Array.from({ length:200 }, (_, i) => '<i'+(i === 137 ? ' class="hit" data-tip="올해 아픈 1명 → 모은 돈 200만 원으로 도와줘요"' : '')+'></i>').join('');
+
+/* ───── 차트 도우미 ─────
+   모든 차트: 툴팁(마우스오버) + "표로 보기" 제공. 숫자는 예시. */
+function head(el, o){
+  let h = '<div class="ttl">'+esc(o.title)+(o.example === false ? '' : '<span class="example">예시 숫자</span>')+'</div>';
+  if(o.cap) h += '<div class="cap">'+o.cap+'</div>';
+  if(o.legend) h += '<div class="legend">'+o.legend.map(l => '<span><i style="background:'+l[1]+'"></i>'+esc(l[0])+'</span>').join('')+'</div>';
+  return h;
+}
+function table(cols, rows){
+  return '<details class="tbl"><summary>표로 보기</summary><table><tr>'+cols.map(c => '<th>'+esc(c)+'</th>').join('')+'</tr>'
+    + rows.map(r => '<tr>'+r.map(c => '<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table></details>';
+}
+function niceMax(v){ const p = Math.pow(10, Math.floor(Math.log10(v))); const m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; }
+function roundTop(x, y, w, h, r){ // 위쪽만 둥근 막대 (기준선 쪽은 각짐)
+  r = Math.min(r, w / 2, h); if(h <= 0) return '';
+  return 'M'+x+','+(y+h)+' V'+(y+r)+' Q'+x+','+y+' '+(x+r)+','+y+' H'+(x+w-r)+' Q'+(x+w)+','+y+' '+(x+w)+','+(y+r)+' V'+(y+h)+' Z';
+}
+function roundRight(x, y, w, h, r){
+  r = Math.min(r, h / 2, w); if(w <= 0) return '';
+  return 'M'+x+','+y+' H'+(x+w-r)+' Q'+(x+w)+','+y+' '+(x+w)+','+(y+r)+' V'+(y+h-r)+' Q'+(x+w)+','+(y+h)+' '+(x+w-r)+','+(y+h)+' H'+x+' Z';
+}
+
+/* 세로 막대 (1~2계열) */
+function vbar(el, o){
+  const W = o.w || 520, H = o.h || 260, m = { l:52, r:12, t:16, b:34 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const max = o.max || niceMax(Math.max.apply(null, o.series.flatMap(s => s.values)));
+  const n = o.cats.length, k = o.series.length, band = iw / n, bw = Math.min(46, band * 0.62 / k), gap = 2;
+  let s = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(o.title)+'"><g class="ax">';
+  for(let i = 0; i <= 4; i++){ const v = max * i / 4, y = m.t + ih - ih * i / 4;
+    s += '<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+y+'" y2="'+y+'"/><text x="'+(m.l-8)+'" y="'+(y+4)+'" text-anchor="end">'+esc(o.fmtAxis ? o.fmtAxis(v) : fmt(v))+'</text>'; }
+  o.cats.forEach((c, i) => { s += '<text x="'+(m.l + band*i + band/2)+'" y="'+(H-10)+'" text-anchor="middle">'+esc(c)+'</text>'; });
+  s += '</g>';
+  o.cats.forEach((c, i) => {
+    const gx = m.l + band*i + band/2 - (k*bw + (k-1)*gap)/2;
+    o.series.forEach((se, j) => {
+      const v = se.values[i], bh = ih * v / max, x = gx + j*(bw+gap), y = m.t + ih - bh;
+      s += '<path d="'+roundTop(x, y, bw, bh, 4)+'" fill="'+se.color+'"/>';
+      if(o.labels !== false) s += '<text class="lbl-out" x="'+(x+bw/2)+'" y="'+(y-5)+'" text-anchor="middle">'+esc(o.fmtVal ? o.fmtVal(v) : fmt(v))+'</text>';
+    });
+    const tipTxt = '<b>'+esc(c)+'</b><br>' + o.series.map(se => esc(se.name)+': '+esc(o.fmtVal ? o.fmtVal(se.values[o.cats.indexOf(c)]) : fmt(se.values[o.cats.indexOf(c)]))).join('<br>');
+    s += '<rect class="hit" x="'+(m.l+band*i)+'" y="'+m.t+'" width="'+band+'" height="'+ih+'" data-tip="'+esc(tipTxt)+'"/>';
+  });
+  s += '</svg>';
+  el.innerHTML = head(el, o) + s + table([''].concat(o.series.map(se => se.name)), o.cats.map((c, i) => [c].concat(o.series.map(se => o.fmtVal ? o.fmtVal(se.values[i]) : fmt(se.values[i])))));
+}
+
+/* 가로 막대 (1계열) */
+function hbar(el, o){
+  const W = 520, rowH = 38, m = { l:78, r:52, t:6, b:6 }, H = m.t + m.b + rowH * o.cats.length;
+  const iw = W - m.l - m.r, max = o.max || niceMax(Math.max.apply(null, o.values));
+  let s = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(o.title)+'"><g class="ax">';
+  s += '<line x1="'+m.l+'" x2="'+m.l+'" y1="'+m.t+'" y2="'+(H-m.b)+'" style="stroke:var(--faint)"/>';
+  o.cats.forEach((c, i) => { s += '<text x="'+(m.l-10)+'" y="'+(m.t + rowH*i + rowH/2 + 4)+'" text-anchor="end">'+esc(c)+'</text>'; });
+  s += '</g>';
+  o.values.forEach((v, i) => {
+    const y = m.t + rowH*i + 8, bh = rowH - 16, bw = iw * v / max;
+    s += '<path d="'+roundRight(m.l, y, bw, bh, 4)+'" fill="'+o.color+'"/>';
+    s += '<text class="lbl-out" x="'+(m.l + bw + 6)+'" y="'+(y + bh/2 + 4)+'">'+esc(o.fmtVal(v))+'</text>';
+    s += '<rect class="hit" x="'+m.l+'" y="'+(m.t+rowH*i)+'" width="'+iw+'" height="'+rowH+'" data-tip="'+esc('<b>'+esc(o.cats[i])+'</b><br>'+esc(o.tipFn ? o.tipFn(v, i) : o.fmtVal(v)))+'"/>';
+  });
+  s += '</svg>';
+  el.innerHTML = head(el, o) + s + table(['구분', o.unitName], o.cats.map((c, i) => [c, o.fmtVal(o.values[i])]));
+}
+
+/* 가로 누적 막대 1줄 */
+function stack(el, o){
+  const W = 520, H = 70, m = { l:0, r:0, t:8 }, bh = 46, total = o.parts.reduce((a, p) => a + p.v, 0);
+  let x = 0, s = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(o.title)+'">';
+  o.parts.forEach((p, i) => {
+    const w = W * p.v / total - (i < o.parts.length - 1 ? 2 : 0);
+    const r = 6, last = i === o.parts.length - 1, first = i === 0;
+    const d = 'M'+(x + (first ? r : 0))+','+m.t+' H'+(x + w - (last ? r : 0))+(last ? ' Q'+(x+w)+','+m.t+' '+(x+w)+','+(m.t+r)+' V'+(m.t+bh-r)+' Q'+(x+w)+','+(m.t+bh)+' '+(x+w-r)+','+(m.t+bh) : ' V'+(m.t+bh))
+            + ' H'+(x + (first ? r : 0))+(first ? ' Q'+x+','+(m.t+bh)+' '+x+','+(m.t+bh-r)+' V'+(m.t+r)+' Q'+x+','+m.t+' '+(x+r)+','+m.t : ' V'+m.t)+' Z';
+    s += '<path d="'+d+'" fill="'+p.color+'"/>';
+    s += '<text class="lbl-in" x="'+(x + w/2)+'" y="'+(m.t + bh/2 + 5)+'" text-anchor="middle">'+esc(p.short)+' '+Math.round(p.v/total*100)+'%</text>';
+    s += '<rect class="hit" x="'+x+'" y="'+m.t+'" width="'+w+'" height="'+bh+'" data-tip="'+esc('<b>'+esc(p.name)+'</b> '+fmt(p.v)+'원<br>'+esc(p.d))+'"/>';
+    x += w + 2;
+  });
+  s += '</svg>';
+  el.innerHTML = head(el, o) + s + table(['구성', '금액(원)', '비중'], o.parts.map(p => [p.name, fmt(p.v), Math.round(p.v/total*100)+'%']));
+}
+
+/* 선 그래프 (2계열 + 십자선) */
+function line(el, o){
+  const W = 520, H = 280, m = { l:52, r:96, t:16, b:34 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const n = o.cats.length, max = o.max || niceMax(Math.max.apply(null, o.series.flatMap(s => s.values)));
+  const X = i => m.l + iw * i / (n - 1), Y = v => m.t + ih - ih * v / max;
+  let s = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(o.title)+'"><g class="ax">';
+  for(let i = 0; i <= 4; i++){ const v = max*i/4, y = Y(v); s += '<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+y+'" y2="'+y+'"/><text x="'+(m.l-8)+'" y="'+(y+4)+'" text-anchor="end">'+fmt(v)+'</text>'; }
+  o.cats.forEach((c, i) => { s += '<text x="'+X(i)+'" y="'+(H-10)+'" text-anchor="middle">'+esc(c)+'</text>'; });
+  s += '</g>';
+  if(o.mark != null){ const x = X(o.mark); s += '<line x1="'+x+'" x2="'+x+'" y1="'+m.t+'" y2="'+(m.t+ih)+'" stroke="var(--good)" stroke-dasharray="4 4" stroke-width="1.5"/><text x="'+(x-6)+'" y="'+(m.t+12)+'" text-anchor="end" class="lbl-out" style="fill:var(--good)">'+esc(o.markLabel)+'</text>'; }
+  o.series.forEach(se => {
+    s += '<polyline fill="none" stroke="'+se.color+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="'+se.values.map((v, i) => X(i)+','+Y(v)).join(' ')+'"/>';
+    const lv = se.values[n-1];
+    s += '<circle cx="'+X(n-1)+'" cy="'+Y(lv)+'" r="4.5" fill="'+se.color+'" stroke="var(--panel)" stroke-width="2"/>';
+    s += '<text class="lbl-out" x="'+(X(n-1)+10)+'" y="'+(Y(lv)+ (se.dy || 4))+'">'+esc(se.name)+'</text>';
+  });
+  s += '<g class="xh" style="display:none"><line y1="'+m.t+'" y2="'+(m.t+ih)+'" stroke="var(--faint)" stroke-width="1"/>'
+     + o.series.map(se => '<circle r="5" fill="'+se.color+'" stroke="var(--panel)" stroke-width="2"/>').join('')+'</g>';
+  s += '<rect class="hit ov" x="'+m.l+'" y="'+m.t+'" width="'+iw+'" height="'+ih+'"/></svg>';
+  el.innerHTML = head(el, o) + s + table([o.catName].concat(o.series.map(se => se.name)), o.cats.map((c, i) => [c].concat(o.series.map(se => fmt(se.values[i])))));
+  const svg = el.querySelector('svg'), xh = svg.querySelector('.xh'), ov = svg.querySelector('.ov');
+  ov.addEventListener('mousemove', e => {
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const i = Math.max(0, Math.min(n-1, Math.round((p.x - m.l) / iw * (n-1))));
+    xh.style.display = ''; const l = xh.querySelector('line'); l.setAttribute('x1', X(i)); l.setAttribute('x2', X(i));
+    xh.querySelectorAll('circle').forEach((c, j) => { c.setAttribute('cx', X(i)); c.setAttribute('cy', Y(o.series[j].values[i])); });
+    showTip('<b>'+esc(o.cats[i])+'</b><br>'+o.series.map(se => esc(se.name)+': '+fmt(se.values[i])+esc(o.unit)).join('<br>')+(o.extra ? '<br>'+esc(o.extra(i)) : ''), e.clientX, e.clientY);
+    e.stopPropagation();
+  });
+  ov.addEventListener('mouseleave', () => { xh.style.display = 'none'; hideTip(); });
+}
+
+const C = n => 'var(--s'+n+')';
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function drawCharts(){
+  stack($('chPremium'), {
+    title:'월 보험료 10만 원은 어디에 쓰일까?',
+    cap:'고객이 내는 <b>영업보험료</b>를 쓰임새별로 나눈 모습',
+    legend:[['위험보험료', css('--s1')], ['저축보험료', css('--s3')], ['부가보험료', css('--s2')]],
+    parts:[
+      { name:'위험보험료', short:'위험', v:30000, color:C(1), d:'올해 아픈 사람에게 줄 보험금 몫 (모두 함께 쓰는 돈)' },
+      { name:'저축보험료', short:'저축', v:55000, color:C(3), d:'나중을 위해 쌓는 몫 → 적립금·해지환급금·만기금' },
+      { name:'부가보험료', short:'사업비', v:15000, color:C(2), d:'신계약비(수수료 등)·유지비·수금비' }
+    ]
+  });
+  vbar($('chComm'), {
+    title:'설계사 수수료는 언제 나갈까?',
+    cap:'월 보험료 10만 원 계약 1건 기준. 첫해에 크게, 이후 나눠서',
+    series:[{ name:'수수료', values:[900000, 200000, 100000, 50000], color:C(2) }],
+    cats:['1년차','2년차','3년차','4년차'],
+    fmtVal: v => (v/10000)+'만', fmtAxis: v => (v/10000)+'만'
+  });
+  hbar($('chPersist'), {
+    title:'100건 중 몇 건이 남아 있을까? (유지율)',
+    cap:'같은 달 가입한 100건이 시간이 지나며 줄어드는 모습',
+    cats:['1회차','13회차','25회차','37회차','61회차'], values:[100, 88, 74, 65, 55], max:100, color:C(1),
+    unitName:'유지율', fmtVal: v => v+'%',
+    tipFn: (v, i) => ['가입 직후','1년 뒤 (13번째 보험료 납입)','2년 뒤','3년 뒤','5년 뒤'][i]+': 100건 중 '+v+'건 유지'
+  });
+  line($('chSurr'), {
+    title:'중간에 해지하면 얼마나 돌려받을까?',
+    cap:'월 10만 원 저축성 계약 예시 (단위: 만 원)',
+    legend:[['낸 보험료 누적', css('--s2')], ['해지환급금', css('--s1')]],
+    cats:['1년','2년','3년','4년','5년','6년','7년','8년','9년','10년'], catName:'경과', unit:'만 원',
+    series:[
+      { name:'낸 보험료', values:[120,240,360,480,600,720,840,960,1080,1200], color:C(2), dy:16 },
+      { name:'해지환급금', values:[0,110,235,365,500,640,785,935,1090,1250], color:C(1), dy:-6 }
+    ],
+    mark:8, markLabel:'9년차 원금 회복',
+    extra: i => { const d = [0,110,235,365,500,640,785,935,1090,1250][i] - (i+1)*120; return (d >= 0 ? '원금보다 +' : '원금보다 ') + d + '만 원'; }
+  });
+  vbar($('chRisk'), { title:'위험보험금', example:false, w:300, h:230, cats:['보험금'], 
+    series:[{ name:'예정', values:[100], color:'var(--plan)' }, { name:'실제', values:[85], color:C(1) }] });
+  vbar($('chRate'), { title:'운용 이율 (%)', example:false, w:300, h:230, cats:['이율'],  max:4,
+    series:[{ name:'예정이율', values:[3.0], color:'var(--plan)' }, { name:'실제 운용', values:[3.6], color:C(1) }],
+    fmtVal: v => v.toFixed(1)+'%', fmtAxis: v => v.toFixed(0)+'%' });
+  vbar($('chExp'), { title:'사업비', example:false, w:300, h:230, cats:['사업비'],  max:120,
+    series:[{ name:'예정', values:[100], color:'var(--plan)' }, { name:'실제', values:[108], color:C(1) }] });
+  vbar($('chCsm'), {
+    title:'CSM 저금통 잔액이 매년 줄어드는 모습',
+    cap:'계약할 때 1,000을 넣고, 매년 일부를 꺼내 이익으로 인식',
+    series:[{ name:'CSM 잔액', values:[1000, 900, 805, 715, 630, 550], color:C(2) }],
+    cats:['계약 시','1년','2년','3년','4년','5년']
+  });
+  hbar($('chKics'), {
+    title:'K-ICS 체력 검사',
+    cap:'가용자본 ÷ 요구자본. 막대가 100% 선을 넘으면 기준 충족',
+    cats:['A 회사','B 회사','C 회사'], values:[210, 150, 95], max:250, color:C(1),
+    unitName:'K-ICS 비율', fmtVal: v => v+'%',
+    tipFn: v => v >= 100 ? '기준(100%) 충족 · 여유 '+(v-100)+'%p' : '기준 미달 → 자본 확충 필요'
+  });
+  // K-ICS 100% 기준선
+  const ks = $('chKics').querySelector('svg');
+  if(ks){ const x = 78 + (520 - 78 - 52) * 100 / 250; ks.insertAdjacentHTML('beforeend', '<line x1="'+x+'" x2="'+x+'" y1="2" y2="'+(ks.viewBox.baseVal.height-2)+'" stroke="var(--bad)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="'+(x+4)+'" y="'+(ks.viewBox.baseVal.height-4)+'" class="lbl-out" style="fill:var(--bad);font-size:11px">최소 100%</text>'); }
+}
+drawCharts();
+
+/* ───── 지표 지도 ───── */
+(function drawMap(){
+  const N = {
+    A:{ x:120, y:70,  t:'신계약 (APE)', s:'얼마나 팔았나', k:1, d:'새로 판매한 계약. 수익성 좋은 계약을 많이 팔수록 미래 이익(CSM)이 늘어나요.' },
+    E:{ x:420, y:70,  t:'CSM 저금통', s:'미래 이익', k:1, d:'계약에서 기대되는 미래 이익. 신계약으로 늘고, 가정 변경으로 조정되고, 매년 상각돼요.' },
+    G:{ x:720, y:70,  t:'보험이익', s:'CSM 상각 + RA 해제', d:'매년 저금통에서 꺼내 인식하는 이익' },
+    B:{ x:120, y:230, t:'수수료·사업비', s:'판매·관리 비용', d:'신계약비(수수료)·유지비·수금비. 예정보다 많이 쓰면 사업비차 손실' },
+    F:{ x:420, y:230, t:'3이원 손익', s:'예정 vs 실제', k:1, d:'위험률차 + 이자율차 + 사업비차. IFRS17에서는 예실차·투자손익으로 나타나요.' },
+    H:{ x:720, y:230, t:'당기순이익', s:'올해 번 돈', d:'보험이익 + 투자이익 등. 자본을 늘려요.' },
+    I:{ x:940, y:390, t:'K-ICS 비율', s:'위기 대응 체력', k:1, d:'가용자본 ÷ 요구자본. 이익이 쌓이면 가용자본 ↑' },
+    C:{ x:120, y:390, t:'유지율·해지율', s:'얼마나 남았나', k:1, d:'유지율이 낮으면 수수료 환수, 해지율 가정 상승으로 CSM 감소' },
+    D:{ x:330, y:390, t:'손해율', s:'보험금 vs 위험보험료', d:'실제 보험금이 예정보다 적으면 위험률차 이익' },
+    R:{ x:540, y:390, t:'운용자산이익률', s:'굴려서 번 수익률', d:'약속한 이율보다 높으면 이자율차 이익, 낮으면 역마진' },
+    J:{ x:330, y:530, t:'경험분석·가정 변경', s:'부채·CSM 재계산', k:1, d:'실제 해지율·위험률·사업비로 가정을 고쳐요. BEL·CSM이 다시 계산되고, 다음 상품 보험료에도 반영돼요.' },
+    K:{ x:720, y:530, t:'다음 상품 보험료', s:'① 상품 만들기로', d:'새 가정으로 더 정확한 보험료를 정해요. 다시 사이클의 처음으로!' }
+  };
+  const E = [
+    ['A','E','많이·좋게 팔수록 ↑'], ['E','G','매년 상각'], ['G','H',''], ['A','B','팔면 비용 발생'],
+    ['B','F','사업비차'], ['F','H','예실차'], ['H','I','자본 ↑'], ['C','B','조기해지 → 환수'],
+    ['D','F','위험률차'], ['R','F','이자율차'], ['C','J','해지 실적'], ['D','J','위험률 실적'], ['J','K','가정 반영']
+  ];
+  const BW = 180, BH = 58;
+  function clip(a, b){ // a 상자 가장자리에서 b 방향으로 나가는 점
+    const dx = b.x - a.x, dy = b.y - a.y, sx = (BW/2 + 6) / Math.abs(dx || 1e-9), sy = (BH/2 + 6) / Math.abs(dy || 1e-9), t = Math.min(sx, sy);
+    return { x:a.x + dx*t, y:a.y + dy*t };
+  }
+  let h = '<defs><marker id="marr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--faint)"/></marker></defs>';
+  let labels = '';
+  E.forEach(e => {
+    const a = N[e[0]], b = N[e[1]], p = clip(a, b), q = clip(b, a);
+    h += '<line class="medge" x1="'+p.x+'" y1="'+p.y+'" x2="'+q.x+'" y2="'+q.y+'" marker-end="url(#marr)"/>';
+    if(e[2]) labels += '<text class="mlbl" x="'+((p.x+q.x)/2)+'" y="'+((p.y+q.y)/2 - 6)+'">'+esc(e[2])+'</text>';
+  });
+  h += labels;
+  Object.keys(N).forEach(k => { const n = N[k];
+    h += '<g class="mnode'+(n.k ? ' k' : '')+'" data-tip="<b>'+esc(n.t)+'</b><br>'+esc(n.d)+'"><rect x="'+(n.x-BW/2)+'" y="'+(n.y-BH/2)+'" width="'+BW+'" height="'+BH+'" rx="12"/>'
+       + '<text class="t1" x="'+n.x+'" y="'+(n.y-3)+'">'+esc(n.t)+'</text><text class="t2" x="'+n.x+'" y="'+(n.y+16)+'">'+esc(n.s)+'</text></g>';
+  });
+  $('mapSvg').innerHTML = h;
+})();
+
+/* ───── 상단 칩: 현재 단계 표시 ───── */
+const chips = Array.from(document.querySelectorAll('#chips a'));
+const io = new IntersectionObserver(ents => {
+  ents.forEach(en => { if(en.isIntersecting){ chips.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id)); } });
+}, { rootMargin:'-40% 0px -55% 0px' });
+document.querySelectorAll('section[id]').forEach(s => io.observe(s));
+
+/* ───── 테마 ───── */
+function getT(){ try{ return localStorage.getItem('devdict.theme'); }catch(_){ return null; } }
+function applyTheme(t){ if(t) document.documentElement.setAttribute('data-theme', JSON.parse(t)); }
+applyTheme(getT());
+$('theme').addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const nx = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', nx);
+  try{ localStorage.setItem('devdict.theme', JSON.stringify(nx)); }catch(_){}
+  drawCharts();   // 범례 색 갱신
+});
+})();
+</script>
+</body>
+</html>

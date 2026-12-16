@@ -19,7 +19,7 @@ import re
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-ORDER = ["java6", "java8", "sql", "js", "py", "linux", "infra", "git"]
+ORDER = ["java6", "java8", "sql", "js", "py", "linux", "infra", "insurance", "git"]
 
 
 def main() -> int:
