@@ -172,6 +172,39 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 #gdlg .in{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px;width:min(520px,92vw)}
 #gdlg textarea{width:100%;height:260px;font:12px/1.5 var(--mono);background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px;box-sizing:border-box}
 .bd.cfg{background:#5b7083;color:#fff}
+.mkchev{display:flex;flex-wrap:wrap;gap:4px 2px;margin:4px 0 6px}
+.mkcv{color:#fff;padding:6px 22px 6px 20px;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%,12px 50%);cursor:pointer;display:flex;flex-direction:column;align-items:center;min-width:84px;line-height:1.25}
+.mkcv.first{clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%);padding-left:12px}
+.mkcv b{font-size:12.5px}.mkcv span{font-size:10.5px;opacity:.9}
+.mkcv:hover{filter:brightness(1.12)}
+.mkbtn{font-size:11.5px;padding:1px 8px;margin-left:6px;border:1px solid var(--c-ml);color:var(--c-ml);background:transparent;border-radius:10px;cursor:pointer}
+.mkbtn:hover{background:var(--hover)}
+.mkp{font-size:14.5px;line-height:1.7;margin-bottom:6px}
+.mkkv{border-collapse:collapse;width:100%}
+.mkkv th{text-align:left;white-space:nowrap;color:var(--mute);font-weight:600;padding:4px 14px 4px 0;vertical-align:top;width:1%}
+.mkkv td{padding:4px 0;white-space:pre-wrap;font-family:var(--mono);font-size:12.5px;border-bottom:1px dashed var(--line)}
+.mkrow{display:flex;align-items:flex-start;gap:8px;padding:5px 6px;border-radius:6px;cursor:pointer;flex-wrap:wrap}
+.mkrow:hover{background:var(--hover)}
+.mkrow.flash{background:var(--mark)}
+.mkrow.call{color:var(--mute);font-size:12.5px;padding:3px 6px}
+.mkrow.ctl{font-size:13px}
+.mkrow.off{opacity:.55}
+.mkno{min-width:22px;text-align:right;color:var(--mute);font-weight:700;padding-top:2px}
+.mkchip{color:#fff;font-size:11px;font-weight:700;border-radius:4px;padding:2px 7px;white-space:nowrap;margin-top:1px}
+.mkctl{font-size:11px;font-weight:700;border:1px solid var(--line);border-radius:4px;padding:1px 6px;color:var(--mute)}
+.mkbody{flex:1;min-width:240px}
+.mktx{font-size:13.5px;line-height:1.5}
+.mktx.own{font-weight:700;color:var(--c-art)}
+.mksrc{display:block;font-family:var(--mono);font-size:11.5px;color:var(--mute);white-space:pre-wrap;word-break:break-all}
+.mkrow.ctl .mksrc{display:inline;margin-left:8px}
+.mkfn{font-family:var(--mono);color:var(--text)}
+.mkdoc,.mkdim{color:var(--mute)}
+.mkarr{color:var(--c-ml);font-weight:700}
+.mkctx{font-size:12.5px;color:var(--mute);margin:3px 0 0 4px}
+.mkcall{cursor:pointer;padding:4px 0}
+.mkcall code{font-family:var(--mono);font-size:12px}
+.tag.ok{border-color:var(--ok);color:var(--ok)}
+.mkwrap .box{margin-bottom:12px}
 .archlink{margin-bottom:14px;cursor:pointer;border-color:var(--c-api)}
 .archlink:hover{background:var(--hover)}
 .arch .sumln{margin:2px 0}
@@ -266,6 +299,7 @@ svg text{font-family:var(--mono);font-size:11.5px;fill:var(--text)}
   <label id="envWrap" class="hide" style="color:var(--mute)" title="config.yaml 이 dev / prd 처럼 환경별 구역으로 나뉘어 있을 때, 어느 환경의 값으로 경로 · 테이블 이름을 풀지 고릅니다">환경
     <select id="envSel"></select>
   </label>
+  <button id="btnMk" class="hide" title="모델 파일을 만드는 학습 코드를 순서대로 쉬운 말로 풀어 봅니다">모델 설명</button>
   <button id="btnArch" class="hide" title="코드 전체에서 찾은 설계 방식과 데이터 흐름도 · 차트">구조 요약</button>
   <button id="btnGloss" class="hide" title="파일 · 쉘 이름에 쓰는 약어(prod, pitmcnt, sup …)의 뜻을 정합니다. 요약 화면의 '서비스 모델 구성' 표가 이 약어로 만들어집니다">용어</button>
   <button id="btnFind" class="hide" title="모든 소스에서 문자열 찾기 (Ctrl+Shift+F)">소스 검색</button>
@@ -2508,7 +2542,7 @@ function modelPipeBox(){
   tb.appendChild(h('tr',null,['모델 파일','학습 코드','후보 알고리즘 · 평가','챔피언 선정','읽는 코드 (서비스)'].map(x=>h('th',{text:x}))));
   for(const {g,sd,ml} of rows){
     tb.appendChild(h('tr',null,
-      h('td',null,h('span',{class:'tag go2 wr',style:'cursor:pointer;font-family:var(--mono)',title:g.res.map(r=>r.name).join('\n'),text:'M '+short(g.name,40),onclick:()=>select({t:'r',r:g.res[0]})}),glossTag(g.name),sd.hops?h('div',{style:'color:var(--mute);font-size:11.5px',text:'복사 · 전송 '+sd.hops+'회 경유'}):null),
+      h('td',null,h('span',{class:'tag go2 wr',style:'cursor:pointer;font-family:var(--mono)',title:g.res.map(r=>r.name).join('\n'),text:'M '+short(g.name,40),onclick:()=>select({t:'r',r:g.res[0]})}),glossTag(g.name),h('button',{class:'mkbtn',title:'이 모델을 만드는 코드를 순서대로 쉬운 말로 풀어 봅니다',onclick:e=>{e.stopPropagation();select({t:'mk',g});}},'만드는 과정 →'),sd.hops?h('div',{style:'color:var(--mute);font-size:11.5px',text:'복사 · 전송 '+sd.hops+'회 경유'}):null),
       h('td',null,sd.ws.length?sd.ws.slice(0,3).map(u=>unitChip(u)):h('span',{style:'color:var(--mute)',text:'만드는 코드 없음'})),
       h('td',null,ml.algos.map(a=>h('span',{class:'tag ml',text:a})),ml.metrics.slice(0,3).map(m=>h('span',{class:'tag',text:m})),ml.ops.filter(o=>/탐색|분할/.test(o)).map(o=>h('span',{class:'tag',text:o})),!ml.algos.length?h('span',{style:'color:var(--mute)',text:'—'}):null),
       h('td',null,ml.champs.length?ml.champs.slice(0,3).map(u=>unitChip(u,true)):h('span',{style:'color:var(--mute)',text:'—'})),
@@ -2559,7 +2593,7 @@ function renderLegend(){
 }
 function showWelcome(){$('welcome').classList.remove('hide');$('app').classList.add('hide');}
 function startUI(){
-  $('welcome').classList.add('hide');$('app').classList.remove('hide');$('swrap').classList.remove('hide');$('btnFind').classList.remove('hide');$('btnAdd').classList.remove('hide');$('btnGloss').classList.remove('hide');$('btnArch').classList.remove('hide');
+  $('welcome').classList.add('hide');$('app').classList.remove('hide');$('swrap').classList.remove('hide');$('btnFind').classList.remove('hide');$('btnAdd').classList.remove('hide');$('btnGloss').classList.remove('hide');$('btnMk').classList.toggle('hide',!mkModels().length&&!DB.mlUnits.some(u=>u.ml.algos.length));$('btnArch').classList.remove('hide');
   $('proj').textContent=DB.name?'📁 '+DB.name:'';$('proj').title=DB.name;
   {const w=$('envWrap'),s=$('envSel');s.innerHTML='';for(const x of DB.envs)s.appendChild(h('option',Object.assign({value:x,text:x},x===DB.envSel?{selected:''}:{})));w.classList.toggle('hide',DB.envs.length<1);}
   S.sel=null;S.hist=[];S.stab=DB.entries.length?'entry':'code';S.openFile=null;S.hl=null;
@@ -2673,6 +2707,7 @@ function render(){
   head.appendChild(h('button',{onclick:back,title:'뒤로'},'←'));
   head.appendChild(h('button',{onclick:()=>{S.hist=[];select(null,true);},title:'요약으로'},'요약'));
   if(sel.t==='arch'){tabs.classList.add('hide');renderArch(head,tool,view);return;}
+  if(sel.t==='mk'){tabs.classList.add('hide');renderMk(head,tool,view,sel);return;}
   if(sel.t==='q'||sel.t==='f'){tabs.classList.add('hide');(sel.t==='q'?renderSearch:renderFile)(head,tool,view,sel);return;}
   if(sel.t==='u'){const u=sel.u;head.appendChild(badge(u.layer));head.appendChild(h('span',{class:'ttl',text:uLabel(u)}));
     head.appendChild(h('span',{class:'sub',text:[u.sum,u.entries.map(e=>e.label).slice(0,3).join(', ')||u.file.path].filter(Boolean).join('  ·  ')}));}
@@ -3463,6 +3498,7 @@ function focusDetail(it,path){
     {const ml=mlReach([u]);if(ml.algos.length||ml.champs.length||ml.metrics.length||ml.ops.length){
       const d=h('div',{class:'kv',style:'margin-top:8px'},'머신러닝 (하위 호출 포함): ',mlTags(ml));
       if(ml.champs.length)d.appendChild(h('div',{style:'margin-top:3px'},'챔피언 선정 코드: ',ml.champs.slice(0,4).map(x=>unitChip(x,true))));
+      if(ml.algos.length&&!(S.sel&&S.sel.t==='mk'))d.appendChild(h('div',{style:'margin-top:4px'},h('button',{class:'mkbtn',onclick:()=>select({t:'mk',u})},'이 코드가 모델을 만드는 과정 →')));
       sec.appendChild(d);}}
     {const vos=relatedSchemas(u);if(vos.length){const d=h('div',{style:'margin-top:8px'},h('div',{class:'kv',text:'이 함수가 다루는 스키마 (펼치면 항목과 설명 표시)'}));
       vos.forEach(c=>d.appendChild(h('details',Object.assign({class:'vo'},vos.length===1?{open:''}:{}),h('summary',null,badge(c.layer),' '+c.name+(c.sum?'  — '+c.sum:'')),h('div',{class:'scroll'},fieldTable(c)))));sec.appendChild(d);}}
@@ -3485,6 +3521,7 @@ function focusDetail(it,path){
     sec.appendChild(h('div',{class:'kv',text:LAYER[rKind(r)][1]+(it.op?'  ·  여기서는 '+opText(it.op):'')+(it.how?'  ·  '+it.how:'')}));
     if(/\{[^{}]+\}/.test(r.name))sec.appendChild(h('div',{class:'kv',text:'{…} 부분은 실행 시점에 정해지는 값(인자 · 날짜 · 변수)입니다.'}));
     if(r.api)sec.appendChild(h('div',{class:'kv',style:'margin-top:4px'},'처리하는 엔드포인트: ',unitChip(r.api.u)));
+    if(r.kind==='file'&&r.art){const g=resGroupOf(r);if(g&&mkModels().includes(g)&&!(S.sel&&S.sel.t==='mk'))sec.appendChild(h('div',{style:'margin-top:6px'},h('button',{class:'mkbtn',onclick:()=>select({t:'mk',g})},'이 모델을 만드는 과정 →')));}
     sec.appendChild(h('div',{class:'acts'},h('button',{onclick:()=>select({t:'r',r})},'만드는 곳 · 쓰는 곳 보기'),h('button',{onclick:()=>openSearch(r.kind==='file'?baseName(r.name).replace(/\{[^{}]*\}/g,'').replace(/^[^A-Za-z0-9]+/,'')||r.name:r.name.replace(/\{[^{}]*\}.*$/,''))},'소스에서 이름 검색')));
     box.appendChild(sec);
     const b=h('div',{style:'padding:10px 12px'});
@@ -3533,6 +3570,7 @@ function gsearch(q){
 $('btnOpen').onclick=$('btnOpen2').onclick=()=>{APPEND=false;$('dir').click();};
 $('btnGloss').onclick=openGloss;
 $('btnArch').onclick=()=>select({t:'arch'});
+$('btnMk').onclick=()=>{const m=mkModels();select(m.length?{t:'mk',g:m[0]}:{t:'mk'});};
 $('envSel').onchange=e=>{ENV_PICK=e.target.value;reanalyze();};
 $('btnAdd').onclick=()=>{APPEND=true;$('dir').click();};
 $('dir').onchange=e=>{if(e.target.files.length){showWelcome();fromInput(e.target.files).catch(err=>progress(0,'오류: '+err.message));}e.target.value='';};
@@ -3873,6 +3911,352 @@ function exportArch(view){
   const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');
   const html='<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>구조 요약 - '+esc(DB.name)+'</title><style>'+css+'\nhtml,body{height:auto!important;overflow:auto!important}.go,.chip,.tag{cursor:default!important}</style></head><body><div style="max-width:1280px;margin:0 auto;padding:20px"><h2 style="margin:0 0 4px">구조 요약</h2><div style="color:var(--mute);margin-bottom:14px">'+esc(DB.name)+' · '+new Date().toLocaleString()+'</div>'+view.innerHTML+'</div></body></html>';
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='구조요약_'+(DB.name||'project').replace(/[^\w가-힣().+-]+/g,'_')+'.html';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+}
+
+/* ---------- 모델 만드는 과정: 모델 파일을 만드는 코드를 순서대로 따라가며 쉬운 말로 풀어 쓴다 ---------- */
+const MK_ST={conf:['설정','설정 읽기'],read:['읽기','데이터 읽기'],prep:['전처리','대상 · 전처리'],split:['분할','학습 / 검증 분할'],tune:['탐색','하이퍼파라미터 탐색'],algo:['알고리즘','후보 알고리즘'],fit:['학습','학습 (fit)'],eval:['평가','예측 · 평가'],champ:['챔피언','챔피언 선정'],save:['저장','모델 저장'],out:['출력','기타 출력']};
+const MK_ORDER=['conf','read','prep','split','tune','algo','fit','eval','champ','save'];
+const MK_COLOR={conf:'--c-file',read:'--c-data',prep:'--c-svc',split:'--c-sh',tune:'--c-http',algo:'--c-ml',fit:'--c-ml',eval:'--c-api',champ:'--c-art',save:'--c-art',out:'--c-etc'};
+const METRIC_KO={roc_auc_score:'AUC',accuracy_score:'정확도',balanced_accuracy_score:'균형 정확도',f1_score:'F1',fbeta_score:'F-beta',precision_score:'정밀도',recall_score:'재현율',log_loss:'로그 손실',mean_squared_error:'MSE (평균제곱오차)',root_mean_squared_error:'RMSE',mean_absolute_error:'MAE (평균절대오차)',mean_absolute_percentage_error:'MAPE',r2_score:'R² (결정계수)',ndcg_score:'NDCG',average_precision_score:'AP (평균 정밀도)',top_k_accuracy_score:'Top-k 정확도',confusion_matrix:'혼동행렬',classification_report:'분류 리포트',cohen_kappa_score:'카파 계수',matthews_corrcoef:'MCC',precision_recall_curve:'PR 곡선',roc_curve:'ROC 곡선'};
+const LOWER_BETTER=/^(log_loss|mean_squared_error|root_mean_squared_error|mean_absolute_error|mean_absolute_percentage_error)$/;
+const PREP_KO=[[/^fillna$/,'빈 값(결측치)을 채웁니다'],[/^dropna$/,'빈 값이 있는 행을 지웁니다'],[/^drop_duplicates$/,'중복된 행을 지웁니다'],[/^get_dummies$/,'범주형 컬럼을 0/1 컬럼으로 펼칩니다 (원-핫 인코딩)'],[/^(LabelEncoder|OrdinalEncoder)$/,'글자로 된 범주 값을 숫자로 바꿉니다'],[/^OneHotEncoder$/,'범주형 컬럼을 0/1 컬럼으로 펼칩니다 (원-핫 인코딩)'],[/^(StandardScaler|MinMaxScaler|RobustScaler|MaxAbsScaler|Normalizer)$/,'숫자 컬럼의 크기(단위)를 맞춥니다 (스케일링)'],[/^(SimpleImputer|KNNImputer|IterativeImputer)$/,'빈 값(결측치)을 채웁니다'],[/^(SMOTE|ADASYN|RandomOverSampler|RandomUnderSampler|fit_resample)$/,'정답 비율이 고르도록 표본을 늘리거나 줄입니다'],[/^(merge|join)$/,'다른 데이터와 합칩니다 (조인)'],[/^groupby$/,'묶어서 집계합니다'],[/^query$/,'조건에 맞는 행만 남깁니다'],[/^astype$/,'컬럼 타입을 바꿉니다'],[/^(SelectKBest|SelectFromModel|RFE|RFECV|VarianceThreshold)$/,'쓸 변수(컬럼)를 고릅니다'],[/^(PCA|TruncatedSVD)$/,'변수를 압축합니다 (차원 축소)'],[/^(Pipeline|make_pipeline|ColumnTransformer)$/,'전처리와 모델을 한 줄로 묶습니다 (파이프라인)'],[/^(clip|replace)$/,'값을 정리합니다']];
+const CONF_KO={target:'정답 (맞히려는 값)',label:'정답 (맞히려는 값)',y:'정답 (맞히려는 값)',algorithms:'후보 알고리즘',algos:'후보 알고리즘',models:'후보 알고리즘',metric:'평가 지표',metrics:'평가 지표',scoring:'평가 지표',features:'입력 변수',feature_cols:'입력 변수',columns:'입력 변수',params:'하이퍼파라미터',hyper_params:'하이퍼파라미터',param_grid:'탐색할 하이퍼파라미터',test_size:'검증 비율',valid_size:'검증 비율',random_state:'난수 시드',seed:'난수 시드',cv:'교차검증 겹 수',n_splits:'교차검증 겹 수'};
+const LOG_LAST=/^(info|debug|warning|warn|error|exception|critical|print|log|pprint|write)$/;
+
+function mkSrcLine(path,l){
+  const c=DB._mkln||(DB._mkln=new Map());let a=c.get(path);
+  if(!a){const s=DB.srcs.get(path);a=s==null?[]:s.split('\n');c.set(path,a);}
+  return (a[l-1]||'').replace(/\r/g,'').trim();
+}
+const mkTxt=(f,a,b)=>a<b?f.txt(a,b):'';
+const qv=v=>"'"+v+"'";
+/* 설정 파일에서 모델 종류(prod 등) 이름으로 된 항목: prod.target, prod.algorithms … */
+function mkConfSec(kind){
+  const out=new Map();if(!kind)return out;
+  for(const [k,arr] of DB.conf)for(const x of arr){const fl=(x.full||'').toLowerCase();
+    if(!fl.startsWith(kind+'.'))continue;const rest=x.full.slice(kind.length+1);if(!rest||rest.indexOf('.')>=0&&!x.list&&x.v==='')continue;
+    if(!out.has(rest))out.set(rest,{key:rest,v:x.list?'['+x.list.join(', ')+']':x.v,list:x.list,file:x.file,l:x.l});}
+  return out;
+}
+/* 인자 값: 문자열 · 이미 묶인 이름 · 목록에서 모델 이름과 맞는 값 */
+function mkArgVal(u,g,bind,toks){
+  const f=u.file,T=f.T;if(!g)return null;
+  if(g.b===g.a+1){const t=T[g.a];
+    if(t.t==='s')return {v:sval(t)};
+    if(t.t==='i'){if(bind.has(t.v))return {v:bind.get(t.v)};
+      const l=listOfName({f,u},t.v,0);
+      if(l&&l.length){const vals=l.map(x=>x.s!==undefined?x.s:x).filter(x=>typeof x==='string');const hit=vals.filter(x=>toks.includes(String(x).toLowerCase()));if(hit.length===1)return {v:hit[0],from:vals};if(vals.length===1)return {v:vals[0]};return {list:vals};}}}
+  const e=evalStr({f,u},g.a,g.b,0);
+  if(e&&e.lit&&e.s.indexOf('{')<0)return {v:e.s};
+  return null;
+}
+function mkBindCall(u,rec,t,bind,toks,shift){
+  const out=new Map();if(!t.params)return out;
+  const as=rec.as||splitArgs(u.file.T,u.file.M,rec.i),pos=as.filter(x=>!x.kw&&!x.star).slice(shift||0);
+  const ps=t.params.filter(p=>p.name!==t.selfName&&!p.star);
+  ps.forEach((p,j)=>{const g=as.find(x=>x.kw===p.name)||pos[j];const v=mkArgVal(u,g,bind,toks);if(v&&v.v!=null)out.set(p.name,String(v.v));});
+  return out;
+}
+/* 진입 함수의 매개변수: 호출하는 곳들의 인자 중 모델 파일 이름과 맞는 값을 고른다 */
+function mkRootBind(root,toks){
+  const bind=new Map(),calls=[];
+  for(const cs of root.callSites.slice(0,12)){
+    const m=mkBindCall(cs.u,cs.rec,root,new Map(),toks,cs.shift),as=cs.rec.as||splitArgs(cs.u.file.T,cs.u.file.M,cs.rec.i);
+    let score=0;for(const v of m.values())if(toks.includes(String(v).toLowerCase()))score++;
+    const loops=[];for(const g of as){if(g.b===g.a+1&&cs.u.file.T[g.a].t==='i'){const v=mkArgVal(cs.u,g,new Map(),toks);if(v&&v.from)loops.push(cs.u.file.T[g.a].v+' ∈ ('+v.from.join(', ')+')');}}
+    calls.push({cs,m,score,loops});
+  }
+  calls.sort((a,b)=>b.score-a.score);
+  const best=calls[0];
+  if(best&&(best.score||calls.length===1))for(const [k,v] of best.m)bind.set(k,v);
+  return {bind,calls,best:best&&(best.score||calls.length===1)?best:null};
+}
+/* if 조건: 이름 == '값' 을 지금 모델의 값으로 판단 */
+function mkCond(head,bind){
+  let m=head.match(/^\s*(?:not\s+)?([A-Za-z_]\w*)\s*(==|!=)\s*(['"])(.*?)\3\s*$/)||head.match(/^\s*(['"])(.*?)\1\s*(==|!=)\s*([A-Za-z_]\w*)\s*$/);
+  if(m){let name,op,val;if(m[1]==="'"||m[1]==='"'){val=m[2];op=m[3];name=m[4];}else{name=m[1];op=m[2];val=m[4];}
+    if(!bind.has(name))return null;const eq=bind.get(name)===val;return {v:op==='=='?eq:!eq,name,val:bind.get(name)};}
+  m=head.match(/^\s*([A-Za-z_]\w*)\s+(not\s+)?in\s*[\[(]([^\])]*)[\])]\s*$/);
+  if(m&&bind.has(m[1])){const vals=[...m[3].matchAll(/(['"])(.*?)\1/g)].map(x=>x[2]);if(!vals.length)return null;const hit=vals.includes(bind.get(m[1]));return {v:m[2]?!hit:hit,name:m[1],val:bind.get(m[1])};}
+  return null;
+}
+function mkSubKeys(text,sec){
+  return text.replace(/\b\w+\s*\[\s*(['"])(\w+)\1\s*\]/g,(all,q,k)=>{const e=sec.get(k);return e?all+'(='+short(e.v,40)+')':all;}).replace(/\b(?:self\.)?\w+\.(\w+)\b/g,(all,k)=>{const e=sec.get(k);return e&&!/[()]/.test(all)?all+'(='+short(e.v,40)+')':all;});
+}
+
+function mkExplain(root,g){
+  const toks=g?nameToks(g.name):[],kinds=kindsOf(toks),kind=kinds[0]||'',segs=segsOf(toks);
+  const rb=mkRootBind(root,toks),sec=mkConfSec(kind);
+  const ctx={rows:[],seen:new Set(),stack:[],toks,kind,kinds,segs,sec,g,n:0};
+  mkWalk(root,rb.bind,ctx,0);
+  return {root,g,toks,kind,segs,rb,sec,rows:ctx.rows};
+}
+function mkWalk(u,bind,ctx,ind){
+  ctx.stack.push(u);ctx.seen.add(u);
+  const body=u.kind==='module'?u.file.tree:(u.node&&u.node.body)||[];
+  mkStmts(u,body,bind,ctx,ind);
+  ctx.stack.pop();
+}
+function mkStmts(u,list,bind,ctx,ind){
+  const f=u.file,T=f.T;
+  for(const s of list){
+    if(ctx.rows.length>500||ctx.n++>20000)return;
+    if(s.k==='def'||s.k==='class'||s.k==='import'||s.k==='jump')continue;
+    if(s.k==='if'){
+      if(u.kind==='module'&&s===f.mainNode){mkStmts(u,s.br[0].body,bind,ctx,ind);continue;}
+      let anyTrue=false,allFalse=true;
+      for(const b of s.br){
+        const head=b.hb>b.ha?mkTxt(f,b.ha,b.hb):'';
+        let c=null;
+        if(anyTrue)c={v:false};else if(b.kw==='else')c=allFalse?{v:true}:null;else c=mkCond(head,bind);
+        if(!c||c.v!==false)allFalse=allFalse&&false;
+        if(c&&c.v===true)anyTrue=true;
+        const l=b.l||(b.ha>0?T[b.ha-1].l:s.l);
+        const row={t:'cond',ind,kw:b.kw,head,c,l,u,path:f.path};
+        const at=ctx.rows.length;ctx.rows.push(row);
+        if(c&&c.v===false){const sv=ctx.rows,seen=new Set(ctx.seen);ctx.rows=[];const s2=ctx.seen;ctx.seen=seen;mkStmts(u,b.body,bind,ctx,ind+1);row.skipped=ctx.rows.filter(r=>r.t==='st').length;ctx.rows=sv;ctx.seen=s2;if(!row.skipped)ctx.rows.splice(at,1);}
+        else{const sc=ctx.cond;ctx.cond=b.kw==='else'?'':head;mkStmts(u,b.body,bind,ctx,ind+1);ctx.cond=sc;if(ctx.rows.length===at+1)ctx.rows.splice(at,1);}
+      }
+      continue;}
+    if(s.k==='loop'){
+      const head=s.hb>s.ha?mkTxt(f,s.ha,s.hb):'';let tg=[],vals=null,iter='';
+      if(s.kw==='for'){const L=(u.loops||[]).find(x=>x.l===s.l);if(L){tg=L.tg;iter=mkTxt(f,L.ia,L.ib);
+          if(L.ib===L.ia+1&&T[L.ia].t==='i'&&!bind.has(T[L.ia].v)){const l=listOfName({f,u},T[L.ia].v,0);if(l&&l.length)vals=l.map(x=>x.s!==undefined?x.s:x).filter(x=>typeof x==='string');}
+          if(!vals){const e=evalList({f,u},L.ia,L.ib,0);if(e&&e.length)vals=e.map(x=>x.s!==undefined?x.s:x).filter(x=>typeof x==='string'&&x.indexOf('{')<0);}
+          if(!vals||!vals.length){const km=iter.match(/\[\s*(['"])(\w+)\1\s*\]\s*(?:\.\w+\(\))?\s*$/)||iter.match(/\.(\w+)\s*$/)||iter.match(/^(\w+)$/);const key=km?km[km.length-1]:'';const e=key&&ctx.sec.get(key);if(e&&e.list)vals=e.list;}}}
+      if(s.kw==='for'){const L=(u.loops||[]).find(x=>x.l===s.l);if(L&&L.ib>L.ia&&/\(/.test(iter)){const hasAl=[];for(let k=L.ia;k<L.ib;k++)if(T[k].t==='i'&&T[k+1]&&T[k+1].v==='(')for(const al of ML_ALGOS)if(al[1].test(T[k].v)&&!hasAl.includes(al[0]))hasAl.push(al[0]);
+        mkSimple(u,{a:L.ia,b:L.ib,l:s.l,el:s.l},bind,ctx,ind);if(hasAl.length&&!vals)vals=hasAl;}}
+      const b2=new Map(bind);
+      if(tg.length===1&&vals){const hit=vals.filter(v=>ctx.toks.includes(String(v).toLowerCase()));if(hit.length===1)b2.set(tg[0],hit[0]);}
+      const row={t:'loop',ind,kw:s.kw,head,tg,vals,iter,pick:tg.length===1&&b2.has(tg[0])&&!bind.has(tg[0])?b2.get(tg[0]):null,l:s.l,u,path:f.path};
+      const at=ctx.rows.length;ctx.rows.push(row);
+      mkStmts(u,s.body,b2,ctx,ind+1);
+      if(ctx.rows.length===at+1)ctx.rows.splice(at,1);
+      continue;}
+    if(s.k==='try'){mkStmts(u,s.body,bind,ctx,ind);if(s.orelse)mkStmts(u,s.orelse,bind,ctx,ind);if(s.fin)mkStmts(u,s.fin,bind,ctx,ind);continue;}
+    if(s.k==='with'){if(s.hb>s.ha)mkSimple(u,{a:s.ha,b:s.hb,l:s.l,el:s.l},bind,ctx,ind);mkStmts(u,s.body,bind,ctx,ind);continue;}
+    if(s.body){if(s.hb>s.ha)mkSimple(u,{a:s.ha,b:s.hb,l:s.l,el:s.l},bind,ctx,ind);mkStmts(u,s.body,bind,ctx,ind);continue;}
+    if(s.a!=null&&s.b>s.a)mkSimple(u,s,bind,ctx,ind);
+  }
+}
+function mkSimple(u,s,bind,ctx,ind){
+  const f=u.file,T=f.T,M=f.M,a=s.a,b=s.b,el=s.el||s.l;
+  const text=mkTxt(f,a,b),facts=[];
+  const add=(st,txt,extra)=>{if(!facts.some(x=>x.st===st&&x.txt===txt))facts.push(Object.assign({st,txt},extra||{}));return true;};
+  const recs=u.recs.filter(r=>r.i>=a&&r.i<b).sort((x,y)=>x.i-y.i);
+  if(recs.length&&recs.every(r=>LOG_LAST.test(r.parts[r.parts.length-1]))&&!/=/.test(text.replace(/\(.*$/,'')))return;
+  const algoOf=v=>{for(const al of ML_ALGOS)if(al[1].test(v))return al[0];return null;};
+  // 1) 알고리즘 객체 생성
+  for(let k=a;k<b;k++){const t=T[k];if(t.t!=='i')continue;
+    if(T[k+1]&&T[k+1].v==='('&&k+1<b){const al=algoOf(t.v);if(al&&t.v!=='DMatrix'){const args=mkTxt(f,k+2,M[k+1]);add('algo',al+' 모델 ('+t.v+') 을 만듭니다'+(args?' — 설정: '+short(args,90):' — 기본 설정'),{algo:al});}}
+    if(T[k+1]&&T[k+1].v==='['&&M[k+1]>k+1&&T[M[k+1]+1]&&T[M[k+1]+1].v==='('&&M[k+1]+1<b){
+      const gv=f.gvars.get(t.v);if(gv&&gv.vb>gv.va){const src=mkTxt(f,gv.va,gv.vb),pairs=[...src.matchAll(/(['"])([\w.\-]+)\1\s*:\s*([\w.]+)/g)].map(x=>[x[2],x[3].split('.').pop()]).filter(x=>algoOf(x[1]));
+        if(pairs.length){const key=mkTxt(f,k+2,M[k+1]);const kv=bind.has(key)?bind.get(key):null;
+          add('algo','후보 사전 '+t.v+' 에서 이름('+key+')으로 알고리즘을 꺼내 새 모델을 만듭니다 — '+pairs.map(p=>p[0]+' = '+algoOf(p[1])+' ('+p[1]+')').join(' · ')+(kv?'  (지금은 '+kv+')':''),{algo:pairs.map(p=>algoOf(p[1]))});}}}
+  }
+  // 2) 행 필터
+  {const m=text.match(/(\w+)\s*\[\s*\1\s*\[\s*(['"])(.+?)\2\s*\]\s*(==|!=|>=|<=|>|<)\s*(.+?)\s*\]/);
+    if(m){const ok={'==':'인','!=':'이 아닌','>=':' 이상인','<=':' 이하인','>':'보다 큰','<':'보다 작은'}[m[4]];add('prep',m[3]+' 값이 '+m[5]+ok+' 행만 남깁니다');}
+    const m2=text.match(/(\w+)\s*\[\s*\1\s*\[\s*(['"])(.+?)\2\s*\]\s*\.isin\((.+?)\)\s*\]/);if(m2)add('prep',m2[3]+' 값이 '+short(m2[4],40)+' 에 들어 있는 행만 남깁니다');}
+  // 3) 호출별
+  let splitRow=null;
+  for(const rec of recs){
+    const parts=rec.parts,n=parts.length,last=parts[n-1],args=()=>mkTxt(f,rec.i+1,rec.c),as=()=>rec.as||splitArgs(T,M,rec.i),kw=k=>{const g=as().find(x=>x.kw===k);return g?mkTxt(f,g.a,g.b):null;};
+    const meth=n>=2||rec.inner>=0;
+    if(LOG_LAST.test(last)&&(n===1&&last==='print'||/log/i.test(parts[0])))continue;
+    if(meth&&/^(fit|partial_fit|train)$/.test(last)&&(last!=='train'||/xgb|lgb|lightgbm|xgboost|catboost/i.test(parts[0]))){
+      const as0=as().filter(x=>!x.kw),xs=as0.map(x=>mkTxt(f,x.a,x.b));
+      add('fit','모델을 학습시킵니다'+(xs.length>=2?' — 입력값 '+short(xs[0],30)+', 정답 '+short(xs[1],30):xs.length?' — '+short(xs[0],40):'')+(kw('eval_set')?' (검증용 데이터로 진행 상황을 보며)':'')+(kw('early_stopping_rounds')?' · 조기 종료':''));continue;}
+    if(meth&&/^(fit_transform|transform)$/.test(last)){add('prep','변환기를 적용합니다 ('+(parts[n-2]||'')+'.'+last+')');continue;}
+    if(meth&&/^(predict|predict_proba|decision_function)$/.test(last)&&!ML_METRIC.test(parts[0])){add('eval',last==='predict_proba'?'정답일 확률을 예측합니다 (predict_proba)':'예측값을 만듭니다 (predict)');}
+    if(ML_METRIC.test(last)){const avg=kw('average'),nm=METRIC_KO[last]||last;add('eval',nm+(avg?' ('+avg.replace(/['"]/g,'')+' 평균)':'')+' 점수로 평가합니다 — 정답과 예측을 비교',{metric:nm+(avg?' '+avg.replace(/['"]/g,''):''),lower:LOWER_BETTER.test(last)});continue;}
+    if(last==='train_test_split'){
+      const ts=kw('test_size'),st=kw('stratify'),rs=kw('random_state');let pctv=25;if(ts&&/^0?\.\d+$/.test(ts))pctv=Math.round(parseFloat(ts)*100);else if(ts){const e=ctx.sec.get(ts.replace(/.*[\[.]['"]?|['"]?\]$/g,''));if(e&&/^0?\.\d+$/.test(e.v))pctv=Math.round(parseFloat(e.v)*100);}
+      const dm=text.match(/\.drop\(\s*(?:columns\s*=\s*)?(\[?[^)]*?\]?)\s*(?:,\s*axis\s*=\s*1\s*)?\)/);
+      let tgt=dm?mkSubKeys(dm[1],ctx.sec).replace(/^\[|\]$/g,''):'';
+      splitRow=add('split',(tgt?'정답 컬럼 '+short(tgt,60)+' 을 뺀 나머지를 입력값으로, 정답 컬럼을 정답으로 삼아 ':'')+'데이터를 학습용 '+(100-pctv)+'% · 검증용 '+pctv+'% 로 나눕니다'+(ts?'':' (test_size 를 안 줘서 기본값 25%)')+(st?' · 정답 비율을 양쪽에 똑같이 유지 (stratify)':'')+(rs?' · 난수 고정 ('+rs+')':''));continue;}
+    if(/^(KFold|StratifiedKFold|GroupKFold|TimeSeriesSplit|RepeatedKFold|RepeatedStratifiedKFold)$/.test(last)){const ns=kw('n_splits')||(as()[0]&&!as()[0].kw?mkTxt(f,as()[0].a,as()[0].b):'5');add('split','데이터를 '+ns+'조각으로 나눠 번갈아 검증합니다 (교차검증 '+last+')');continue;}
+    if(/^(cross_val_score|cross_validate|cross_val_predict)$/.test(last)){add('eval','교차검증으로 여러 번 평가해 평균 점수를 냅니다 ('+last+(kw('cv')?', cv='+kw('cv'):'')+(kw('scoring')?', 지표 '+kw('scoring'):'')+')',{metric:kw('scoring')?kw('scoring').replace(/['"]/g,''):''});continue;}
+    if(/^(GridSearchCV|RandomizedSearchCV|BayesSearchCV|HalvingGridSearchCV|HalvingRandomSearchCV)$/.test(last)){add('tune','여러 하이퍼파라미터 조합을 하나씩 시험해 점수가 가장 좋은 조합을 찾습니다 ('+last+(kw('scoring')?', 지표 '+kw('scoring'):'')+(kw('cv')?', 교차검증 '+kw('cv')+'겹':'')+')');continue;}
+    if(last==='create_study'||last==='optimize'&&/study/i.test(parts[0])||last==='fmin'){add('tune','자동 탐색(Optuna/Hyperopt)으로 좋은 하이퍼파라미터를 찾습니다 ('+last+')');continue;}
+    if(n===1&&(last==='max'||last==='min')&&kw('key')){add('champ','점수가 가장 '+(last==='max'?'높은':'낮은')+' 후보를 챔피언으로 고릅니다 ('+short(text.replace(/^return\s+/,''),60)+')');continue;}
+    if(n===1&&last==='sorted'&&kw('key')){add('champ','점수 순으로 줄 세워 '+(kw('reverse')?'가장 높은':'가장 낮은')+' 후보부터 고릅니다');continue;}
+    if(meth&&/^(idxmax|idxmin|nlargest|nsmallest|argmax|argmin)$/.test(last)){add('champ','점수가 가장 '+(/max|largest/.test(last)?'높은':'낮은')+' 후보를 고릅니다 ('+last+')');continue;}
+    {let hit=false;for(const [re,ko] of PREP_KO)if(re.test(last)&&(meth||/^[A-Z]/.test(last)||last==='get_dummies')){if(last==='join'&&!/merge|df|mart|data/i.test(parts[0]))break;if(last==='replace'&&!/df|mart|data/i.test(parts[0]))break;add('prep',ko+' ('+(n>=2?parts[n-2]+'.':'')+last+')');hit=true;break;}if(hit)continue;}
+    if(meth&&last==='drop'&&!splitRow){const c=kw('columns')||(as()[0]&&!as()[0].kw?mkTxt(f,as()[0].a,as()[0].b):'');if(c&&!/train_test_split/.test(text)){add('prep',/target|label|\by\b|정답/i.test(c)?'정답 컬럼 '+short(mkSubKeys(c,ctx.sec),60)+' 을 입력값에서 뺍니다':'컬럼 '+short(mkSubKeys(c,ctx.sec),60)+' 을 뺍니다');}}
+  }
+  // 4) 읽기 · 쓰기
+  const tpl=s2=>s2.replace(/\{([A-Za-z_]\w*)\}/g,(m,nm)=>bind.has(nm)?bind.get(nm):m);
+  const io=[];
+  const desc=new Set();if(ctx.stack.length<7)for(const rec of recs){const e=u.out.find(e=>e.rec===rec&&e.kind!=='guess');if(e&&e.to.kind==='func'&&e.to.layer!=='util'&&!ctx.stack.includes(e.to))desc.add(rec.l);}
+  const fits=nm=>{const tk=nameToks(nm),ks=kindsOf(tk),ss=segsOf(tk);if(ctx.kinds.length&&ks.length&&!ks.some(k=>ctx.kinds.includes(k)))return false;if(ctx.segs.length&&ss.length&&!ss.some(k=>ctx.segs.includes(k)))return false;return true;};
+  for(const x of u.res)if(x.t==='r'&&x.line>=s.l&&x.line<=el&&(x.r.kind==='file'||x.r.kind==='table')){if(/←/.test(x.how||'')&&desc.has(x.line))continue;if(!fits(x.r.name))continue;io.push({name:x.r.name,op:x.op,kind:x.r.kind,r:x.r});}
+  for(const x of u.ioTpls||[])if(x.line>=s.l&&x.line<=el&&!(desc.has(x.line)&&/←/.test(x.how||''))){const nm=tpl(x.s);if(!fits(nm))continue;if(!io.some(y=>y.name===nm))io.push({name:nm,op:x.op,kind:x.kind,tpl:x.s});}
+  const own=ctx.g&&ctx.g.res.map(r=>r.name);
+  for(const x of io){
+    const bn=baseName(x.name);
+    if(!isW(x.op)){
+      if(x.kind==='file'&&/\.(ya?ml|json|ini|cfg|conf|toml|properties)$/i.test(x.name)&&!DATA_EXT.test(x.name.replace(/\.json$/,''))||/\.(ya?ml|ini|cfg|conf|toml)$/i.test(x.name)){
+        const km=text.match(/\[\s*([A-Za-z_]\w*)\s*\]/);const kv=km&&bind.has(km[1])?bind.get(km[1]):null;
+        add('conf','설정 파일 '+bn+' 을 읽습니다'+(kv?' — 그중 '+qv(kv)+' 항목':''),{res:x});}
+      else add('read',(x.kind==='table'?'테이블 ':'데이터 ')+x.name+' 를 읽습니다',{res:x,rp:x.name});
+    }else{
+      if(x.kind==='file'&&ART_EXT.test(x.name))add('save','완성된 모델을 '+x.name+' 로 저장합니다'+(own&&own.includes(x.name)?'  ← 지금 보는 모델 파일':''),{res:x,rp:x.name,own:own&&own.includes(x.name)});
+      else add('out',(x.kind==='table'?'테이블 ':'파일 ')+x.name+' 에 결과를 씁니다',{res:x});
+    }
+  }
+  if(u.ml&&u.ml.champ===s.l&&!desc.has(s.l)&&!facts.some(x=>x.st==='champ')&&/=|return/.test(text)&&!/^\s*(logger|log|print)/.test(text))add('champ',ctx.cond&&/best|max|min|top|champ|최고/i.test(ctx.cond)&&/[<>]/.test(ctx.cond)?'점수가 지금까지의 최고 기록보다 '+(/>/.test(ctx.cond.replace(/(\w+)\s*<\s*(\w*best\w*)/i,'$2 > $1'))?'좋으면':'낮으면')+' 이 후보를 최고(챔피언)로 기억합니다':'챔피언(최고 점수) 모델을 정합니다');
+  facts.sort((p,q)=>(p.st==='eval'&&q.st==='eval')?((/predict/.test(q.txt)?1:0)-(/predict/.test(p.txt)?1:0)):0);
+  for(const x of facts)ctx.rows.push(Object.assign({t:'st',ind,l:s.l,u,path:f.path},x));
+  // 5) 프로젝트 함수 안으로 따라 들어간다
+  if(ctx.stack.length>=7)return;
+  for(const rec of recs){
+    const e=u.out.find(e=>e.rec===rec&&e.kind!=='guess');if(!e)continue;const t=e.to;
+    if(!t||t.kind!=='func'||t.layer==='util'||ctx.stack.includes(t))continue;
+    if(LOG_LAST.test(rec.parts[rec.parts.length-1])&&/log/i.test(t.name+(t.cls?t.cls.name:'')))continue;
+    const sh=(t.callSites.find(c=>c.rec===rec)||{}).shift||0;
+    const nb=mkBindCall(u,rec,t,bind,ctx.toks,sh);
+    const bl=[...nb].filter(([k,v])=>v!==undefined).map(([k,v])=>k+'='+qv(v));
+    const row={t:'call',ind,u:t,from:u,l:rec.l,path:f.path,bl,call:short(mkTxt(f,rec.j>=0?rec.j:rec.i-1,rec.c+1),90)};
+    if(ctx.seen.has(t)){row.again=true;const at=ctx.rows.length;ctx.rows.push(row);continue;}
+    const at=ctx.rows.length;ctx.rows.push(row);
+    mkWalk(t,nb,ctx,ind+1);
+    if(ctx.rows.length===at+1)ctx.rows.splice(at,1);
+  }
+}
+/* 이 모델 파일을 만드는 시작점: 쓰는 코드 중 가장 위쪽 (다른 쓰는 코드가 부르지 않는 것) */
+function mkRootOf(g){
+  const sd=bridgeSides({g,w:g.w||[],rd:g.rd||[]});
+  let ws=sd.ws.filter(u=>u.kind!=='sh');
+  const direct=[];for(const r of g.res)for(const x of r.uses)if(isW(x.op)&&x.u.kind!=='sh'&&!direct.includes(x.u))direct.push(x.u);
+  for(const u of direct)if(!ws.includes(u))ws.push(u);
+  const sc=new Map(ws.map(u=>{const m=mlReach([u]);return [u,m.algos.length*10+(m.ops.includes('학습(fit)')?5:0)+(m.champs.length?3:0)+(m.metrics.length?1:0)];}));
+  const best=Math.max(0,...sc.values());if(best>=5)ws=ws.filter(u=>sc.get(u)>=5);
+  const set=new Set(ws);
+  const top=ws.filter(u=>!u.inn.some(e=>set.has(e.from)&&e.kind!=='guess'));
+  const pick=(top.length?top:ws).sort((a,b)=>(a.kind==='module'?1:0)-(b.kind==='module'?1:0)||(b.res.length-a.res.length))[0];
+  // 모듈 최상위가 main() 한 줄만 부르면 그 main 으로
+  if(pick&&pick.kind==='module'){const m=pick.out.find(e=>e.kind==='call'&&e.to.kind==='func'&&set.has(e.to));if(m)return {root:m.to,sd};}
+  return {root:pick||null,sd};
+}
+function mkModels(){
+  return [...DB.resGroups.values()].filter(g=>g.kind==='file'&&g.art&&g.name.indexOf('{')<0&&g.res.some(r=>r.uses.some(x=>isW(x.op)&&x.u.kind!=='sh'))).sort((a,b)=>a.name<b.name?-1:1);
+}
+/* ---------- 화면 ---------- */
+function mkChevrons(stages,onclick){
+  const box=h('div',{class:'mkchev'});
+  stages.forEach((st,i)=>box.appendChild(h('div',{class:'mkcv'+(i===0?' first':''),title:MK_ST[st.k][1]+' — 누르면 해당 줄로 이동',style:'background:var('+MK_COLOR[st.k]+')',onclick:()=>onclick(st.k)},
+    h('b',{text:(i+1)+'. '+MK_ST[st.k][0]}),h('span',{text:st.n+'곳'}))));
+  return box;
+}
+function mkSummary(x){
+  const R=x.rows.filter(r=>r.t==='st'),by=k=>R.filter(r=>r.st===k);
+  const uniq=a=>[...new Set(a.filter(Boolean))];
+  const algos=uniq([].concat(...by('algo').map(r=>[].concat(r.algo||[]))));
+  const confAl=x.sec.get('algorithms')||x.sec.get('algos')||x.sec.get('models');
+  const metrics=uniq(by('eval').map(r=>r.metric));
+  const reads=uniq(by('read').map(r=>r.rp));
+  const saves=by('save'),own=saves.find(r=>r.own)||saves[0];
+  const filt=uniq(by('prep').filter(r=>/행만 남깁니다/.test(r.txt)).map(r=>r.txt.replace(/ 행만 남깁니다$/,' 행')));
+  const tgt=x.sec.get('target')||x.sec.get('label');
+  const champ=by('champ').find(r=>/고릅니다/.test(r.txt))||by('champ')[0];
+  const lower=by('eval').some(r=>r.lower);
+  const name=x.g?glossOf(x.g.name):null;
+  return {algos,confAl,metrics,reads,own,filt,tgt,champ,lower,name,split:by('split')[0],tune:by('tune')[0]};
+}
+function mkStory(x,sm){
+  const p=[];
+  if(sm.name||x.g)p.push('이 모델('+(sm.name||x.g.name)+')은');else p.push('이 코드('+uLabel(x.root)+')는');
+  if(sm.reads.length)p.push(sm.reads.map(r=>baseName(r)).join(', ')+' 데이터를 읽어');
+  if(sm.filt.length)p.push(sm.filt.join(', ')+'만 남긴 뒤');
+  if(sm.split)p.push('학습용과 검증용으로 나누고,');
+  if(sm.tune)p.push('하이퍼파라미터를 탐색하며');
+  const al=sm.algos.length?sm.algos:sm.confAl&&sm.confAl.list?sm.confAl.list:[];
+  if(al.length>1)p.push(al.join(' · ')+' '+al.length+'가지 후보를 각각 학습한 다음');
+  else if(al.length===1)p.push(al[0]+' 모델을 학습한 다음');
+  else p.push('모델을 학습한 다음');
+  if(sm.metrics.length)p.push(sm.metrics.join(', ')+' 점수로 평가해');
+  if(sm.champ)p.push('점수가 가장 '+(sm.lower?'낮은':'좋은')+' 것을 챔피언으로 골라');
+  p.push(sm.own?baseName(sm.own.rp)+' 로 저장합니다.':'저장합니다.');
+  return p.join(' ');
+}
+function renderMk(head,tool,view,sel){
+  const models=mkModels();
+  let g=sel.g||null,root=sel.u||null,sd=null;
+  if(g&&!root){const r=mkRootOf(g);root=r.root;sd=r.sd;}
+  head.appendChild(h('span',{class:'bd ml',text:'MK'}));
+  head.appendChild(h('span',{class:'ttl',text:'모델 만드는 과정'}));
+  head.appendChild(h('span',{class:'sub',text:g?g.name:root?uLabel(root):''}));
+  tool.classList.remove('hide');
+  if(models.length){const s=h('select',{onchange:e=>{const ng=models[+e.target.value];if(ng)select({t:'mk',g:ng},true);}});
+    s.appendChild(h('option',{value:-1,text:'— 모델 파일 선택 —'}));
+    models.forEach((m,i)=>{const gl=glossOf(m.name);s.appendChild(h('option',Object.assign({value:i,text:m.name+(gl?'  ('+gl+')':'')},m===g?{selected:''}:{})));});
+    tool.appendChild(h('label',null,'모델 ',s));}
+  tool.appendChild(h('span',{style:'color:var(--mute)',text:'모델 파일을 만드는 코드를 실제 실행 순서대로 따라가며, 머신러닝 단계마다 쉬운 말로 풀어 씁니다.'}));
+  if(!root){view.appendChild(h('div',{class:'empty',text:models.length?'위에서 모델 파일을 고르세요.':'모델 파일(.pkl · .joblib 등)을 만드는 코드를 찾지 못했습니다.'}));return;}
+  const x=mkExplain(root,g),sm=mkSummary(x);
+  const wrap=h('div',{class:'mkwrap'});view.appendChild(wrap);
+  // 한 줄 요약
+  wrap.appendChild(h('div',{class:'box mkstory'},h('h3',{text:'한눈에 보기'}),h('div',{class:'mkp',text:mkStory(x,sm)}),
+    h('div',{class:'note',text:'※ 어떤 알고리즘이 챔피언이 되는지는 학습할 때의 검증 점수로 정해지므로 코드만으로는 알 수 없습니다. 실제 결과는 학습 로그를 확인하세요.'})));
+  // 단계 그림
+  const cnt=new Map();for(const r of x.rows)if(r.t==='st')cnt.set(r.st,(cnt.get(r.st)||0)+1);
+  const stages=MK_ORDER.filter(k=>cnt.has(k)).map(k=>({k,n:cnt.get(k)}));
+  if(stages.length){const goSt=k=>{const el=wrap.querySelector('[data-st="'+k+'"]');if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200);}};
+    wrap.appendChild(h('div',{class:'box'},h('h3',{text:'만드는 단계'}),mkChevrons(stages,goSt),h('div',{class:'note',text:'단계를 누르면 아래 설명의 해당 줄로 이동합니다.'})));}
+  // 요약 카드
+  const kv=[];
+  if(sm.name||x.g)kv.push(['모델',[sm.name,x.g&&x.g.name].filter(Boolean).join('  ·  ')]);
+  if(sm.reads.length)kv.push(['입력 데이터',sm.reads.join('\n')]);
+  if(sm.tgt)kv.push(['정답 (맞히려는 값)',sm.tgt.v]);
+  if(sm.filt.length)kv.push(['학습 대상',sm.filt.join(', ')]);
+  else if(x.segs.length&&x.rows.some(r=>r.t==='cond'&&r.c&&r.c.v===false))kv.push(['학습 대상','행을 거르지 않고 전체 데이터 사용 ('+x.segs.map(z=>G.seg.get(z)||z).join(', ')+')']);
+  if(sm.split)kv.push(['나누기',sm.split.txt.replace(/^.*?데이터를 /,'')]);
+  {const al=sm.algos.length?sm.algos.join(' · '):'';const ca=sm.confAl?sm.confAl.v+'  ('+baseName(sm.confAl.file)+')':'';if(al||ca)kv.push(['후보 알고리즘',[al,ca&&ca!==al?'설정: '+ca:''].filter(Boolean).join('\n')]);}
+  {const cm=x.sec.get('metric')||x.sec.get('scoring');if(sm.metrics.length||cm)kv.push(['평가 지표',[sm.metrics.join(', '),cm?'설정: '+cm.v:''].filter(Boolean).join('\n')]);}
+  if(sm.champ)kv.push(['챔피언 선정',sm.champ.txt]);
+  if(sm.own)kv.push(['저장 위치',sm.own.rp]);
+  {const es=entriesReaching(root);if(es.length)kv.push(['실행',es.slice(0,4).map(e=>e.label+((e.sched||[]).length?'  ⏱ '+e.sched.join(', '):'')).join('\n')]);}
+  if(x.g){const s2=sd||bridgeSides({g:x.g,w:x.g.w||[],rd:x.g.rd||[]});if(s2.rd.length)kv.push(['배포 후 읽는 코드',s2.rd.slice(0,4).map(u=>uLabel(u)+(u.file.proj?'  ['+u.file.proj+']':'')).join('\n')]);}
+  if(kv.length){const tb=h('table',{class:'mkkv'});for(const [k,v] of kv)tb.appendChild(h('tr',null,h('th',{text:k}),h('td',{text:v})));wrap.appendChild(h('div',{class:'box'},h('h3',{text:'요약'}),tb));}
+  // 설정 항목
+  if(x.sec.size){const tb=h('table',{class:'mx'});tb.appendChild(h('tr',null,['항목','값','뜻','파일'].map(t=>h('th',{text:t}))));
+    for(const e of x.sec.values())tb.appendChild(h('tr',{style:'cursor:pointer',onclick:()=>focusDetail({t:'file',path:e.file,line:e.l})},h('td',{style:'font-family:var(--mono)',text:x.kind+'.'+e.key}),h('td',{style:'font-family:var(--mono)',text:short(e.v,80)}),h('td',{text:CONF_KO[e.key.toLowerCase()]||''}),h('td',{style:'color:var(--mute)',text:baseName(e.file)+(e.l?':'+e.l:'')})));
+    wrap.appendChild(h('div',{class:'box'},h('h3',{text:'학습 설정 ('+x.kind+' 항목)'}),h('div',{class:'note',style:'margin-bottom:6px',text:'설정 파일에서 모델 이름('+x.kind+')으로 된 항목입니다. 코드가 이 값을 읽어 학습 방식을 정합니다.'}),tb));}
+  // 실행 경로
+  {const cb=h('div',{class:'box'},h('h3',{text:'어떻게 실행되나'}));
+    if(x.rb.best&&root.params&&root.params.some(p=>p.name!==root.selfName)){const c=x.rb.best,cs=c.cs;cb.appendChild(h('div',{class:'mkcall',onclick:()=>focusDetail({t:'file',path:cs.u.file.path,line:cs.rec.l})},
+      h('span',{text:'호출: '}),unitChip(cs.u),h('code',{text:' L'+cs.rec.l+'  '+mkSrcLine(cs.u.file.path,cs.rec.l)}),
+      c.loops.length?h('div',{class:'mkctx',text:'반복: '+c.loops.join(' · ')}):null,
+      c.m.size?h('div',{class:'mkctx',text:'이 모델에서는 '+[...c.m].map(([k,v])=>k+' = '+qv(v)+(glossOf(v)?' ('+glossOf(v)+')':'')).join(', ')}):null));}
+    cb.appendChild(chainBox(root,0));wrap.appendChild(cb);}
+  // 단계별 설명
+  const lst=h('div',{class:'box'},h('h3',{text:'코드 순서대로 풀어 보기'}),h('div',{class:'note',style:'margin-bottom:8px',text:'시작 함수 '+uLabel(root)+' 부터 호출을 따라 들어가며 학습에 관련된 줄만 추렸습니다. 줄을 누르면 오른쪽에 원본 코드가 열립니다. 공통 · 유틸 함수(로그 · 파일 저장 도우미 등)는 안으로 들어가지 않습니다.'}));
+  let no=0;
+  for(const r of x.rows){
+    const pad={style:'margin-left:'+(r.ind*22)+'px'};
+    const goSrc=()=>focusDetail({t:'file',path:r.path,line:r.l});
+    if(r.t==='call'){lst.appendChild(h('div',Object.assign({class:'mkrow call',onclick:()=>{if(r.again)goSrc();else focusDetail({t:'u',u:r.u,root:true});}},pad),
+      h('span',{class:'mkarr',text:'↳'}),h('span',{class:'mkfn',text:uLabel(r.u)}),r.u.sum?h('span',{class:'mkdoc',text:' — '+r.u.sum}):null,
+      r.bl.length?h('span',{class:'tag',title:'이 모델에서 넘어가는 값',text:r.bl.join(', ')}):null,r.again?h('span',{class:'mkdim',text:' (위에서 설명한 함수)'}):null));continue;}
+    if(r.t==='loop'){
+      const v=r.vals&&r.vals.length?' ('+r.vals.map(z=>z===r.pick?'['+z+']':z).join(', ')+')':'';
+      lst.appendChild(h('div',Object.assign({class:'mkrow ctl',onclick:goSrc},pad),h('span',{class:'mkctl',text:'반복'}),
+        h('span',{text:r.kw==='for'?(r.tg.join(', ')||'항목')+' 마다 아래를 반복합니다'+v:'조건이 맞는 동안 아래를 반복합니다'}),
+        r.pick?h('span',{class:'tag ml',text:'이 모델: '+r.pick+(glossOf(r.pick)?' ('+glossOf(r.pick)+')':'')}):null,h('code',{class:'mksrc',text:'L'+r.l+'  '+r.kw+' '+short(r.head,70)})));continue;}
+    if(r.t==='cond'){
+      const st=r.c&&r.c.v===true?['tag ok','이 모델은 해당 → 실행']:r.c&&r.c.v===false?['tag','이 모델은 해당 없음 → 건너뜀'+(r.skipped?' ('+r.skipped+'줄)':'')]:['tag','조건에 따라'];
+      lst.appendChild(h('div',Object.assign({class:'mkrow ctl'+(r.c&&r.c.v===false?' off':''),onclick:goSrc},pad),h('span',{class:'mkctl',text:'조건'}),
+        h('span',{text:(r.kw==='else'?'그 밖의 경우':r.kw==='elif'?'아니고 '+r.head+' 이면':r.head+' 이면')}),r.c&&r.c.name?h('span',{class:'mkdim',text:'  ('+r.c.name+' = '+qv(r.c.val)+')'}):null,h('span',{class:st[0],text:st[1]})));continue;}
+    no++;
+    lst.appendChild(h('div',Object.assign({class:'mkrow mkst','data-st':r.st,onclick:goSrc},pad),
+      h('span',{class:'mkno',text:no}),h('span',{class:'mkchip',style:'background:var('+MK_COLOR[r.st]+')',text:MK_ST[r.st][0]}),
+      h('div',{class:'mkbody'},h('div',{class:'mktx'+(r.own?' own':''),text:r.txt}),h('code',{class:'mksrc',text:baseName(r.path)+':'+r.l+'  '+short(mkSrcLine(r.path,r.l),120)}))));
+  }
+  if(!no)lst.appendChild(h('div',{class:'empty',text:'학습 단계로 보이는 코드를 찾지 못했습니다. "흐름" 탭에서 호출 관계를 확인하세요.'}));
+  wrap.appendChild(lst);
+  if(x.g){const lb=lineageBox(x.g);if(lb){lb.querySelector('h3').textContent='만든 뒤: 파일 이동 · 배포 경로';wrap.appendChild(lb);}}
+  focusDetail({t:'u',u:root,root:true});
 }
 
 /* =====================================================================
