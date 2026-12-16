@@ -204,6 +204,15 @@ body.locked>*:not(#lock){display:none!important}
 .djk{display:inline-block;width:14px;margin-right:6px;font-size:10px;font-weight:700;color:var(--mute)}.djv{float:right}
 .djempty{padding:12px;color:var(--mute);font-size:12px}
 .djhead{font-family:var(--mono)}
+.djpane{flex:1;display:flex;flex-direction:column;min-height:0}
+.djtabs{display:flex;gap:4px;padding:6px 10px 0;border-bottom:1px solid var(--line)}
+.djtab{border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;padding:4px 12px;font-size:12px;background:transparent;margin-bottom:-1px}
+.djtab.on{background:var(--panel);font-weight:600;border-bottom:1px solid var(--panel)}
+.djnote{padding:8px 12px;font-size:12px;line-height:1.6;color:var(--mute)}
+.djjq{display:flex;gap:6px;align-items:center;padding-right:10px}.djjq .djfilt{flex:1;margin-bottom:6px}.djjq button{margin-bottom:6px;white-space:nowrap}
+.djjar{padding:7px 12px;border-top:1px solid var(--line)}.djjar.inc{background:rgba(34,160,90,.08)}
+.djjn{font-size:12.5px;word-break:break-all}.djdir{font-size:11px;word-break:break-all;margin:1px 0 4px}
+.djja{display:flex;gap:10px;align-items:center;font-size:12px}.djja button{font-size:11.5px;padding:1px 10px}
 .djhelp{white-space:normal;font:13px/1.7 var(--sans,inherit);padding:18px 22px;max-width:760px}.djhelp ol{padding-left:20px}
 pre.src .l.chg{box-shadow:inset 3px 0 var(--accent)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50}
@@ -286,7 +295,7 @@ svg text{font-family:var(--mono);font-size:11.5px;fill:var(--text)}
       <li>메서드·클래스 위의 주석(Javadoc)과 본문 주석, SQL XML 주석을 흐름에 함께 표시하고 주석 내용으로도 검색됩니다.</li>
       <li>"소스 검색"으로 모든 소스에서 문자열을 찾고, 그 줄이 어느 화면(URL)에서 어떤 경로로 실행되는지 확인할 수 있습니다.</li>
       <li>XPLATFORM 화면(.xfdl / .xjs)이 함께 있으면 화면 버튼 → 스크립트 함수 → 서버 URL → Controller 까지 이어서 보여줍니다.</li>
-      <li>상단 "디컴파일"로 .class · .jar 를 Java 소스로 되돌려 보고 복사·저장할 수 있습니다(프로젝트를 열지 않아도 사용 가능).</li>
+      <li>상단 "디컴파일"로 .class · .jar · .war 를 Java 소스로 되돌려 보고 복사·저장할 수 있습니다. 프로젝트 안 jar(WEB-INF/lib 등)는 목록으로 보여 주고, 골라서 흐름 분석에 포함할 수 있습니다.</li>
       <li>.java / .xml 파일을 읽어 URL → Controller → Service → DAO → SQL → 테이블 흐름을 구성합니다.</li>
       <li>온라인·배치 프로젝트가 함께 들어 있는 상위 폴더(trunk 등)를 골라도 됩니다. 프로젝트별로 나누어 보여주고, 배치 작업 정의(XML)·SQL*Loader 제어파일(.ctl)도 읽습니다.</li>
       <li>properties · 쉘 스크립트 · 그 밖의 XML 은 "소스 검색"과 "파일" 탭에서 찾아볼 수 있습니다.</li>
@@ -1048,7 +1057,7 @@ function buildModel(){
       addE('UI',(c.sum?c.sum+' ('+c.simple+')':c.simple)+' › '+(ev.text||ev.comp)+' '+ev.event,'',l[0]);}}
   // 호출자를 찾지 못한 public 메서드 = 프레임워크·설정이 직접 부르는 진입 후보
   {const NOTOP=/^(toString|equals|hashCode|compareTo|compare|clone|finalize|afterPropertiesSet|destroy|init|close|mapRow|setApplicationContext|setBeanFactory)$/;
-  for(const c of db.classes){if(c.kind!=='class'||c.ui||c.layer==='model'||c.layer==='util')continue;
+  for(const c of db.classes){if(c.kind!=='class'||c.ui||c.layer==='model'||c.layer==='util'||/\.jar!\//.test(c.file||''))continue; // jar 안 클래스는 라이브러리라 진입 후보에서 뺀다
     for(const m of c.methods){if(m.entries.length||m.inn.length||m.acc||m.abstract||!m.out.length||!m.mods.includes('public')||m.mods.includes('static')||NOTOP.test(m.name))continue;
       if(m.params.length===1&&/^set[A-Z]/.test(m.name)&&c.fields[decap(m.name.slice(3))])continue;
       addE('TOP',c.simple+'.'+m.name+'()','',m);db.nTop++;}}}
@@ -1088,12 +1097,16 @@ function decode(buf,mode,path){
 }
 const tick=()=>new Promise(r=>setTimeout(r,0));
 function progress(r,msg){const p=$('prog');p.style.display='block';p.firstElementChild.style.width=Math.round(r*100)+'%';$('pmsg').textContent=msg||'';}
-async function analyze(items,name){
-  // items: [{path, read:()=>Promise<string>}]
+async function analyze(items,name,jars){
+  // items: [{path, read:()=>Promise<string>}]   jars: 프로젝트 안의 .jar [{path,name,size,file:()=>Promise<File>}]
   const t0=performance.now();
-  DB=newDB();DB.name=name;LAST={items,name};_pj.clear();
-  const use=items.filter(f=>useFile(f.path));
-  if(!use.length){progress(0,'분석할 .java / .xml / .xfdl 파일을 찾지 못했습니다.');return;}
+  jars=jars||(LAST&&LAST.jars)||[];
+  DB=newDB();DB.name=name;DB.jars=jars;LAST={items,name,jars};_pj.clear();
+  {const bj=$('btnDj');if(bj)bj.textContent=jars.length?'디컴파일 (jar '+jars.length+')':'디컴파일';}
+  // "흐름 분석에 포함"을 고른 jar 는 디컴파일한 소스를 일반 Java 파일처럼 함께 분석한다
+  DB.jarInc=[...JAR_INC].filter(p=>JAR_SRC.has(p));
+  const use=items.filter(f=>useFile(f.path)).concat(...DB.jarInc.map(p=>JAR_SRC.get(p)));
+  if(!use.length){progress(0,'분석할 .java / .xml / .xfdl 파일을 찾지 못했습니다.'+(jars.length?' (jar '+jars.length+'개는 찾았습니다. 상단 "디컴파일"에서 열어 볼 수 있습니다.)':''));return;}
   {const rs=new Set();for(const f of use){const m=/^(.*?)\/src\//.exec(f.path);if(m)rs.add(m[1]);else if(/\/pom\.xml$/.test(f.path))rs.add(f.path.slice(0,f.path.lastIndexOf('/')));}
    DB.roots=[...rs].sort((a,b)=>b.length-a.length);}
   showWelcome(true);
@@ -1124,18 +1137,28 @@ async function fromInput(files){
   const mode=$('enc').value;
   const items=Array.from(files).map(f=>{const p=(f.webkitRelativePath||f.name).replace(/\\/g,'/');return {path:p,read:async()=>decode(await f.arrayBuffer(),mode,p)};});
   const name=items.length?items[0].path.split('/')[0]:'';
-  await analyze(items,name);
+  const jars=[];Array.from(files).forEach((f,i)=>{const p=items[i].path;if(JAR_FILE.test(p))jars.push({path:p,name:f.name,size:f.size,file:async()=>f});});
+  JAR_INC.clear();JAR_SRC.clear();
+  await analyze(items,name,jars);
 }
+/* 프로젝트 안 jar: 디컴파일 화면에서 열거나, 골라서 흐름 분석에 포함한다 */
+const JAR_FILE=/\.jar$/i,JAR_SKIP=/(^|\/)(\.git|\.svn|node_modules|\.metadata|classes)\//;
+const JAR_INC=new Set(),JAR_SRC=new Map();
 async function fromDrop(dt){
-  const mode=$('enc').value,items=[];
+  const mode=$('enc').value,items=[],jars=[];
   const roots=Array.from(dt.items).map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
   progress(0,'폴더 읽는 중…');
-  async function walk(en,top){
+  async function walk(en,top,jarOnly){
+    if(en.isFile&&JAR_FILE.test(en.name)){const p=en.fullPath.replace(/^\//,'');if(!JAR_SKIP.test(p)){const f=await new Promise((res,rej)=>en.file(res,rej));jars.push({path:p,name:en.name,size:f.size,file:async()=>f});}return;}
+    if(jarOnly){if(en.isDirectory&&!JAR_SKIP.test(en.fullPath+'/')){const rd=en.createReader();for(;;){const batch=await new Promise((res,rej)=>rd.readEntries(res,rej));if(!batch.length)break;for(const c of batch)await walk(c,false,true);}}return;}
     if(en.isFile){if(SRC_EXT.test(en.name)||MAP_FILE.test(en.name))items.push({path:en.fullPath.replace(/^\//,''),read:()=>new Promise((res,rej)=>en.file(async f=>{try{res(decode(await f.arrayBuffer(),mode,en.fullPath.replace(/^\//,'')));}catch(e){rej(e);}},rej))});}
-    else if(en.isDirectory&&(top||!skipDir(en.fullPath.replace(/^\/[^\/]*\//,'')+'/'))){const rd=en.createReader();for(;;){const batch=await new Promise((res,rej)=>rd.readEntries(res,rej));if(!batch.length)break;for(const c of batch)await walk(c);}}
+    else if(en.isDirectory){const sk=!top&&skipDir(en.fullPath.replace(/^\/[^\/]*\//,'')+'/');
+      // 건너뛰는 폴더(lib · target 등)도 jar 는 모은다
+      const rd=en.createReader();for(;;){const batch=await new Promise((res,rej)=>rd.readEntries(res,rej));if(!batch.length)break;for(const c of batch)await walk(c,false,sk);}}
   }
   for(const r of roots)await walk(r,true);
-  await analyze(items,roots[0]?roots[0].name:'');
+  JAR_INC.clear();JAR_SRC.clear();
+  await analyze(items,roots[0]?roots[0].name:'',jars);
 }
 
 /* =====================================================================
@@ -2080,7 +2103,7 @@ function renderClass(view,c){
 function renderDash(view){
   const cards=h('div',{class:'cards'});
   const card=(n,l)=>cards.appendChild(h('div',{class:'card'},h('div',{class:'n',text:String(n)}),h('div',{class:'l',text:l})));
-  card(DB.nJava,'Java 파일');card(DB.nXml,'설정/SQL XML');if(DB.nEtc)card(DB.nEtc,'기타 파일(검색·열람용)');if(DB.nUi){card(DB.nUi,'화면/스크립트(xfdl·xjs)');card(DB.uiMiss,'화면→서버 미연결 URL');}{const ns=DB.classes.filter(isScr).length,nu=DB.entries.filter(e=>e.kind==='UI').length;if(ns)card(ns,'화면');card(DB.classes.length-ns,'BIZ 클래스(Java)');card(DB.methods.length,'메서드·함수');card(DB.entries.length-DB.nTop-nu,'서버 진입점(URL·거래ID·배치)');if(nu)card(nu,'화면 이벤트');}if(DB.nTop)card(DB.nTop,'호출자 없는 메서드(진입 후보)');if(DB.jobs.length)card(DB.jobs.length,'배치 작업 정의');card(DB.sqls.length,'SQL');card(DB.tables.size,'테이블');card(DB.unresolved,'해석 못한 호출');if(DB.sqlKeys&&DB.sqlKeys.length)card(DB.sqlMiss.length,'SQL ID 불일치 의심');
+  {const nj=(DB.jarInc||[]).reduce((a,p)=>a+(JAR_SRC.get(p)||[]).filter(x=>/\.java$/.test(x.path)).length,0);card(DB.nJava-nj,'Java 파일');if(DB.jarInc&&DB.jarInc.length)card(nj,'jar에서 디컴파일해 포함한 클래스 ('+DB.jarInc.map(p=>p.split('/').pop()).join(', ')+')');}card(DB.nXml,'설정/SQL XML');if(DB.nEtc)card(DB.nEtc,'기타 파일(검색·열람용)');if(DB.nUi){card(DB.nUi,'화면/스크립트(xfdl·xjs)');card(DB.uiMiss,'화면→서버 미연결 URL');}{const ns=DB.classes.filter(isScr).length,nu=DB.entries.filter(e=>e.kind==='UI').length;if(ns)card(ns,'화면');card(DB.classes.length-ns,'BIZ 클래스(Java)');card(DB.methods.length,'메서드·함수');card(DB.entries.length-DB.nTop-nu,'서버 진입점(URL·거래ID·배치)');if(nu)card(nu,'화면 이벤트');}if(DB.nTop)card(DB.nTop,'호출자 없는 메서드(진입 후보)');if(DB.jobs.length)card(DB.jobs.length,'배치 작업 정의');card(DB.sqls.length,'SQL');card(DB.tables.size,'테이블');card(DB.unresolved,'해석 못한 호출');if(DB.sqlKeys&&DB.sqlKeys.length)card(DB.sqlMiss.length,'SQL ID 불일치 의심');
   view.appendChild(cards);
   view.appendChild(h('p',{class:'note',text:'왼쪽 목록에서 진입점(URL)이나 메서드를 고르면 호출 흐름이 그려집니다. 분석 시간 '+DB.ms+'ms.'}));
   const g=h('div',{class:'grid2'});view.appendChild(g);
@@ -4232,6 +4255,38 @@ function djTextBytes(t){
   return null;
 }
 
+/* ---------- 프로젝트 jar: 목록(중앙 디렉터리만 읽음) · 흐름 분석용 디컴파일 ---------- */
+async function djZipNames(file){
+  const st=Math.max(0,file.size-65557),tail=new Uint8Array(await file.slice(st).arrayBuffer()),dv=new DataView(tail.buffer);let e=-1;
+  for(let i=tail.length-22;i>=0;i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break;}
+  if(e<0)throw new Error('zip/jar 형식이 아닙니다');
+  const n=dv.getUint16(e+10,true),sz=dv.getUint32(e+12,true),off=dv.getUint32(e+16,true);
+  const cd=new Uint8Array(await file.slice(off,off+sz).arrayBuffer()),cv=new DataView(cd.buffer),td=new TextDecoder('utf-8'),names=[];
+  for(let p=0,k=0;k<n&&p+46<=cd.length&&cv.getUint32(p,true)===0x02014b50;k++){const nl=cv.getUint16(p+28,true),xl=cv.getUint16(p+30,true),cl=cv.getUint16(p+32,true);names.push(td.decode(cd.subarray(p+46,p+46+nl)));p+=46+nl+xl+cl;}
+  return names;
+}
+async function djJarIndex(onProg){
+  const js=(DB&&DB.jars)||[];
+  for(let i=0;i<js.length;i++){const j=js[i];if(j.classes||j.err)continue;if(onProg&&i%5===0){onProg(i,js.length);await tick();}
+    try{j.classes=(await djZipNames(await j.file())).filter(n=>/\.class$/i.test(n)&&!n.includes('$')&&!/module-info\.class$/.test(n)).map(n=>n.slice(0,-6));}
+    catch(e){j.err=e.message;j.classes=[];}}
+  return js;
+}
+/* jar 하나를 통째로 디컴파일해 분석용 가상 .java 파일 목록으로 만든다 (경로: jar경로!/패키지/클래스.java) */
+async function djJarSources(j,onProg){
+  if(JAR_SRC.has(j.path))return JAR_SRC.get(j.path);
+  const f=await j.file(),ents=djUnzip(await f.arrayBuffer(),n=>/\.class$/i.test(n)&&!/(^|\/)module-info\.class$/.test(n)||/\.(xml|xsql)$/i.test(n)&&!/^META-INF\/maven\//.test(n)),all=new Map(),items=[];
+  const mode=(($('enc')||{}).value)||'auto';
+  for(const x of ents){if(!x.data)continue;
+    if(/\.class$/i.test(x.name)){try{const cf=djParse(x.data);all.set(cf.name,cf);}catch(e){}}
+    else if(x.data.length<2e6){const p=j.path+'!/'+x.name,text=decode(x.data.buffer,mode,p);items.push({path:p,jar:j.path,read:async()=>text});}} // jar 안 SQL 매퍼·설정 XML
+  const names=[...all.keys()].filter(n=>!djIsNested(all,n)).sort();
+  for(let i=0;i<names.length;i++){if(i%25===0){onProg&&onProg(i,names.length);await tick();}
+    let t;try{t=djDecompile(all,names[i],{});}catch(e){t='// '+names[i]+' 디컴파일 실패: '+e.message+'\n';}
+    const text=t;items.push({path:j.path+'!/'+names[i]+'.java',jar:j.path,read:async()=>text});}
+  JAR_SRC.set(j.path,items);return items;
+}
+
 /* ---------- 디컴파일러 화면 ---------- */
 const DJ_UI={all:new Map(),src:new Map(),errs:[],sel:null,cache:new Map()};
 const DJ_OPT_DEF={lines:false,view:'java',enc:'utf-8',inner:false};
@@ -4275,12 +4330,63 @@ function openDecomp(){
     dl(djZip(files),(S.zipName||'decompiled').replace(/\.(jar|zip|war|ear)$/i,'')+'_src.zip');
     say(names.length+'개 클래스를 zip 으로 저장했습니다'+(fail?' (디컴파일 실패 '+fail+'개는 오류 내용을 담아 저장)':'')+'.');}},'전체 zip 저장');
   const clearBtn=h('button',{onclick:()=>{S.all.clear();S.src.clear();S.errs=[];S.sel=null;S.cache.clear();S.zipName='';ta.value='';say('');renderList();show();}},'모두 지우기');
-  const left=h('div',{class:'djleft'},
-    h('div',{class:'fph'},'입력 ',cnt,h('span',{class:'sp'}),clearBtn),
+  const hasJ=!!(DB&&DB.jars&&DB.jars.length);
+  const tabIn=h('button',{class:'djtab on',onclick:()=>tab('in')},'직접 넣기'),tabJ=h('button',{class:'djtab',onclick:()=>tab('jar')},'프로젝트 jar '+(hasJ?DB.jars.length:0));
+  const paneIn=h('div',{class:'djpane'},
     h('div',{class:'djdrop',onclick:()=>fin.click()},
       h('b',{text:'.class / .jar 파일을 여기로 끌어다 놓기'}),h('br'),'또는 눌러서 파일 선택 (여러 개 가능)',h('br'),
-      h('span',{class:'fdet',text:'익명·내부 클래스(Outer$1.class 등)도 함께 넣으면 바깥 클래스 안에 합쳐 보여 줍니다.'})),fin,
-    ta,msg,filt,list);
+      h('span',{class:'fdet',text:'jar · war · ear · zip 은 안의 class 를 모두 읽습니다(war 안 WEB-INF/lib 의 jar 포함). 익명·내부 클래스(Outer$1.class 등)는 바깥 클래스 안에 합쳐 보여 줍니다.'})),fin,
+    ta,filt,list);
+  const jq=h('input',{type:'text',class:'djfilt',placeholder:'jar 이름 또는 클래스 이름 (예: CommonDAO)',spellcheck:'false',oninput:()=>renderJars()});
+  const jlist=h('div',{class:'djlist'}),pend=new Set(JAR_INC);
+  const applyBtn=h('button',{class:'pri hide',title:'체크한 jar 를 디컴파일해 프로젝트 소스와 함께 다시 분석합니다',onclick:()=>applyInc()},'적용 (다시 분석)');
+  const paneJ=h('div',{class:'djpane hide'},
+    h('div',{class:'djnote'},'선택한 프로젝트 폴더에서 찾은 jar 입니다. ',h('b',{text:'열기'}),'로 클래스를 보거나, ',h('b',{text:'흐름 분석에 포함'}),'을 체크하고 적용하면 jar 안 클래스도 소스처럼 분석해 화면 → 업무 → 공통 jar 까지 흐름이 이어집니다.'),
+    h('div',{class:'djjq'},jq,applyBtn),jlist);
+  const left=h('div',{class:'djleft'},
+    h('div',{class:'fph'},'입력 ',cnt,h('span',{class:'sp'}),clearBtn),
+    hasJ?h('div',{class:'djtabs'},tabIn,tabJ):null,msg,paneIn,paneJ);
+  let jReady=false;
+  async function tab(k){
+    tabIn.classList.toggle('on',k==='in');tabJ.classList.toggle('on',k==='jar');paneIn.classList.toggle('hide',k!=='in');paneJ.classList.toggle('hide',k!=='jar');
+    if(k==='jar'){if(!jReady){jlist.textContent='jar 목록 읽는 중…';await djJarIndex((i,n)=>{jlist.textContent='jar 목록 읽는 중… '+i+'/'+n;});jReady=true;}renderJars();jq.focus();}
+  }
+  const kb=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
+  function renderJars(){
+    if(!hasJ)return;const q=jq.value.trim().toLowerCase();jlist.innerHTML='';let shown=0;
+    const js=[...DB.jars].sort((a,b)=>a.name.localeCompare(b.name));
+    for(const j of js){
+      const hitJar=!q||j.path.toLowerCase().includes(q);
+      const hits=q&&j.classes?j.classes.filter(c=>c.slice(c.lastIndexOf('/')+1).toLowerCase().includes(q)):[];
+      if(!hitJar&&!hits.length)continue;if(++shown>400)break;
+      const dir=j.path.slice(0,j.path.lastIndexOf('/')+1);
+      const chk=h('input',Object.assign({type:'checkbox',onchange:e=>{if(e.target.checked)pend.add(j.path);else pend.delete(j.path);syncApply();}},pend.has(j.path)?{checked:''}:{}));
+      jlist.appendChild(h('div',{class:'djjar'+(JAR_INC.has(j.path)?' inc':'')},
+        h('div',{class:'djjn'},h('b',{text:j.name}),h('span',{class:'fdet',text:' '+kb(j.size)+(j.classes?' · 클래스 '+j.classes.length+'개':'')+(j.err?' · 읽기 오류: '+j.err:'')+(JAR_INC.has(j.path)?' · 분석에 포함됨':'')})),
+        h('div',{class:'fdet djdir',text:dir,title:j.path}),
+        h('div',{class:'djja'},h('button',{onclick:()=>openJar(j)},'열기'),h('label',{title:'체크 후 위쪽 "적용"을 누르면 이 jar 의 클래스를 디컴파일해 흐름 분석에 넣습니다'},chk,' 흐름 분석에 포함'))));
+      for(const c of hits.slice(0,10))jlist.appendChild(h('div',{class:'djit',title:c.replace(/\//g,'.'),onclick:()=>openJar(j,c)},h('span',{class:'djk',text:'C'}),c.slice(c.lastIndexOf('/')+1),h('span',{class:'fdet',text:'  '+c.slice(0,c.lastIndexOf('/')).replace(/\//g,'.')})));
+      if(hits.length>10)jlist.appendChild(h('div',{class:'djempty',text:'… 외 '+(hits.length-10)+'개 (이름을 더 입력하세요)'}));
+    }
+    if(!shown)jlist.appendChild(h('div',{class:'djempty',text:q?'"'+jq.value+'" 과 맞는 jar · 클래스가 없습니다.':'jar 가 없습니다.'}));
+  }
+  function syncApply(){const same=pend.size===JAR_INC.size&&[...pend].every(p=>JAR_INC.has(p));applyBtn.classList.toggle('hide',same);}
+  async function openJar(j,cls){
+    const f=await j.file();await addFiles([f],j.path);
+    if(cls&&S.all.has(cls)){S.sel=cls;renderList();show();}
+    tab('in');
+  }
+  async function applyInc(){
+    if(!LAST){say('먼저 프로젝트 폴더를 선택하세요.',true);return;}
+    const add=[...pend].filter(p=>!JAR_SRC.has(p)),big=DB.jars.filter(j=>add.includes(j.path)).reduce((a,j)=>a+(j.classes?j.classes.length:0),0);
+    if(big>3000&&!confirm('클래스 '+big+'개를 디컴파일해 분석에 넣습니다. 수십 초 이상 걸릴 수 있습니다. 계속할까요?'))return;
+    applyBtn.disabled=true;
+    try{for(const p of add){const j=DB.jars.find(x=>x.path===p);await djJarSources(j,(i,n)=>say(j.name+' 디컴파일 중… '+i+'/'+n));}}
+    catch(e){applyBtn.disabled=false;say('jar 를 읽지 못했습니다: '+e.message,true);return;}
+    JAR_INC.clear();for(const p of pend)JAR_INC.add(p);
+    for(const p of [...JAR_SRC.keys()])if(!JAR_INC.has(p))JAR_SRC.delete(p);
+    close();analyze(LAST.items,LAST.name,LAST.jars).catch(err=>progress(0,'오류: '+err.message));
+  }
   const ov=h('div',{id:'djov',class:'fmtov'},
     h('div',{class:'fmtbar'},h('b',{text:'Java 디컴파일러'}),h('span',{class:'fdet',text:'class → Java 소스 · 브라우저 안에서만 처리 (외부 통신·외부 라이브러리 없음)'}),
       h('span',{class:'grp'},'보기 ',viewSel),h('span',{class:'grp'},mkChk('lines','원본 줄 번호 주석','각 문장 앞에 원본 소스 줄 번호(LineNumberTable)를 /* 123 */ 형태로 붙입니다. 오류 로그의 줄 번호와 맞춰 볼 때 씁니다. 디버그 정보(줄 번호)가 있는 class 만 해당.')),
@@ -4301,21 +4407,28 @@ function openDecomp(){
     try{const cf=djParse(bytes);S.all.set(cf.name,cf);S.src.set(cf.name,srcName||name);return cf;}
     catch(err){S.errs.push(name+': '+err.message);return null;}
   }
-  async function addFiles(files){
-    if(!files.length)return;S.cache.clear();const before=S.all.size;S.errs=[];let first=null;
+  // zip · jar · war · ear: 안의 .class 와 (한 단계 안쪽) .jar 를 읽는다
+  async function addZip(label,buf,depth,firstRef){
+    const ents=djUnzip(buf,n=>/\.class$/i.test(n)&&!/(^|\/)module-info\.class$/.test(n)||depth===0&&/\.jar$/i.test(n));let nc=0;
+    for(let i=0;i<ents.length;i++){const x=ents[i];if(i%200===0){say(label.split('/').pop()+' 읽는 중… '+i+'/'+ents.length);await new Promise(r=>setTimeout(r,0));}
+      if(!x.data){S.errs.push(label+'!/'+x.name+': '+x.err);continue;}
+      if(/\.jar$/i.test(x.name)){try{nc+=await addZip(label+'!/'+x.name,x.data.buffer,depth+1,firstRef);}catch(e){S.errs.push(x.name+': '+e.message);}continue;}
+      const cf=addParsed(x.name,x.data,label+'!/'+x.name);if(cf){nc++;if(!firstRef.v)firstRef.v=cf.name;}}
+    if(!nc&&depth===0)S.errs.push(label.split('/').pop()+': 안에 .class 파일이 없습니다');
+    return nc;
+  }
+  async function addFiles(files,label){
+    if(!files.length)return;S.cache.clear();const before=S.all.size;S.errs=[];const fr={v:null};
     say('읽는 중…');
     for(const f of files){
-      const nm=f.rel||f.name;
+      const nm=label||f.rel||f.name;
       try{
         const buf=await f.arrayBuffer();const u=new Uint8Array(buf);
-        if(u[0]===0x50&&u[1]===0x4B){ // zip/jar
-          const ents=djUnzip(buf,n=>/\.class$/i.test(n)&&!/(^|\/)module-info\.class$/.test(n));S.zipName=f.name;
-          for(let i=0;i<ents.length;i++){const x=ents[i];if(i%200===0){say(f.name+' 읽는 중… '+i+'/'+ents.length);await new Promise(r=>setTimeout(r,0));}
-            if(!x.data){S.errs.push(x.name+': '+x.err);continue;}const cf=addParsed(x.name,x.data,f.name+'!/'+x.name);if(cf&&!first)first=cf.name;}
-          if(!ents.length)S.errs.push(f.name+': 안에 .class 파일이 없습니다');
-        }else{const cf=addParsed(nm,u,nm);if(cf&&!first)first=cf.name;}
+        if(u[0]===0x50&&u[1]===0x4B){S.zipName=f.name;await addZip(nm,buf,0,fr);}
+        else{const cf=addParsed(nm,u,nm);if(cf&&!fr.v)fr.v=cf.name;}
       }catch(err){S.errs.push(nm+': '+err.message);}
     }
+    const first=fr.v;
     const added=S.all.size-before;
     say((added?'클래스 '+added+'개를 읽었습니다.':'새로 읽은 클래스가 없습니다.')+(S.errs.length?' 읽지 못한 항목 '+S.errs.length+'개: '+S.errs.slice(0,3).join(' / ')+(S.errs.length>3?' …':''):''),!added);
     if(first){const t=tops();S.sel=t.includes(first)?first:topOf(first)||t[0];}
@@ -4380,6 +4493,7 @@ function openDecomp(){
   }
   document.body.appendChild(ov);document.addEventListener('keydown',esck,true);document.addEventListener('paste',onPaste,true);
   renderList();show();
+  if(hasJ&&!S.all.size)tab('jar');
 }
 
 /* ---------- 이벤트 (비밀번호 확인 뒤에만 연결) ---------- */
