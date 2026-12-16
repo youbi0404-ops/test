@@ -56,6 +56,12 @@ header .sp{flex:1}
 .filter{padding:8px;flex:none;border-bottom:1px solid var(--line)}
 .filter input{width:100%}
 .list{flex:1;overflow:auto;min-height:0}
+.tf{display:flex;gap:6px;align-items:center;padding:4px 8px;cursor:pointer;border-bottom:1px solid var(--line);font-size:12.5px;background:var(--panel2);user-select:none}
+.tf:hover{background:var(--hover)}.tf .car{width:10px;flex:none;color:var(--mute)}
+.tf .fn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.tf .fh,.tbar .fh{color:var(--mute);font-family:var(--mono);font-size:11px;flex:none}.tf .fc{color:var(--mute);font-size:11px;flex:none;min-width:24px;text-align:right}
+.tbar{display:flex;gap:4px;align-items:center;padding:4px 8px;border-bottom:1px solid var(--line)}.tbar button{font-size:11px;padding:1px 8px}.tbar .fh{margin-left:auto;font-family:var(--sans)}
+.li .t1 .tt{color:var(--mute);font-family:var(--sans);font-size:12px;overflow:hidden;text-overflow:ellipsis}
 .li{padding:5px 10px;cursor:pointer;border-bottom:1px solid var(--line);overflow:hidden}
 .li:hover{background:var(--hover)}
 .li.on{background:var(--sel)}
@@ -1145,65 +1151,112 @@ function showWelcome(busy){$('welcome').classList.remove('hide');$('app').classL
 function startUI(){
   $('welcome').classList.add('hide');$('app').classList.remove('hide');$('swrap').classList.remove('hide');$('btnFind').classList.remove('hide');$('btnMsg').classList.remove('hide');
   $('proj').textContent=DB.name?'📁 '+DB.name:'';$('proj').title=DB.name;
-  S.sel=null;S.hist=[];S.stab=DB.entries.length?'entry':'class';S.proj='';S.ek='';
+  S.sel=null;S.hist=[];S.stab=DB.classes.some(isScr)?'screen':srvEntries().length?'entry':'biz';S.topen={};S.tmode={};S.proj='';S.ek='';
   {const sp=$('spj');sp.innerHTML='';sp.appendChild(h('option',{value:''},'전체 프로젝트 ('+DB.projs.length+')'));for(const p of DB.projs)sp.appendChild(h('option',{value:p},p));sp.classList.toggle('hide',DB.projs.length<2);}
   renderSideTabs();renderSide();render();
   $('dbody').innerHTML='';$('dbody').appendChild(h('div',{class:'empty',text:'흐름에서 항목을 클릭하면 소스와 SQL이 여기에 표시됩니다.'}));
 }
-/* ---------- 좌측 목록 ---------- */
+/* ---------- 좌측 목록 (탐색기처럼 폴더로 묶어 보기) ---------- */
+const isScr=c=>!!c.ui;
+const srvEntries=()=>DB.entries.filter(e=>e.kind!=='UI');
+function sideDefs(){
+  const ns=DB.classes.filter(isScr).length,nb=DB.classes.length-ns;
+  const d=[];if(ns)d.push(['screen','화면',ns]);d.push(['biz','BIZ',nb],['entry','진입점',srvEntries().length],['sql','SQL',DB.sqls.length],['table','테이블',DB.tables.size],['file','전체 파일',DB.srcs.size]);
+  return d;
+}
 function renderSideTabs(){
-  const defs=[['entry','진입점',DB.entries.length],['class','클래스',DB.classes.length],['sql','SQL',DB.sqls.length],['table','테이블',DB.tables.size],['file','파일',DB.srcs.size]];
-  const el=$('stabs');el.innerHTML='';
-  for(const [k,l,n] of defs)el.appendChild(h('button',{class:S.stab===k?'on':'',onclick:()=>{S.stab=k;$('sq').value='';renderSideTabs();renderSide();}},l+' ',h('small',{text:String(n)})));
+  const defs=sideDefs(),el=$('stabs');el.innerHTML='';
+  if(!defs.some(d=>d[0]===S.stab))S.stab=defs[0][0];
+  const tip={screen:'XPLATFORM 화면(xfdl)과 공통 스크립트(xjs)를 폴더별로',biz:'Java 소스(Controller·Service·DAO·VO 등)를 패키지별로',entry:'서버 쪽 진입점: URL·거래ID·배치 작업·호출자 없는 메서드 (화면 이벤트는 "화면"에서)',sql:'SQL을 정의된 파일별로',table:'테이블을 이름 앞부분별로',file:'분석한 모든 파일을 폴더 그대로'};
+  for(const [k,l,n] of defs)el.appendChild(h('button',{class:S.stab===k?'on':'',title:tip[k],onclick:()=>{S.stab=k;$('sq').value='';renderSideTabs();renderSide();}},l+' ',h('small',{text:String(n)})));
+}
+/* 공통 트리: items 를 pathOf(item) 폴더 경로로 묶고, 하위 폴더가 하나뿐인 폴더는 a/b 처럼 합쳐서 보여준다 */
+function sideTree(box,tab,items,pathOf,leaf,opt){
+  opt=opt||{};const sep=opt.sep||'/',q=!!opt.q,mode=(S.tmode||{})[tab];
+  const root={k:'',name:'',kids:new Map(),items:[],n:0};
+  for(const it of items){let nd=root;nd.n++;for(const seg of pathOf(it)){let c=nd.kids.get(seg);if(!c){c={name:seg,k:nd.k+'\u0001'+seg,kids:new Map(),items:[],n:0};nd.kids.set(seg,c);}nd=c;nd.n++;}nd.items.push(it);}
+  const compact=(nd,d)=>{for(const [s,c0] of [...nd.kids]){let c=c0;while(!(opt.keepTop&&d===0)&&c.kids.size===1&&!c.items.length){const g=c.kids.values().next().value;g.name=c.name+sep+g.name;c=g;}nd.kids.set(s,c);compact(c,d+1);}};
+  compact(root,0);
+  let shown=0,more=0;const LIM=500;
+  const isOpen=(f,d)=>{const key=tab+f.k;if(q)return true;if(S.topen[key]!==undefined)return S.topen[key];if(mode==='open')return true;if(mode==='close')return false;return d===0||items.length<=80;};
+  const walk=(nd,d)=>{
+    const fs=[...nd.kids.values()].sort(opt.fsort||((a,b)=>a.name<b.name?-1:a.name>b.name?1:0));
+    for(const f of fs){
+      const open=isOpen(f,d),key=tab+f.k;
+      box.appendChild(h('div',{class:'tf'+(open?' op':''),style:'padding-left:'+(6+d*14)+'px',title:f.name,onclick:()=>{S.topen[key]=!open;renderSide();}},
+        h('span',{class:'car',text:open?'▾':'▸'}),h('span',{class:'fn',text:f.name.length>38?'…'+f.name.slice(-37):f.name}),opt.hint?h('span',{class:'fh',title:'이 폴더 화면 ID의 앞부분',text:opt.hint(f)||''}):null,h('span',{class:'fc',text:String(f.n)})));
+      if(open)walk(f,d+1);
+    }
+    for(const it of nd.items){if(shown>=LIM){more++;continue;}shown++;
+      const els=[].concat(leaf(it));els.forEach((el,i)=>{el.style.paddingLeft=(12+d*14+(i?16:0))+'px';box.appendChild(el);});}
+  };
+  walk(root,0);
+  if(more)box.appendChild(h('div',{class:'more',text:'… 외 '+more+'건 (필터로 좁혀 주세요)'}));
+  if(!items.length)box.appendChild(h('div',{class:'empty',text:'항목이 없습니다.'}));
+}
+const dirsOf=p=>{const a=p.split('/');a.pop();return a.length?a:['(최상위)'];};
+const LORD={screen:-1,controller:0,service:1,dao:2,etc:3,util:4,model:5};
+function clsLeaf(c){
+  const open=S.openCls===c,scr=isScr(c);
+  const nm=scr?c.simple.replace(/\.(xfdl|xjs)$/i,''):c.simple,title=scr?(c.ui.title||c.sum||''):c.sum||'';
+  const tag=scr?(c.lib?'스크립트 · ':'')+c.methods.length+' 함수'+(c.ui.events.length?' · 이벤트 '+c.ui.events.length:''):c.kind==='interface'?'interface':c.methods.length+' 메서드';
+  const out=[h('div',{class:'li'+(S.sel&&S.sel.cls===c?' on':''),onclick:()=>{S.openCls=open?null:c;select({t:'c',cls:c});}},
+    h('div',{class:'t1'},badge(c.layer),h('span',{text:nm,title:c.file}),title?h('span',{class:'tt',text:title}):null),
+    h('div',{class:'t2',text:tag+(DB.projs.length>1&&!S.proj&&!scr?'  ·  '+c.proj:'')}))];
+  if(open)for(const m of c.methods)out.push(h('div',{class:'li sub'+(S.sel&&S.sel.m===m?' on':''),onclick:()=>select({t:'m',m})},h('div',{class:'t1'},h('span',{text:m.name+'()'}),m.sum?h('span',{class:'tt',text:m.sum}):null,h('span',{class:'tag',text:'L'+m.line}))));
+  return out;
 }
 function renderSide(){
   const q=$('sq').value.trim().toLowerCase(),box=$('slist');box.innerHTML='';
-  const LIM=400;let n=0,total=0;
-  const add=(el)=>{total++;if(n<LIM){box.appendChild(el);n++;}};
+  S.topen=S.topen||{};S.tmode=S.tmode||{};
   const hit=s=>!q||s.toLowerCase().includes(q);
   const inP=p=>!S.proj||p===S.proj;
-  if(S.stab==='entry'){
-    const cnt={};for(const e of DB.entries)if(inP(e.m.cls.proj)){const g=EGRP[e.kind];cnt[g]=(cnt[g]||0)+1;}
-    const gs=Object.keys(EGL).filter(g=>cnt[g]);
-    if(S.ek&&!cnt[S.ek])S.ek='';
+  const tab=S.stab;
+  // 모두 펼치기 / 접기
+  const tb=h('div',{class:'tbar'},
+    h('button',{onclick:()=>{for(const k in S.topen)if(k.startsWith(tab+'\u0001'))delete S.topen[k];S.tmode[tab]='open';renderSide();}},'모두 펼치기'),
+    h('button',{onclick:()=>{for(const k in S.topen)if(k.startsWith(tab+'\u0001'))delete S.topen[k];S.tmode[tab]='close';renderSide();}},'모두 접기'));
+  box.appendChild(tb);
+  if(tab==='screen'){
+    const list=DB.classes.filter(c=>isScr(c)&&inP(c.proj)&&hit(c.file+' '+(c.ui.title||'')+' '+(c.sum||''))).sort((a,b)=>a.simple<b.simple?-1:1);
+    sideTree(box,tab,list,c=>dirsOf(c.file),clsLeaf,{q,hint:f=>{const ns=f.items.map(c=>c.simple.toUpperCase());if(ns.length<2)return '';const p=ns[0].slice(0,4);return /^[A-Z]{2,4}/.test(p)&&ns.filter(n=>n.startsWith(p)).length>=ns.length*0.6?p:'';}});
+  }else if(tab==='biz'){
+    const list=DB.classes.filter(c=>!isScr(c)&&inP(c.proj)&&hit(c.fqn+' '+(c.sum||''))).sort((a,b)=>LORD[a.layer]-LORD[b.layer]||(a.simple<b.simple?-1:1));
+    sideTree(box,tab,list,c=>(DB.projs.length>1&&!S.proj?[c.proj]:[]).concat(c.pkg?c.pkg.split('.'):['(기본 패키지)']),clsLeaf,{q,sep:'.'});
+  }else if(tab==='entry'){
+    const es=srvEntries().filter(e=>inP(e.m.cls.proj));
+    const cnt={};for(const e of es){const g=EGRP[e.kind];cnt[g]=(cnt[g]||0)+1;}
+    const gs=Object.keys(EGL).filter(g=>cnt[g]);if(S.ek&&!cnt[S.ek])S.ek='';
     if(gs.length>1){const bar=h('div',{class:'fchips'});
       for(const g of [''].concat(gs))bar.appendChild(h('button',{class:S.ek===g?'on':'',title:g==='top'?'프로젝트 안에서 호출하는 곳을 찾지 못한 public 메서드입니다. 프레임워크·설정·화면이 직접 부르는 진입점일 가능성이 높습니다.':'',onclick:()=>{S.ek=g;renderSide();}},g?EGL[g]+' '+cnt[g]:'전체'));
       box.appendChild(bar);}
-    for(const e of DB.entries){if(!inP(e.m.cls.proj)||(S.ek&&EGRP[e.kind]!==S.ek)||!hit(e.url+' '+mLabel(e.m)+' '+(e.m.sum||'')))continue;
-      add(h('div',{class:'li'+(S.sel&&S.sel.m===e.m?' on':''),onclick:()=>select({t:'m',m:e.m})},
+    const list=es.filter(e=>(!S.ek||EGRP[e.kind]===S.ek)&&hit(e.url+' '+mLabel(e.m)+' '+(e.m.sum||'')));
+    const pathOf=e=>{const g=EGRP[e.kind],top=S.ek?[]:[EGL[g]];
+      if(e.kind==='URL'||e.kind==='XML'||e.kind==='CTRL'){const a=e.url.split('/').filter(Boolean);a.pop();return top.concat(a.length?a.map(x=>'/'+x):['/']);}
+      return top.concat([e.m.cls.pkg||'(기본 패키지)',e.m.cls.simple]);};
+    sideTree(box,tab,list,pathOf,e=>h('div',{class:'li'+(S.sel&&S.sel.m===e.m?' on':''),onclick:()=>select({t:'m',m:e.m})},
         h('div',{class:'t1'},badge(e.m.cls.layer),e.http?h('span',{class:'tag',text:e.http}):null,h('span',{text:e.url,title:e.url})),
-        h('div',{class:'t2',text:(e.m.sum?e.m.sum+'  ·  ':'')+mLabel(e.m)+'  ·  '+EKL[e.kind]})));}
-  }else if(S.stab==='class'){
-    const order={screen:-1,controller:0,service:1,dao:2,etc:3,util:4,model:5};
-    const list=DB.classes.filter(c=>inP(c.proj)&&hit(c.fqn+' '+(c.sum||''))).sort((a,b)=>order[a.layer]-order[b.layer]||(a.simple<b.simple?-1:1));
-    for(const c of list){
-      const open=S.openCls===c;
-      add(h('div',{class:'li'+(S.sel&&S.sel.cls===c?' on':''),onclick:()=>{S.openCls=open?null:c;select({t:'c',cls:c});}},
-        h('div',{class:'t1'},badge(c.layer),h('span',{text:c.simple}),h('span',{class:'tag',text:c.kind==='interface'?'interface':c.methods.length+' 메서드'})),
-        h('div',{class:'t2',text:(c.sum?c.sum+'  ·  ':'')+c.pkg+(DB.projs.length>1&&!S.proj?'  ·  '+c.proj:'')})));
-      if(open)for(const m of c.methods)add(h('div',{class:'li sub'+(S.sel&&S.sel.m===m?' on':''),onclick:()=>select({t:'m',m})},h('div',{class:'t1'},h('span',{text:m.name+'()'}),h('span',{class:'tag',text:'L'+m.line})),m.sum?h('div',{class:'t2',text:m.sum}):null));
-    }
-  }else if(S.stab==='sql'){
-    for(const s of DB.sqls){if(!inP(s.proj)||!hit(s.sid+' '+s.ns+' '+(s.sum||'')+' '+s.tables.map(t=>t.name).join(' ')))continue;
-      add(h('div',{class:'li'+(S.sel&&S.sel.sql===s?' on':''),onclick:()=>select({t:'sql',sql:s})},
+        h('div',{class:'t2',text:(e.m.sum?e.m.sum+'  ·  ':'')+mLabel(e.m)+'  ·  '+EKL[e.kind]})),{q,fsort:(a,b)=>{const o=Object.values(EGL);const x=o.indexOf(a.name),y=o.indexOf(b.name);return x>=0&&y>=0?x-y:a.name<b.name?-1:1;},keepTop:!S.ek});
+  }else if(tab==='sql'){
+    const list=DB.sqls.filter(s=>inP(s.proj)&&hit(s.sid+' '+s.ns+' '+(s.sum||'')+' '+s.file+' '+s.tables.map(t=>t.name).join(' '))).sort((a,b)=>a.line-b.line);
+    sideTree(box,tab,list,s=>s.file.split('/'),s=>h('div',{class:'li'+(S.sel&&S.sel.sql===s?' on':''),onclick:()=>select({t:'sql',sql:s})},
         h('div',{class:'t1'},badge('sql'),h('span',{text:s.sid,title:s.sid}),s.callers.length||s.kind!=='xml'?null:h('span',{class:'tag warn',text:'미사용?'})),
-        h('div',{class:'t2',text:(s.sum?s.sum+'  ·  ':'')+(s.tables.map(t=>t.name).join(', ')||s.file)})));}
-  }else if(S.stab==='file'){
-    for(const fp of [...DB.srcs.keys()].sort()){if(!inP(projOf(fp))||!hit(fp))continue;
-      const i=fp.lastIndexOf('/'),kd=kindOf(fp),isJ=isCode(fp),n=isJ?(DB.fileMethods.get(fp)||[]).length:(DB.fileSqls.get(fp)||[]).length;
-      add(h('div',{class:'li'+(S.sel&&S.sel.path===fp?' on':''),onclick:()=>select({t:'f',path:fp})},
-        h('div',{class:'t1'},fileBadge(fp),h('span',{text:fp.slice(i+1)}),isJ||n?h('span',{class:'tag',text:n+(kd==='java'?' 메서드':kd==='ui'?' 함수':' SQL')}):null),
-        h('div',{class:'t2',text:fp.slice(0,Math.max(0,i)),title:fp})));}
-  }else{
-    const list=[...DB.tables.values()].sort((a,b)=>a.name<b.name?-1:1);
-    for(const t of list){if(!hit(t.name))continue;
+        h('div',{class:'t2',text:(s.sum?s.sum+'  ·  ':'')+(s.tables.map(t=>t.name).join(', ')||CRUD[s.type]||'')})),{q});
+  }else if(tab==='table'){
+    const list=[...DB.tables.values()].filter(t=>hit(t.name)).sort((a,b)=>a.name<b.name?-1:1);
+    const big=list.length>40;
+    sideTree(box,tab,list,t=>{if(!big)return [];const p=t.name.split('_');return p.length>2?[p[0]+'_'+p[1]+'_']:[];},t=>{
       const ops=[...new Set(t.sqls.map(x=>x.ops).join(''))].join('');
-      add(h('div',{class:'li'+(S.sel&&S.sel.tb===t?' on':''),onclick:()=>select({t:'table',tb:t})},
+      return h('div',{class:'li'+(S.sel&&S.sel.tb===t?' on':''),onclick:()=>select({t:'table',tb:t})},
         h('div',{class:'t1'},badge('table'),h('span',{text:t.name}),h('span',{class:'tag',text:ops})),
-        h('div',{class:'t2',text:'SQL '+t.sqls.length+'건'})));}
+        h('div',{class:'t2',text:'SQL '+t.sqls.length+'건'}));},{q});
+  }else{
+    const list=[...DB.srcs.keys()].filter(fp=>inP(projOf(fp))&&hit(fp)).sort();
+    sideTree(box,tab,list,dirsOf,fp=>{
+      const i=fp.lastIndexOf('/'),kd=kindOf(fp),isJ=isCode(fp),n=isJ?(DB.fileMethods.get(fp)||[]).length:(DB.fileSqls.get(fp)||[]).length;
+      return h('div',{class:'li'+(S.sel&&S.sel.path===fp?' on':''),onclick:()=>select({t:'f',path:fp})},
+        h('div',{class:'t1'},fileBadge(fp),h('span',{text:fp.slice(i+1),title:fp}),isJ||n?h('span',{class:'tag',text:n+(kd==='java'?' 메서드':kd==='ui'?' 함수':' SQL')}):null));},{q});
   }
-  if(total>n)box.appendChild(h('div',{class:'more',text:'… 외 '+(total-n)+'건 (필터로 좁혀 주세요)'}));
-  if(!total)box.appendChild(h('div',{class:'empty',text:'항목이 없습니다.'}));
 }
 /* ---------- 선택 / 탭 ---------- */
 function select(sel,noHist){
@@ -1213,8 +1266,18 @@ function select(sel,noHist){
     if(sel.t==='m'){if(!['guide','flow','seq','logic','rev'].includes(S.tab))S.tab='flow';}
     else if(sel.t==='c')S.tab='cls';else if(sel.t==='q'||sel.t==='msg')S.tab='q';else if(sel.t==='f')S.tab='file';else S.tab='rev';
     if(sel.t==='f')focusDetail({t:'file',path:sel.path,line:0});else if(sel.t==='msg'){if(sel.cls)focusDetail({t:'c',cls:sel.cls});}else if(sel.t!=='q')focusDetail(sel.t==='m'?{t:'m',m:sel.m}:sel.t==='sql'?{t:'sql',sql:sel.sql}:sel.t==='c'?{t:'c',cls:sel.cls}:null);
+    sideReveal(sel);
   }
   renderSide();render();
+  {const on=$('slist').querySelector('.li.on');if(on)on.scrollIntoView({block:'nearest'});}
+}
+/* 다른 화면에서 고른 항목이 왼쪽 트리에서 보이도록 상위 폴더를 펼침 */
+function sideReveal(sel){
+  const c=sel.t==='c'?sel.cls:sel.t==='m'?sel.m.cls:null;let segs=null;
+  if(c){if(isScr(c)&&S.stab==='screen')segs=dirsOf(c.file);else if(!isScr(c)&&S.stab==='biz')segs=(DB.projs.length>1&&!S.proj?[c.proj]:[]).concat(c.pkg?c.pkg.split('.'):['(기본 패키지)']);}
+  else if(sel.t==='sql'&&S.stab==='sql')segs=sel.sql.file.split('/');
+  else if(sel.t==='f'&&S.stab==='file')segs=dirsOf(sel.path);
+  if(!segs)return;S.topen=S.topen||{};let k=S.stab;for(const x of segs){k+='\u0001'+x;S.topen[k]=true;}
 }
 function back(){const x=S.hist.pop();if(x){S.sel=x.sel;S.tab=x.tab;renderSide();render();}else{S.sel=null;renderSide();render();}}
 function render(){
@@ -1230,7 +1293,7 @@ function render(){
   else if(sel.t==='sql'){head.appendChild(badge('sql'));head.appendChild(h('span',{class:'ttl',text:sel.sql.sid}));head.appendChild(h('span',{class:'sub',text:sel.sql.file}));}
   else if(sel.t==='table'){head.appendChild(badge('table'));head.appendChild(h('span',{class:'ttl',text:sel.tb.name}));head.appendChild(h('span',{class:'sub',text:'이 테이블을 사용하는 SQL과 화면(URL)'}));}
   else{head.appendChild(badge(sel.cls.layer));head.appendChild(h('span',{class:'ttl',text:sel.cls.simple}));head.appendChild(h('span',{class:'sub',text:sel.cls.fqn}));}
-  const defs=sel.t==='m'?[['guide','요약 가이드'],['flow','호출 흐름'],['seq','시퀀스 다이어그램'],['logic','로직 개요'],['rev','역추적(누가 호출?)']]:sel.t==='c'?[['cls','클래스 구조']]:[['rev','영향도 역추적']];
+  const defs=sel.t==='m'?[['guide','요약 가이드'],['flow','호출 흐름'],['seq','시퀀스 다이어그램'],['logic','로직 개요'],['rev','역추적(누가 호출?)']]:sel.t==='c'?[['cls',sel.cls.ui?'화면 구조':'클래스 구조']]:[['rev','영향도 역추적']];
   tabs.classList.remove('hide');
   for(const [k,l] of defs)tabs.appendChild(h('button',{class:S.tab===k?'on':'',onclick:()=>{S.tab=k;render();}},l));
   tool.classList.remove('hide');
@@ -1958,7 +2021,7 @@ function renderMsg(head,tool,view,sel){
 /* ---------- 클래스 구조 ---------- */
 function renderClass(view,c){
   const b1=h('div',{class:'box',style:'margin-bottom:12px'},h('h3',{text:'기본 정보'}));
-  b1.appendChild(h('div',{class:'kv',text:c.kind+' '+c.fqn}));
+  b1.appendChild(h('div',{class:'kv',text:c.ui?(c.lib?'공통 스크립트 ':'화면 ')+c.simple+(c.ui.formId?'  ·  Form ID '+c.ui.formId:'')+(c.ui.title?'  ·  '+c.ui.title:''):c.kind+' '+c.fqn}));
   if(c.ext.length)b1.appendChild(h('div',{class:'kv',text:'extends '+c.ext.join(', ')}));
   if(c.impl.length)b1.appendChild(h('div',{class:'kv',text:'implements '+c.impl.join(', ')}));
   if(c.subs.length){const d=h('div',{class:'kv'},'구현/하위 클래스: ');c.subs.forEach(s=>d.appendChild(h('span',{class:'chip',onclick:()=>select({t:'c',cls:s})},badge(s.layer),s.simple)));b1.appendChild(d);}
@@ -1986,7 +2049,7 @@ function renderClass(view,c){
    if(fq.length&&!c.ui){const b=h('div',{class:'box',style:'margin-bottom:12px'},h('h3',{text:'이 클래스 이름으로 된 쿼리(XML) · 제어파일 SQL '+fq.length+'건'}));
      for(const q of fq.slice(0,80))b.appendChild(h('div',{class:'rk',onclick:()=>select({t:'sql',sql:q})},badge('sql'),h('span',{class:'nm'},q.sid,q.sum?h('span',{class:'doc',text:'  — '+q.sum}):null),h('span',{class:'v',text:CRUD[q.type]+' · 사용 '+q.callers.length})));
      view.appendChild(b);}}
-  const b3=h('div',{class:'box'},h('h3',{text:'메서드 '+c.methods.length+'개'}));
+  const b3=h('div',{class:'box'},h('h3',{text:(c.ui?'함수 ':'메서드 ')+c.methods.length+'개'}));
   for(const m of c.methods)b3.appendChild(h('div',{class:'rk',onclick:()=>select({t:'m',m})},h('span',{class:'nm'},mSig(m),m.sum?h('span',{class:'doc',text:'  — '+m.sum}):null),m.entries[0]?h('span',{class:'tag url',text:m.entries[0].url}):null,h('span',{class:'v',text:'호출 '+m.out.length+' · 피호출 '+m.inn.length})));
   view.appendChild(b3);
 }
@@ -1994,18 +2057,18 @@ function renderClass(view,c){
 function renderDash(view){
   const cards=h('div',{class:'cards'});
   const card=(n,l)=>cards.appendChild(h('div',{class:'card'},h('div',{class:'n',text:String(n)}),h('div',{class:'l',text:l})));
-  card(DB.nJava,'Java 파일');card(DB.nXml,'설정/SQL XML');if(DB.nEtc)card(DB.nEtc,'기타 파일(검색·열람용)');if(DB.nUi){card(DB.nUi,'화면/스크립트(xfdl·xjs)');card(DB.uiMiss,'화면→서버 미연결 URL');}card(DB.classes.length,'클래스');card(DB.methods.length,'메서드');card(DB.entries.length-DB.nTop,'진입점(URL·화면·배치)');if(DB.nTop)card(DB.nTop,'호출자 없는 메서드(진입 후보)');if(DB.jobs.length)card(DB.jobs.length,'배치 작업 정의');card(DB.sqls.length,'SQL');card(DB.tables.size,'테이블');card(DB.unresolved,'해석 못한 호출');if(DB.sqlKeys&&DB.sqlKeys.length)card(DB.sqlMiss.length,'SQL ID 불일치 의심');
+  card(DB.nJava,'Java 파일');card(DB.nXml,'설정/SQL XML');if(DB.nEtc)card(DB.nEtc,'기타 파일(검색·열람용)');if(DB.nUi){card(DB.nUi,'화면/스크립트(xfdl·xjs)');card(DB.uiMiss,'화면→서버 미연결 URL');}{const ns=DB.classes.filter(isScr).length,nu=DB.entries.filter(e=>e.kind==='UI').length;if(ns)card(ns,'화면');card(DB.classes.length-ns,'BIZ 클래스(Java)');card(DB.methods.length,'메서드·함수');card(DB.entries.length-DB.nTop-nu,'서버 진입점(URL·거래ID·배치)');if(nu)card(nu,'화면 이벤트');}if(DB.nTop)card(DB.nTop,'호출자 없는 메서드(진입 후보)');if(DB.jobs.length)card(DB.jobs.length,'배치 작업 정의');card(DB.sqls.length,'SQL');card(DB.tables.size,'테이블');card(DB.unresolved,'해석 못한 호출');if(DB.sqlKeys&&DB.sqlKeys.length)card(DB.sqlMiss.length,'SQL ID 불일치 의심');
   view.appendChild(cards);
   view.appendChild(h('p',{class:'note',text:'왼쪽 목록에서 진입점(URL)이나 메서드를 고르면 호출 흐름이 그려집니다. 분석 시간 '+DB.ms+'ms.'}));
   const g=h('div',{class:'grid2'});view.appendChild(g);
   const rank=(title,rows,max)=>{const b=h('div',{class:'box'},h('h3',{text:title}));if(!rows.length)b.appendChild(h('div',{class:'note',text:'없음'}));
     for(const r of rows)b.appendChild(h('div',{class:'rk',onclick:r.go},r.bd,h('span',{class:'nm',text:r.nm,title:r.nm}),h('span',{style:'width:90px;flex:none'},h('div',{class:'bar',style:'width:'+Math.max(3,Math.round(r.v/max*100))+'%'})),h('span',{class:'v',text:String(r.v)})));g.appendChild(b);};
   if(DB.projs.length>1){const pc={};for(const c of DB.classes)pc[c.proj]=(pc[c.proj]||0)+1;
-    const pr=DB.projs.map(p=>({bd:h('span',{class:'bd etc',text:'P'}),nm:p,v:pc[p]||0,go:()=>{S.proj=p;$('spj').value=p;S.stab='class';renderSideTabs();renderSide();}}));
+    const pr=DB.projs.map(p=>({bd:h('span',{class:'bd etc',text:'P'}),nm:p,v:pc[p]||0,go:()=>{S.proj=p;$('spj').value=p;S.stab='biz';renderSideTabs();renderSide();}}));
     rank('프로젝트별 클래스 수'+(DB.dupFqn?' · 이름이 겹치는 클래스 '+DB.dupFqn+'개는 같은 프로젝트 것으로 연결':''),pr,Math.max(1,...pr.map(r=>r.v)));}
   const lc={};for(const c of DB.classes)lc[c.layer]=(lc[c.layer]||0)+1;
-  const lrows=Object.keys(lc).sort((a,b)=>lc[b]-lc[a]).map(k=>({bd:badge(k),nm:LAYER[k][1],v:lc[k],go:()=>{S.stab='class';renderSideTabs();renderSide();}}));
-  rank('계층별 클래스 수',lrows,Math.max(1,...lrows.map(r=>r.v)));
+  const lrows=Object.keys(lc).sort((a,b)=>lc[b]-lc[a]).map(k=>({bd:badge(k),nm:LAYER[k][1],v:lc[k],go:()=>{S.stab=k==='screen'?'screen':'biz';renderSideTabs();renderSide();}}));
+  rank('종류별 개수 (화면 · BIZ 계층)',lrows,Math.max(1,...lrows.map(r=>r.v)));
   const tcnt=t=>new Set(t.sqls.map(x=>sqlGroupKey(x.sql))).size;
   const tr=[...DB.tables.values()].sort((a,b)=>tcnt(b)-tcnt(a)).slice(0,12).map(t=>({bd:badge('table'),nm:t.name,v:tcnt(t),go:()=>select({t:'table',tb:t})}));
   rank('SQL에서 많이 쓰이는 테이블',tr,Math.max(1,...tr.map(r=>r.v)));
