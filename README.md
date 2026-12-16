@@ -157,6 +157,15 @@ SQL ID 불일치 의심 5건은 모두 실제 결함이었습니다. 분석 시�
     `train_test_split`(비율 · stratify), 교차검증, GridSearch · Optuna, 행 필터(`df[df["C"] == "V"]`), 결측치 · 인코딩 · 스케일링,
     `max(scores, key=…)` · `idxmax` · "최고 기록보다 좋으면" 같은 챔피언 선정, 피클 저장.
 - 아래에 **만든 뒤: 파일 이동 · 배포 경로**(학습서버 → NAS → 추천서버)를 붙입니다.
+- **입력 변수 (인풋 팩터)**: 학습 코드가 입력값(X)으로 고르는 컬럼을 순서대로 보여줍니다
+  (`mart[info["features"]]` → 설정의 `features` 목록, `df[["A","B"]]`, `df[FEATURE_COLS]`, 또는 "정답을 뺀 나머지 전부").
+  컬럼마다 학습 마트를 만드는 코드에서 어떻게 만들어지는지(`ORDER_CNT=("ORDER_NO","count")` → "ORDER_NO 의 count")와
+  정답 컬럼, 행 거르기 기준(입력 변수가 아님), 묶음 기준(groupby)을 함께 적습니다.
+- **서비스에서 pkl 을 불렀을 때 (입력 → 리턴)**: 추천서버에서 이 모델을 쓰는 코드를 찾아
+  ① API 요청 본문(Pydantic 필드 · 설명)과 쿼리 인자, features 가 학습 입력 변수 순서와 같아야 한다는 안내,
+  ② 모델 고르기(`resources.get("prod", is_sup)` → is_sup 이면 sup 모델), `predict_proba([features])[0]` 호출과
+  정렬 · 상위 N 개 · `classes_` 변환 같은 후처리, ③ API 응답 JSON 모양(예: `{"items": [{"prod_cd": …, "score": …}]}`)을 보여줍니다.
+  모델 이름(`prod`)이 들어간 추론 코드를 우선 찾고, 약어가 없으면 모델 파일을 읽는 코드와 같은 파일 · 연결된 코드를 씁니다.
 
 ## 환경별 설정 (dev / prd)
 
