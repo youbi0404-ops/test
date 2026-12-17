@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Java Flow Explorer</title>
+<title>Java Flow Explorer v1.0</title>
+<meta name="author" content="BYS">
 <style>
 :root{
   --mark:#ffe58a;
@@ -145,6 +146,8 @@ pre.sql{margin:0;padding:10px 12px;font:12px/1.55 var(--mono);white-space:pre-wr
 mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 .hit{background:var(--mark)!important;border-radius:3px}
 body.locked>*:not(#lock){display:none!important}
+#copy{flex:none;padding:2px 14px;font-size:10.5px;line-height:16px;color:var(--mute);text-align:right;border-top:1px solid var(--line);background:var(--panel);user-select:none}
+.lbox .lcopy{margin:14px 0 0;font-size:10.5px;color:var(--mute)}
 #lock{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg)}
 .lbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:26px 30px;text-align:center;width:320px}
 .lbox h2{margin:0 0 6px;font-size:17px}
@@ -291,6 +294,7 @@ svg text{font-family:var(--mono);font-size:11.5px;fill:var(--text)}
   <input type="password" id="pw" autocomplete="off" autofocus>
   <button class="pri" id="pwbtn">확인</button>
   <p id="pwmsg"></p>
+  <p class="lcopy">v1.0 · © 2026 BYS. All rights reserved.</p>
 </div></div>
 <header>
   <h1>Java Flow Explorer</h1>
@@ -357,6 +361,7 @@ svg text{font-family:var(--mono);font-size:11.5px;fill:var(--text)}
     <div id="dbody"><div class="empty">흐름에서 항목을 클릭하면 소스와 SQL이 여기에 표시됩니다.</div></div>
   </aside>
 </div>
+<footer id="copy">Java Flow Explorer v1.0 · © 2026 BYS. All rights reserved.</footer>
 
 <script>
 'use strict';

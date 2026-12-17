@@ -1,4 +1,4 @@
-# Java Flow Explorer
+# Java Flow Explorer v1.0
 
 레거시 Java 백엔드(Spring / Anyframe / iBATIS / Struts)의 복잡한 호출 흐름을
 **URL → Controller → Service → DAO → SQL → 테이블**까지 한눈에 보여주는 로컬 전용 분석 페이지입니다.
@@ -279,3 +279,6 @@ SQL ID 불일치 의심 5건은 모두 실제 결함이었습니다. 스케줄�
 
 정적 분석이므로 리플렉션, 런타임에 조립되는 SQL ID, 외부 라이브러리(jar) 내부 흐름은 기본으로 추적하지 않습니다(디컴파일 화면의 **프로젝트 jar → 흐름 분석에 포함**으로 골라 넣을 수 있습니다).
 구현체가 여러 개인 인터페이스 호출은 후보를 모두 보여줍니다("구현체 후보" 표시).
+
+---
+Java Flow Explorer v1.0 · © 2026 BYS. All rights reserved.
