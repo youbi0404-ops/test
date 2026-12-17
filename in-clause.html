@@ -97,6 +97,7 @@ details.dups div{font-family:var(--mono);margin-top:6px;max-height:140px;overflo
 .kbd{font:11px/1 var(--mono);padding:2px 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;color:var(--mute)}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:8px 16px;border-radius:9px;font-size:13px;opacity:0;pointer-events:none;transition:.18s}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.copyright{margin:28px 0 0;text-align:center;font-size:11.5px;color:var(--mute);opacity:.8;letter-spacing:.02em}
 </style>
 </head>
 <body>
@@ -168,6 +169,7 @@ details.dups div{font-family:var(--mono);margin-top:6px;max-height:140px;overflo
     <div><b>컬럼 IN (자동 분할)</b><code>(COL IN (…1000개) OR COL IN (…))</code> 형태로 나눠 줍니다. 그대로 WHERE 절에 붙이면 됩니다.</div>
     <div><b>WITH 목록 (없는 값 찾기)</b>“요청받은 증권번호 중 우리 테이블에 없는 건?”을 바로 확인하는 SQL을 만듭니다. 1000개 제한이 없습니다.</div>
   </div>
+<p class="copyright">© 2026 BYS · v1.0</p>
 </main>
 <div class="toast" id="toast"></div>
 
