@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 외부 통신 차단: 입력한 생년월일은 이 브라우저 밖으로 나가지 않습니다 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>보험나이 계산기 · 생년월일 ↔ 보험나이/만나이</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f5f6f8; --panel:#fff; --panel2:#f9fafb; --line:#e1e5ea; --text:#1d2530; --mute:#677284; --faint:#98a2b0;
+  --accent:#0f7c8c; --accent-bg:#e3f4f6; --ins:#0f7c8c; --man:#6a4fc2; --ok:#0d8a5f; --warn:#9a6700; --warn-bg:#fff6dc; --bad:#c2304a; --bad-bg:#fbe9ec;
+  --code-bg:#f6f8fa;
+  --mono:"D2Coding",Consolas,"JetBrains Mono","Menlo","Courier New",monospace;
+  --sans:"Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Segoe UI",system-ui,sans-serif;
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#12151a; --panel:#1a1e25; --panel2:#1f242c; --line:#2d343e; --text:#e4e8ee; --mute:#8f99a7; --faint:#6a7482;
+  --accent:#4cc3d3; --accent-bg:#14313a; --ins:#4cc3d3; --man:#a995f0; --ok:#4fcf9d; --warn:#e5c07b; --warn-bg:#2f2814; --bad:#f27f95; --bad-bg:#3a1f26;
+  --code-bg:#151920;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#12151a; --panel:#1a1e25; --panel2:#1f242c; --line:#2d343e; --text:#e4e8ee; --mute:#8f99a7; --faint:#6a7482;
+    --accent:#4cc3d3; --accent-bg:#14313a; --ins:#4cc3d3; --man:#a995f0; --ok:#4fcf9d; --warn:#e5c07b; --warn-bg:#2f2814; --bad:#f27f95; --bad-bg:#3a1f26;
+    --code-bg:#151920;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14.5px/1.6 var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+.top{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:16px;white-space:nowrap}
+.top .desc{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spacer{flex:1}
+.tbtn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;color:var(--mute);text-decoration:none;white-space:nowrap;font-size:13px}
+.tbtn:hover{background:var(--panel2);color:var(--text)}
+.wrap{max-width:1120px;margin:0 auto;padding:16px 20px 60px}
+
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.modes{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);max-width:100%;overflow-x:auto}
+.modes button{border:0;background:none;padding:8px 16px;font-weight:700;color:var(--mute);white-space:nowrap}
+.modes button.on{background:var(--accent);color:#fff}
+:root[data-theme="dark"] .modes button.on{color:#14171c}
+.basebox{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.basebox > span{font-size:12.5px;font-weight:700;color:var(--mute);white-space:nowrap}
+.basebox .dow{font-weight:400}
+input.dt{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:6px 9px;font-family:var(--mono);width:130px}
+input.dt:focus,input.big:focus,.optin:focus{outline:2px solid color-mix(in srgb, var(--accent) 45%, transparent);outline-offset:0}
+input.bad{border-color:var(--bad);background:var(--bad-bg)}
+.sbtn{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:4px 10px;font-size:12.5px;color:var(--mute);white-space:nowrap}
+.sbtn:hover{color:var(--text);border-color:var(--accent)}
+
+.mode{display:none;margin-top:14px} .mode.on{display:block}
+.grid2{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:860px){ .grid2{grid-template-columns:minmax(0,1fr)} }
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h3{margin:0 0 10px;font-size:15px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+.field > span{font-size:12.5px;font-weight:700;color:var(--mute)}
+input.big{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:10px 12px;font:600 19px/1.2 var(--mono);width:100%;letter-spacing:.02em}
+.hint{font-size:12.5px;color:var(--mute);min-height:1.2em}
+.hint.bad{color:var(--bad)} .hint.warn{color:var(--warn)}
+.seg{display:inline-flex;align-self:flex-start;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:nowrap}
+.seg button{border:0;background:var(--panel2);padding:6px 12px;font-size:13px;color:var(--mute);border-right:1px solid var(--line);white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent-bg);color:var(--accent);font-weight:800}
+.ex{display:flex;flex-wrap:wrap;gap:6px;font-size:12.5px;color:var(--mute);align-items:center}
+.ex button{border:1px dashed var(--line);background:none;border-radius:6px;padding:1px 8px;font:12px var(--mono);color:var(--mute)}
+.ex button:hover{color:var(--accent);border-color:var(--accent)}
+.privacy{margin-top:14px;font-size:12px;color:var(--faint);border-top:1px dashed var(--line);padding-top:10px}
+
+.empty{color:var(--mute);text-align:center;padding:40px 10px}
+.empty b{display:block;font-size:30px;margin-bottom:6px}
+.ages{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.agebox{border-radius:12px;padding:12px 16px;border:1px solid color-mix(in srgb, var(--c) 35%, var(--line));background:color-mix(in srgb, var(--c) 8%, var(--panel))}
+.agebox.ins{--c:var(--ins)} .agebox.man{--c:var(--man)}
+.agebox span{display:block;font-size:13px;font-weight:700;color:var(--c)}
+.agebox b{font-size:44px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
+.agebox i{font-style:normal;font-size:18px;font-weight:700;margin-left:2px}
+.agebox small{display:block;color:var(--mute);font-size:12px}
+.sub{margin:12px 0 4px;color:var(--mute)}
+.sub b{color:var(--text)}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:0 9px;font-size:12.5px;margin-right:4px;background:var(--panel2)}
+
+.tl{margin:22px 4px 8px;position:relative}
+.tl .track{display:flex;height:30px;border-radius:8px;overflow:hidden;font-size:12.5px;font-weight:700}
+.tl .seg1,.tl .seg2{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+.tl .seg1{background:color-mix(in srgb, var(--ins) 16%, var(--panel));color:var(--ins)}
+.tl .seg2{background:color-mix(in srgb, var(--ins) 34%, var(--panel));color:var(--ins)}
+.tl .mark{position:absolute;top:-20px;bottom:-6px;width:0;border-left:2px solid var(--text)}
+.tl .mark em{position:absolute;top:-2px;left:50%;transform:translateX(-50%);font-style:normal;font-size:11.5px;font-weight:800;background:var(--text);color:var(--bg);border-radius:5px;padding:0 6px;white-space:nowrap}
+.tl .ticks{position:relative;height:36px;font-size:11.5px;color:var(--mute)}
+.tl .ticks span{position:absolute;top:4px;white-space:nowrap;text-align:center;line-height:1.35}
+.tl .ticks span b{color:var(--text);font-weight:700}
+
+dl.facts{display:grid;grid-template-columns:max-content 1fr;gap:7px 16px;margin:14px 0 0;font-size:14px}
+dl.facts dt{color:var(--mute);font-weight:700;font-size:13px;padding-top:1px}
+dl.facts dd{margin:0}
+.dday{display:inline-block;font:700 12px var(--mono);border-radius:5px;padding:0 6px;background:var(--accent-bg);color:var(--accent);margin-left:6px}
+.tip{margin-top:14px;border-radius:10px;padding:9px 14px;font-size:13.5px;background:var(--warn-bg);border:1px solid color-mix(in srgb, var(--warn) 40%, var(--line))}
+
+details.batch{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+details.batch > summary{cursor:pointer;padding:12px 18px;font-weight:700}
+details.batch > summary span{font-weight:400;color:var(--mute);font-size:13px;margin-left:6px}
+.batchin{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:12px;padding:0 18px 16px}
+@media (max-width:860px){ .batchin{grid-template-columns:minmax(0,1fr)} }
+textarea{border:1px solid var(--line);background:var(--code-bg);border-radius:10px;resize:vertical;min-height:240px;width:100%;padding:10px 12px;font:13px/1.6 var(--mono)}
+.tblwrap{overflow:auto;max-height:460px;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:6px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel2);font-size:12.5px;color:var(--mute);z-index:1}
+td.r,th.r{text-align:right}
+td.mono{font-family:var(--mono);font-size:13px}
+tr.err td{color:var(--bad)}
+tbody tr:hover td{background:var(--panel2)}
+.rowh{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.rowh .n{font-size:12.5px;color:var(--mute)}
+.rowh .r{margin-left:auto;display:flex;gap:6px}
+.copybtn{border:0;background:var(--accent);color:#fff;border-radius:8px;padding:5px 14px;font-weight:800;font-size:13px;white-space:nowrap}
+:root[data-theme="dark"] .copybtn{color:#14171c}
+.copybtn.ghost{background:var(--panel);color:var(--accent);border:1px solid var(--accent)}
+
+.opts{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:flex-end}
+.opt{display:flex;flex-direction:column;gap:4px}
+.opt > span{font-size:12px;font-weight:700;color:var(--mute)}
+.optin{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:6px 8px;font-family:var(--mono)}
+.optin.n{width:70px;text-align:right}
+.optin.col{width:130px}
+.agerange{display:flex;align-items:center;gap:6px}
+.agerange input{font:700 22px/1.2 var(--mono);width:86px;text-align:right;border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:7px 10px}
+.agerange em{font-style:normal;color:var(--mute)}
+.range{margin:16px 0 6px;font-size:15px}
+.range .dates{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0}
+.range .d{font:800 26px/1.2 var(--mono);background:var(--accent-bg);color:var(--accent);border-radius:10px;padding:6px 14px}
+.range .d small{display:block;font:600 12px var(--sans);color:var(--mute);margin-top:2px}
+.range .tilde{font-size:22px;color:var(--faint)}
+.side{font-size:13.5px;color:var(--mute);margin:6px 0 0}
+.side li{margin:2px 0}
+.code{position:relative;margin-top:12px;border:1px solid var(--line);border-radius:10px;background:var(--code-bg)}
+.code .h{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--mute)}
+.code .h .r{margin-left:auto}
+.code pre{margin:0;padding:10px 12px;font:13px/1.6 var(--mono);overflow:auto;white-space:pre}
+.sqlopts{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:16px;font-size:12.5px;color:var(--mute);font-weight:700}
+.sqlopts label{display:flex;align-items:center;gap:6px}
+
+.help{margin-top:26px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.help > div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 16px;font-size:13.5px}
+.help h4{margin:0 0 6px;font-size:14.5px}
+.help p{margin:4px 0}
+.help code{font-family:var(--mono);font-size:12.5px;background:var(--code-bg);padding:0 4px;border-radius:4px}
+.help table{font-size:12.5px;margin-top:6px}
+.help th,.help td{padding:3px 8px}
+.help .wide{grid-column:1 / -1}
+@media (max-width:900px){ .help{grid-template-columns:minmax(0,1fr)} .top .desc{display:none} }
+@media (max-width:560px){
+  .top{flex-wrap:wrap;gap:8px} .top .links{order:4;width:100%;display:flex;gap:6px;overflow-x:auto}
+  .agebox b{font-size:36px}
+  .modes button{padding:8px 11px;font-size:13.5px}
+  dl.facts{grid-template-columns:minmax(0,1fr)} dl.facts dt{margin-top:6px}
+  .range .d{font-size:20px}
+}
+.top .links{display:flex;gap:6px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:8px 16px;border-radius:9px;font-size:13px;opacity:0;pointer-events:none;transition:.18s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.copyright{margin:28px 0 0;text-align:center;font-size:11.5px;color:var(--mute);opacity:.8;letter-spacing:.02em}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">🎂 보험나이 계산기</span>
+  <span class="desc">생년월일 ↔ 보험나이·만나이 · 입력값은 저장·전송되지 않습니다</span>
+  <span class="spacer"></span>
+  <span class="links">
+    <a class="tbtn" href="dev-dictionary.html">📖 사전</a>
+    <a class="tbtn" href="insurance-cycle.html">🔄 보험 한 바퀴</a>
+    <a class="tbtn" href="in-clause.html">🧰 IN절 생성기</a>
+  </span>
+  <button class="tbtn" id="theme" title="라이트/다크 전환">◐</button>
+</header>
+
+<main class="wrap">
+  <div class="bar">
+    <div class="modes" role="tablist">
+      <button data-mode="age" role="tab">① 생년월일 → 나이</button>
+      <button data-mode="birth" role="tab">② 나이 → 생년월일</button>
+      <button data-mode="table" role="tab">③ 연령대별 생년월일표</button>
+    </div>
+    <label class="basebox" title="계약일·청약일·조회일 등 나이를 따질 날짜">
+      <span>기준일(계약일)</span>
+      <input class="dt" id="base" spellcheck="false" autocomplete="off" inputmode="numeric">
+      <span class="dow num" id="baseDow"></span>
+      <button type="button" class="sbtn" id="today">오늘</button>
+    </label>
+  </div>
+
+  <!-- ① 생년월일 → 나이 -->
+  <section class="mode" id="m-age">
+    <div class="grid2">
+      <div class="card">
+        <label class="field"><span>생년월일</span>
+          <input class="big" id="birth" spellcheck="false" autocomplete="off" inputmode="numeric" placeholder="19880102 또는 880102-1">
+        </label>
+        <div class="hint" id="birthHint">8자리(19880102), 2026-01-02 처럼 구분자 포함, 주민번호 앞 7자리(880102-1)를 모두 읽습니다.</div>
+        <div class="field" style="margin-top:12px"><span>성별</span>
+          <div class="seg" id="sex"><button data-v="M">남</button><button data-v="F">여</button><button data-v="">선택 안 함</button></div>
+        </div>
+        <div class="ex">예시 <button data-ex="19881002|20090413">약관 예시</button><button data-ex="20000229">2월 29일생</button><button data-ex="9508311">8월 31일생</button></div>
+        <div class="privacy">🔒 주민번호 뒷자리는 첫 숫자(성별)만 넣으면 됩니다. 입력값은 저장하지 않고, 이 파일 밖으로 보내지 않습니다.</div>
+      </div>
+      <div class="card" id="ageRes"></div>
+    </div>
+
+    <details class="batch" id="batch">
+      <summary>📋 여러 명 한꺼번에 계산 <span>엑셀의 생년월일 열을 붙여넣으면 한 줄씩 계산합니다</span></summary>
+      <div class="batchin">
+        <div>
+          <textarea id="bin" spellcheck="false" autocomplete="off" placeholder="한 줄에 한 명&#10;19881002&#10;1995-08-31&#10;000229-4&#10;&#10;탭으로 다른 열이 붙어 있어도&#10;생년월일처럼 보이는 첫 값을 씁니다."></textarea>
+        </div>
+        <div>
+          <div class="rowh"><span class="n" id="bN"></span><span class="r"><button class="copybtn" id="bCopy">엑셀용 복사</button></span></div>
+          <div class="tblwrap"><table><thead><tr><th>#</th><th>생년월일</th><th>성별</th><th class="r">만나이</th><th class="r">보험나이</th><th>다음 상령일</th><th>비고</th></tr></thead><tbody id="bOut"></tbody></table></div>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ② 나이 → 생년월일 -->
+  <section class="mode" id="m-birth">
+    <div class="card">
+      <div class="opts">
+        <div class="opt"><span>구분</span>
+          <div class="seg kindSeg"><button data-v="ins">보험나이</button><button data-v="man">만나이</button></div>
+        </div>
+        <div class="opt"><span>나이 (범위로 넣으면 가입가능나이 확인)</span>
+          <div class="agerange"><input id="a1" type="number" min="0" max="130" inputmode="numeric"><em>세 ~</em><input id="a2" type="number" min="0" max="130" inputmode="numeric" placeholder="(선택)"><em>세</em></div>
+        </div>
+      </div>
+      <div id="birthRes"></div>
+    </div>
+  </section>
+
+  <!-- ③ 연령대별 표 -->
+  <section class="mode" id="m-table">
+    <div class="card">
+      <div class="opts">
+        <div class="opt"><span>구분</span>
+          <div class="seg kindSeg"><button data-v="ins">보험나이</button><button data-v="man">만나이</button></div>
+        </div>
+        <div class="opt"><span>묶음</span>
+          <div class="seg" id="grp"><button data-v="10">10세 (연령대)</button><button data-v="5">5세</button><button data-v="1">1세</button></div>
+        </div>
+        <div class="opt"><span>나이 범위</span>
+          <div style="display:flex;gap:6px;align-items:center"><input class="optin n" id="t1" type="number" min="0" max="130"><span>~</span><input class="optin n" id="t2" type="number" min="0" max="130"><span>세</span></div>
+        </div>
+      </div>
+      <div class="rowh" style="margin-top:16px"><span class="n" id="tN"></span>
+        <span class="r"><button class="copybtn ghost" id="tCopy">엑셀용 복사</button><button class="copybtn" id="tSql">SQL CASE 복사</button></span></div>
+      <div class="tblwrap" style="max-height:none"><table><thead><tr><th>연령(대)</th><th>생년월일 (부터)</th><th>생년월일 (까지)</th><th class="r">일수</th><th>참고</th></tr></thead><tbody id="tOut"></tbody></table></div>
+      <div class="sqlopts"><span>SQL 설정</span>
+        <label>컬럼명 <input class="optin col colName" spellcheck="false"></label>
+        <label>컬럼 형식 <span class="seg colType"><button data-v="str">문자 'YYYYMMDD'</button><button data-v="date">DATE</button></span></label>
+      </div>
+      <div class="code"><div class="h">SQL CASE · 기준일 고정값 (기준일이 바뀌면 범위도 바뀝니다)</div><pre id="tSqlPre"></pre></div>
+    </div>
+  </section>
+
+  <section class="help">
+    <div>
+      <h4>👶 만나이</h4>
+      <p>태어난 날을 0세로 시작해 <b>생일이 올 때마다</b> 한 살씩 늘어납니다. 2023년 6월부터 법령·계약의 나이는 원칙적으로 만나이입니다.</p>
+      <p style="color:var(--mute)">참고로 보여 주는 <b>연 나이</b>(올해 − 출생연도)는 병역법·청소년보호법 등 일부 법에서만 씁니다.</p>
+    </div>
+    <div>
+      <h4>📄 보험나이</h4>
+      <p>계약일 현재 만나이에서 <b>6개월 미만은 버리고, 6개월 이상은 1년으로</b> 계산합니다. (표준약관)</p>
+      <p style="color:var(--mute)">약관 예시: 1988-10-02생, 계약일 2009-04-13 → 20년 6개월 11일 → <b>21세</b></p>
+    </div>
+    <div>
+      <h4>📅 상령일</h4>
+      <p>보험나이가 한 살 오르는 날 = <b>생일 + 6개월</b>. 이날부터 가입하면 보험나이가 1세 많아져 보험료가 달라집니다. 그래서 상령일 <b>전날까지</b> 가입하라고 안내합니다.</p>
+    </div>
+    <div>
+      <h4>⚠ 말일·2월 29일생</h4>
+      <p>해당 날짜가 없는 달(예: 8월 31일생의 6개월 뒤 2월 31일)은 민법 기간 계산에 따라 <b>그 달 말일에 기간이 끝나고 다음 날(3월 1일)</b>부터 나이가 바뀐 것으로 봅니다. 2월 29일생도 평년에는 3월 1일에 한 살 늘어납니다.</p>
+      <p style="color:var(--mute)">회사 시스템이 말일(2월 28일)을 쓰는 경우도 있으니 경계일은 시스템 값과 한 번 대조하세요.</p>
+    </div>
+    <div>
+      <h4>🪪 주민번호 7번째 자리</h4>
+      <table><thead><tr><th>숫자</th><th>출생</th><th>성별</th></tr></thead><tbody>
+        <tr><td class="mono">9 · 0</td><td>1800년대</td><td>남 · 여</td></tr>
+        <tr><td class="mono">1 · 2</td><td>1900년대</td><td>남 · 여</td></tr>
+        <tr><td class="mono">3 · 4</td><td>2000년대</td><td>남 · 여</td></tr>
+        <tr><td class="mono">5 · 6</td><td>1900년대 외국인</td><td>남 · 여</td></tr>
+        <tr><td class="mono">7 · 8</td><td>2000년대 외국인</td><td>남 · 여</td></tr>
+      </tbody></table>
+      <p style="color:var(--mute)">성별은 나이 계산에는 영향이 없고, 보험료표(성별 × 보험나이)를 볼 때 함께 확인하라고 표시합니다.</p>
+    </div>
+    <div>
+      <h4>🗄 Oracle에서 바로 계산하기</h4>
+      <p>매일 돌리는 쿼리는 고정 범위 대신 식을 쓰는 편이 낫습니다.</p>
+      <div class="code"><div class="h">SQL<span class="r"><button class="sbtn" data-copy="oraSql">복사</button></span></div><pre id="oraSql" style="white-space:pre-wrap;word-break:break-all">-- 생년월일이 문자 'YYYYMMDD' 컬럼인 경우
+TRUNC(MONTHS_BETWEEN(:기준일, TO_DATE(BIRTH_DT,'YYYYMMDD')) / 12)       AS 만나이,
+TRUNC((MONTHS_BETWEEN(:기준일, TO_DATE(BIRTH_DT,'YYYYMMDD')) + 6) / 12) AS 보험나이</pre></div>
+      <p style="color:var(--mute)">⚠ MONTHS_BETWEEN은 두 날짜가 모두 말일이면 한 달로 봐서, 말일·2월 29일생은 이 계산기보다 하루 일찍 오를 수 있습니다.</p>
+    </div>
+  </section>
+<p class="copyright">© 2026 BYS · v1.0</p>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+const $ = function(id){ return document.getElementById(id); };
+const DOW = ['일','월','화','수','목','금','토'];
+
+/* ---------- 날짜: 시간대 문제를 피하려고 {y,m,d} 정수로만 계산 ---------- */
+function dn(y, m, d){ // 1970-01-01부터의 일수 (proleptic Gregorian)
+  y -= m <= 2 ? 1 : 0;
+  const era = Math.floor(y / 400), yoe = y - era * 400;
+  const doy = Math.floor((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5) + d - 1;
+  const doe = yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;
+  return era * 146097 + doe - 719468;
+}
+function fromDn(z){
+  z += 719468;
+  const era = Math.floor(z / 146097), doe = z - era * 146097;
+  const yoe = Math.floor((doe - Math.floor(doe / 1460) + Math.floor(doe / 36524) - Math.floor(doe / 146096)) / 365);
+  const doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100));
+  const mp = Math.floor((5 * doy + 2) / 153);
+  const d = doy - Math.floor((153 * mp + 2) / 5) + 1, m = mp + (mp < 10 ? 3 : -9);
+  return { y: era * 400 + yoe + (m <= 2 ? 1 : 0), m: m, d: d };
+}
+function dim(y, m){ return [31, (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]; }
+function D(y, m, d){ return { y: y, m: m, d: d, n: dn(y, m, d) }; }
+function DN(n){ const o = fromDn(n); o.n = n; return o; }
+function p2(x){ return (x < 10 ? '0' : '') + x; }
+function fmt(o){ return o.y + '-' + p2(o.m) + '-' + p2(o.d); }
+function ymd(o){ return '' + o.y + p2(o.m) + p2(o.d); }
+function dow(o){ return DOW[((o.n % 7) + 7 + 4) % 7]; }
+function fmtW(o){ return fmt(o) + ' (' + dow(o) + ')'; }
+
+/* 민법 기간 계산: 출생일 산입, 해당일이 없으면 그 달 말일에 만료 → 다음 날부터 */
+function monthsElapsed(b, t){ return (t.y - b.y) * 12 + (t.m - b.m) - (t.d < b.d ? 1 : 0); }
+function completeDate(b, k){ // k개월이 '채워지는' 날
+  const mm = b.m - 1 + k, y = b.y + Math.floor(mm / 12), m = ((mm % 12) + 12) % 12 + 1;
+  if (b.d <= dim(y, m)) return D(y, m, b.d);
+  return m === 12 ? D(y + 1, 1, 1) : D(y, m + 1, 1);
+}
+function ageOf(kind, b, t){
+  if (b.n > t.n) return -1;
+  const me = monthsElapsed(b, t);
+  if (kind === 'ins') return Math.floor((me + 6) / 12);
+  if (kind === 'man') return Math.floor(me / 12);
+  return t.y - b.y;
+}
+/* 나이 N1~N2 에 해당하는 생년월일 범위 (나이는 생년월일이 늦을수록 줄어드는 단조함수 → 이분 탐색) */
+function firstBirthWithAgeAtMost(kind, t, N){
+  let lo = t.n - (N + 3) * 366, hi = t.n + 1; // ageOf(lo) > N, ageOf(hi) = -1 <= N
+  while (hi - lo > 1){ const mid = Math.floor((lo + hi) / 2); if (ageOf(kind, DN(mid), t) <= N) hi = mid; else lo = mid; }
+  return hi;
+}
+function birthRange(kind, t, n1, n2){
+  if (n2 < n1){ const x = n1; n1 = n2; n2 = x; }
+  const from = firstBirthWithAgeAtMost(kind, t, n2);
+  const to = n1 <= 0 ? t.n : firstBirthWithAgeAtMost(kind, t, n1 - 1) - 1;
+  return { from: DN(from), to: DN(to), days: to - from + 1 };
+}
+
+/* ---------- 입력 해석 ---------- */
+function validYMD(y, m, d){ return y >= 1800 && y <= 2200 && m >= 1 && m <= 12 && d >= 1 && d <= dim(y, m); }
+function parseDate(s){
+  s = String(s || '').trim();
+  const r = s.match(/^(\d{4})(\d{2})(\d{2})$/) || s.match(/^(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*일?\.?$/);
+  if (!r) return null;
+  const y = +r[1], m = +r[2], d = +r[3];
+  return validYMD(y, m, d) ? D(y, m, d) : null;
+}
+/* 생년월일: 8자리 / 구분자 / 주민번호 앞 7자리(또는 13자리) / 6자리(세기 추정) */
+function parseBirth(s, t){
+  s = String(s || '').trim();
+  if (!s) return { empty: true };
+  let o = parseDate(s);
+  if (o) return { b: o };
+  const j = s.replace(/\s/g, '').match(/^(\d{2})(\d{2})(\d{2})-?([0-9])(\d{6})?\*{0,6}$/);
+  if (j){
+    const g = +j[4], C = { 9: 1800, 0: 1800, 1: 1900, 2: 1900, 5: 1900, 6: 1900, 3: 2000, 4: 2000, 7: 2000, 8: 2000 }[g];
+    const y = C + +j[1], m = +j[2], d = +j[3];
+    if (!validYMD(y, m, d)) return { err: '없는 날짜입니다' };
+    return { b: D(y, m, d), sex: g % 2 ? 'M' : 'F', foreign: g >= 5 && g <= 8, full: !!j[5] };
+  }
+  const six = s.match(/^(\d{2})(\d{2})(\d{2})$/);
+  if (six){
+    const yy = +six[1], tyy = t ? t.y % 100 : 26, y = (yy <= tyy ? 2000 : 1900) + yy, m = +six[2], d = +six[3];
+    if (!validYMD(y, m, d)) return { err: '없는 날짜입니다' };
+    return { b: D(y, m, d), guessed: true };
+  }
+  if (/^\d{8}$/.test(s) || /^\d{4}\s*[-./년]\s*\d{1,2}\s*[-./월]\s*\d{1,2}\s*일?\.?$/.test(s)) return { err: '없는 날짜입니다' };
+  return { err: '날짜 형식을 읽지 못했습니다' };
+}
+
+/* ---------- 상태 ---------- */
+const KEY = 'devdict.agecalc';
+const st = { mode: 'age', kind: 'ins', grp: '10', col: 'BIRTH_DT', ctype: 'str', t1: 0, t2: 100 };
+try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) {}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (_) {} } // 생년월일 같은 입력값은 저장하지 않음
+let sex = '';
+let base = null;
+
+function todayD(){ const n = new Date(); return D(n.getFullYear(), n.getMonth() + 1, n.getDate()); }
+function setBase(o){ base = o; $('base').value = fmt(o); $('base').classList.remove('bad'); $('baseDow').textContent = dow(o); renderAll(); }
+$('base').addEventListener('input', function(){
+  const o = parseDate(this.value);
+  this.classList.toggle('bad', !o && this.value.trim() !== '');
+  $('baseDow').textContent = o ? dow(o) : '';
+  if (o){ base = o; renderAll(); }
+});
+$('base').addEventListener('blur', function(){ if (base) { this.value = fmt(base); this.classList.remove('bad'); $('baseDow').textContent = dow(base); } });
+$('today').addEventListener('click', function(){ setBase(todayD()); });
+
+function segInit(el, val, cb){
+  const bs = el.querySelectorAll('button');
+  function mark(v){ bs.forEach(function(b){ b.classList.toggle('on', b.dataset.v === v); }); }
+  bs.forEach(function(b){ b.addEventListener('click', function(){ mark(b.dataset.v); cb(b.dataset.v); }); });
+  mark(val);
+  return mark;
+}
+const kindMarks = [];
+document.querySelectorAll('.kindSeg').forEach(function(el){
+  kindMarks.push(segInit(el, st.kind, function(v){ st.kind = v; kindMarks.forEach(function(f){ f(v); }); save(); renderAll(); }));
+});
+const colTypeMarks = [];
+document.querySelectorAll('.colType').forEach(function(el){
+  colTypeMarks.push(segInit(el, st.ctype, function(v){ st.ctype = v; colTypeMarks.forEach(function(f){ f(v); }); save(); renderAll(); }));
+});
+document.querySelectorAll('.colName').forEach(function(el){
+  el.value = st.col;
+  el.addEventListener('input', function(){
+    st.col = this.value; document.querySelectorAll('.colName').forEach(function(o){ if (o !== el) o.value = st.col; }); save(); renderAll();
+  });
+});
+segInit($('grp'), st.grp, function(v){ st.grp = v; save(); renderTable(); });
+const sexMark = segInit($('sex'), sex, function(v){ sex = v; renderAge(); });
+
+const modeBtns = document.querySelectorAll('.modes button');
+function setMode(m){
+  st.mode = m; save();
+  modeBtns.forEach(function(b){ b.classList.toggle('on', b.dataset.mode === m); b.setAttribute('aria-selected', b.dataset.mode === m); });
+  ['age', 'birth', 'table'].forEach(function(k){ $('m-' + k).classList.toggle('on', k === m); });
+}
+modeBtns.forEach(function(b){ b.addEventListener('click', function(){ setMode(b.dataset.mode); }); });
+
+/* ---------- 공통 ---------- */
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function kname(k){ return k === 'ins' ? '보험나이' : '만나이'; }
+function dday(o){ const x = o.n - base.n; return x === 0 ? 'D-DAY' : x > 0 ? 'D-' + x : 'D+' + (-x); }
+function colName(){ return (st.col || 'BIRTH_DT').trim() || 'BIRTH_DT'; }
+function lit(o){ return st.ctype === 'date' ? "TO_DATE('" + ymd(o) + "','YYYYMMDD')" : "'" + ymd(o) + "'"; }
+function between(r){ return colName() + ' BETWEEN ' + lit(r.from) + ' AND ' + lit(r.to); }
+function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(function(){ t.classList.remove('show'); }, 1400); }
+function copyText(text, msg){
+  function ok(){ toast(msg || '복사했습니다'); }
+  function fallback(){
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); ok(); } catch (_) { toast('복사 실패: 직접 선택해 복사하세요'); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, fallback); else fallback();
+}
+document.addEventListener('click', function(e){
+  const b = e.target.closest('[data-copy]');
+  if (b) copyText($(b.dataset.copy).textContent);
+});
+
+/* ---------- ① 생년월일 → 나이 ---------- */
+function calc(b, t){
+  const me = monthsElapsed(b, t), man = Math.floor(me / 12), ins = Math.floor((me + 6) / 12);
+  const anchor = completeDate(b, me);
+  return {
+    me: me, man: man, ins: ins, yr: t.y - b.y,
+    years: Math.floor(me / 12), months: me % 12, days: t.n - anchor.n,
+    lastBd: completeDate(b, man * 12), nextBd: completeDate(b, (man + 1) * 12),
+    sang: completeDate(b, man * 12 + 6),               // 올해(만나이 기준) 상령일
+    insFrom: ins === 0 ? b : completeDate(b, ins * 12 - 6), // 현재 보험나이 적용 시작
+    nextSang: completeDate(b, ins * 12 + 6)            // 다음 상령일
+  };
+}
+const birthEl = $('birth');
+birthEl.addEventListener('input', function(){
+  const p = parseBirth(this.value, base);
+  if (p.sex){ sex = p.sex; sexMark(sex); }
+  renderAge();
+});
+document.querySelectorAll('[data-ex]').forEach(function(b){
+  b.addEventListener('click', function(){
+    const v = b.dataset.ex.split('|');
+    if (v[1]) setBase(parseDate(v[1]));
+    birthEl.value = v[0]; birthEl.dispatchEvent(new Event('input')); birthEl.focus();
+  });
+});
+
+function renderAge(){
+  const box = $('ageRes'), hint = $('birthHint');
+  const p = parseBirth(birthEl.value, base);
+  birthEl.classList.toggle('bad', !!p.err);
+  hint.className = 'hint';
+  if (p.empty){ hint.textContent = '8자리(19880102), 1988-01-02 처럼 구분자 포함, 주민번호 앞 7자리(880102-1)를 모두 읽습니다.'; }
+  else if (p.err){ hint.className = 'hint bad'; hint.textContent = '⚠ ' + p.err; }
+  else if (p.guessed){ hint.className = 'hint warn'; hint.textContent = '⚠ 6자리라 ' + p.b.y + '년생으로 추정했습니다. 정확히 하려면 8자리나 880102-1 처럼 입력하세요.'; }
+  else if (p.full){ hint.className = 'hint warn'; hint.textContent = '🔒 뒷자리는 계산에 쓰지 않습니다. 앞 7자리만 넣어도 됩니다.'; }
+  else { hint.textContent = fmtW(p.b) + ' 출생' + (p.foreign ? ' · 외국인 등록번호' : ''); }
+
+  if (!base){ box.innerHTML = '<div class="empty"><b>📅</b>기준일을 확인하세요.</div>'; return; }
+  if (p.empty || p.err){ box.innerHTML = '<div class="empty"><b>🎂</b>생년월일을 넣으면<br>보험나이·만나이·상령일을 바로 보여 드립니다.</div>'; return; }
+  const b = p.b;
+  if (b.n > base.n){ box.innerHTML = '<div class="empty"><b>🤔</b>기준일(' + fmt(base) + ')보다 늦게 태어난 날짜입니다.</div>'; return; }
+  const c = calc(b, base);
+  const sexTxt = sex === 'M' ? '남' : sex === 'F' ? '여' : '';
+  let h = '';
+  h += '<div class="ages">'
+     + '<div class="agebox ins"><span>보험나이</span><b>' + c.ins + '</b><i>세</i><small>만나이 + 6개월 이상이면 1세 올림</small></div>'
+     + '<div class="agebox man"><span>만나이</span><b>' + c.man + '</b><i>세</i><small>생일마다 1세</small></div></div>';
+  h += '<p class="sub">' + (sexTxt ? '<span class="chip">' + sexTxt + '</span>' : '') + '<span class="chip">' + fmtW(b) + ' 출생</span>'
+     + ' 기준일 ' + fmtW(base) + '까지 <b class="num">' + c.years + '년 ' + c.months + '개월 ' + c.days + '일</b></p>';
+
+  // 타임라인: 지난 생일 → 상령일 → 다음 생일
+  const L = c.lastBd.n, R = c.nextBd.n, span = R - L;
+  const pos = function(n){ return Math.max(0, Math.min(100, (n - L) / span * 100)); };
+  const sp = pos(c.sang.n), bp = pos(base.n);
+  h += '<div class="tl" aria-hidden="true"><div class="track">'
+     + '<div class="seg1" style="width:' + sp + '%">보험나이 ' + c.man + '세</div>'
+     + '<div class="seg2" style="width:' + (100 - sp) + '%">보험나이 ' + (c.man + 1) + '세</div></div>'
+     + '<div class="mark" style="left:' + bp + '%"><em>기준일</em></div>'
+     + '<div class="ticks">'
+     + '<span style="left:0">생일 (만 ' + c.man + '세)<br><b class="num">' + fmt(c.lastBd) + '</b></span>'
+     + '<span style="left:' + sp + '%;transform:translateX(-50%)">상령일<br><b class="num">' + fmt(c.sang) + '</b></span>'
+     + '<span style="right:0;text-align:right">생일 (만 ' + (c.man + 1) + '세)<br><b class="num">' + fmt(c.nextBd) + '</b></span>'
+     + '</div></div>';
+
+  const end = DN(c.nextSang.n - 1);
+  h += '<dl class="facts">'
+     + '<dt>다음 상령일</dt><dd><b class="num">' + fmtW(c.nextSang) + '</b><span class="dday">' + dday(c.nextSang) + '</span> 이날부터 보험나이 ' + (c.ins + 1) + '세</dd>'
+     + '<dt>보험나이 ' + c.ins + '세 기간</dt><dd class="num">' + fmt(c.insFrom) + ' ~ ' + fmt(end) + '</dd>'
+     + '<dt>다음 생일</dt><dd><span class="num">' + fmtW(c.nextBd) + '</span><span class="dday">' + dday(c.nextBd) + '</span> 만 ' + (c.man + 1) + '세</dd>'
+     + '<dt>연 나이 (참고)</dt><dd>' + c.yr + '세 <span style="color:var(--mute);font-size:13px">= ' + base.y + ' − ' + b.y + '</span></dd>'
+     + '</dl>';
+  const left = c.nextSang.n - base.n;
+  if (left <= 60) h += '<div class="tip">⏰ 상령일까지 <b>' + left + '일</b> 남았습니다. <b>' + fmtW(end) + '</b>까지 계약하면 보험나이 ' + c.ins + '세로 가입합니다.</div>';
+  box.innerHTML = h;
+}
+
+/* 여러 건 */
+let batchRows = [];
+function renderBatch(){
+  const lines = $('bin').value.split(/\r?\n/).slice(0, 5000);
+  const out = []; batchRows = [];
+  let n = 0, bad = 0;
+  lines.forEach(function(line){
+    if (!line.trim()) return;
+    n++;
+    const toks = line.split(/[\t,;|]+/).map(function(x){ return x.trim(); }).filter(Boolean);
+    let p = null;
+    for (let i = 0; i < toks.length; i++){ const q = parseBirth(toks[i], base); if (q.b){ p = q; break; } if (!p) p = q; }
+    if (!p || !p.b || !base || p.b.n > base.n){
+      bad++;
+      const why = !p || !p.b ? (p && p.err) || '날짜 없음' : '기준일 이후 출생';
+      out.push('<tr class="err"><td class="r">' + n + '</td><td colspan="5" class="mono">' + esc(line.replace(/(\d{6}-?\d)\d{6}/g, '$1******').slice(0, 40)) + '</td><td>' + esc(why) + '</td></tr>');
+      batchRows.push([n, '', '', '', '', '', why]);
+      return;
+    }
+    const c = calc(p.b, base), s = p.sex === 'M' ? '남' : p.sex === 'F' ? '여' : '';
+    const note = p.guessed ? '연도 추정' : '';
+    out.push('<tr><td class="r">' + n + '</td><td class="mono">' + fmt(p.b) + '</td><td>' + s + '</td><td class="r num">' + c.man + '</td><td class="r num"><b>' + c.ins + '</b></td><td class="mono">' + fmt(c.nextSang) + '</td><td>' + note + '</td></tr>');
+    batchRows.push([n, fmt(p.b), s, c.man, c.ins, fmt(c.nextSang), note]);
+  });
+  $('bOut').innerHTML = out.join('') || '<tr><td colspan="7" style="color:var(--mute)">왼쪽에 붙여넣으세요.</td></tr>';
+  $('bN').textContent = n ? n + '건' + (bad ? ' · 읽지 못한 줄 ' + bad + '건' : '') + ' · 기준일 ' + (base ? fmt(base) : '-') : '';
+}
+$('bin').addEventListener('input', renderBatch);
+$('bCopy').addEventListener('click', function(){
+  if (!batchRows.length) return toast('계산된 결과가 없습니다');
+  const head = ['#', '생년월일', '성별', '만나이', '보험나이', '다음 상령일', '비고'];
+  copyText([head].concat(batchRows).map(function(r){ return r.join('\t'); }).join('\n'), '엑셀에 붙여넣을 수 있게 복사했습니다');
+});
+
+/* ---------- ② 나이 → 생년월일 ---------- */
+['a1', 'a2'].forEach(function(id){ $(id).addEventListener('input', renderBirth); });
+function ageVal(el){ const v = el.value.trim(); if (v === '') return null; const n = Math.floor(+v); return isFinite(n) && n >= 0 && n <= 130 ? n : NaN; }
+function renderBirth(){
+  const box = $('birthRes');
+  let a1 = ageVal($('a1')), a2 = ageVal($('a2'));
+  if (!base){ box.innerHTML = ''; return; }
+  if (a1 === null && a2 !== null){ a1 = a2; a2 = null; }
+  if (a1 === null){ box.innerHTML = '<div class="empty"><b>🔢</b>나이를 넣으면 그 나이에 해당하는 생년월일 범위를 보여 드립니다.</div>'; return; }
+  if (isNaN(a1) || (a2 !== null && isNaN(a2))){ box.innerHTML = '<div class="empty"><b>⚠</b>0~130 사이 숫자로 넣어 주세요.</div>'; return; }
+  const lo = a2 === null ? a1 : Math.min(a1, a2), hi = a2 === null ? a1 : Math.max(a1, a2);
+  const r = birthRange(st.kind, base, lo, hi);
+  const label = lo === hi ? kname(st.kind) + ' ' + lo + '세' : kname(st.kind) + ' ' + lo + '~' + hi + '세';
+  let h = '<div class="range">기준일 <b>' + fmtW(base) + '</b>에 <b>' + label + '</b>인 사람의 생년월일';
+  h += '<div class="dates"><span class="d">' + fmt(r.from) + '<small>' + dow(r.from) + '요일부터</small></span><span class="tilde">~</span><span class="d">' + fmt(r.to) + '<small>' + dow(r.to) + '요일까지</small></span></div>';
+  h += '<span style="color:var(--mute);font-size:13.5px">총 ' + r.days.toLocaleString() + '일</span></div>';
+  const older = DN(r.from.n - 1), younger = DN(r.to.n + 1);
+  h += '<ul class="side">'
+     + '<li>' + fmt(older) + ' 이전 출생 → ' + kname(st.kind) + ' ' + (hi + 1) + '세 이상</li>'
+     + (younger.n <= base.n ? '<li>' + fmt(younger) + ' 이후 출생 → ' + kname(st.kind) + ' ' + (lo - 1) + '세 이하</li>' : '')
+     + (st.kind === 'ins' ? '<li>이 범위의 사람도 계약일이 바뀌면 보험나이가 바뀔 수 있습니다. 계약일 기준으로 다시 확인하세요.</li>' : '')
+     + '</ul>';
+  h += '<div class="sqlopts"><span>SQL 설정</span><label>컬럼명 <input class="optin col colName2" spellcheck="false" value="' + esc(st.col) + '"></label>'
+     + '<label>컬럼 형식 <span class="seg colType2"><button data-v="str">문자 \'YYYYMMDD\'</button><button data-v="date">DATE</button></span></label></div>';
+  h += '<div class="code"><div class="h">SQL 조건 · ' + esc(label) + ' (기준일 ' + fmt(base) + ')<span class="r"><button class="sbtn" data-copy="bSql">복사</button></span></div><pre id="bSql">'
+     + esc(between(r)) + '</pre></div>';
+  box.innerHTML = h;
+  const ci = box.querySelector('.colName2');
+  ci.addEventListener('input', function(){
+    st.col = this.value; document.querySelectorAll('.colName').forEach(function(o){ o.value = st.col; }); save();
+    $('bSql').textContent = between(r); renderTable();
+  });
+  segInit(box.querySelector('.colType2'), st.ctype, function(v){
+    st.ctype = v; colTypeMarks.forEach(function(f){ f(v); }); save(); $('bSql').textContent = between(r); renderTable();
+  });
+}
+
+/* ---------- ③ 연령대별 표 ---------- */
+$('t1').value = st.t1; $('t2').value = st.t2;
+['t1', 't2'].forEach(function(id){ $(id).addEventListener('input', function(){
+  const a = ageVal($('t1')), b = ageVal($('t2'));
+  if (a !== null && !isNaN(a)) st.t1 = a; if (b !== null && !isNaN(b)) st.t2 = b; save(); renderTable();
+}); });
+let tableRows = [];
+function renderTable(){
+  if (!base) return;
+  const g = +st.grp, lo = Math.min(st.t1, st.t2), hi = Math.max(st.t1, st.t2);
+  const rows = [];
+  let a = g === 1 ? lo : Math.floor(lo / g) * g;
+  for (; a <= hi; a += g){
+    const s = Math.max(a, lo), e = Math.min(a + g - 1, hi);
+    let label;
+    if (g === 1) label = s + '세';
+    else if (g === 10 && s === a && e === a + 9) label = a === 0 ? '10세 미만' : a + '대';
+    else label = s === e ? s + '세' : s + '~' + e + '세';
+    rows.push({ label: label, s: s, e: e, r: birthRange(st.kind, base, s, e) });
+  }
+  tableRows = rows;
+  $('tN').textContent = kname(st.kind) + ' · 기준일 ' + fmtW(base) + ' · ' + rows.length + '행';
+  $('tOut').innerHTML = rows.map(function(x){
+    const fy = x.r.from.y, ty = x.r.to.y;
+    return '<tr><td><b>' + x.label + '</b></td><td class="mono">' + fmt(x.r.from) + '</td><td class="mono">' + fmt(x.r.to) + '</td><td class="r num">' + x.r.days.toLocaleString() + '</td><td style="color:var(--mute)">' + (fy === ty ? fy + '년생' : fy + '~' + ty + '년생 일부') + '</td></tr>';
+  }).join('');
+  const lines = ['CASE  -- ' + kname(st.kind) + ', 기준일 ' + fmt(base)];
+  rows.forEach(function(x){ lines.push("  WHEN " + between(x.r) + " THEN '" + x.label + "'"); });
+  lines.push("  ELSE '범위 밖'", 'END AS AGE_GRP');
+  $('tSqlPre').textContent = lines.join('\n');
+}
+$('tCopy').addEventListener('click', function(){
+  const head = ['연령(대)', '생년월일(부터)', '생년월일(까지)', '일수', '구분', '기준일'];
+  copyText([head.join('\t')].concat(tableRows.map(function(x){ return [x.label, fmt(x.r.from), fmt(x.r.to), x.r.days, kname(st.kind), fmt(base)].join('\t'); })).join('\n'), '엑셀에 붙여넣을 수 있게 복사했습니다');
+});
+$('tSql').addEventListener('click', function(){ copyText($('tSqlPre').textContent, 'SQL을 복사했습니다'); });
+
+function renderAll(){ renderAge(); renderBatch(); renderBirth(); renderTable(); }
+
+/* ---------- 테마 ---------- */
+function getT(){ try { return localStorage.getItem('devdict.theme'); } catch (_) { return null; } }
+(function(t){ if (t){ try { document.documentElement.setAttribute('data-theme', JSON.parse(t)); } catch (_) {} } })(getT());
+$('theme').addEventListener('click', function(){
+  const c = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const nx = c === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', nx);
+  try { localStorage.setItem('devdict.theme', JSON.stringify(nx)); } catch (_) {}
+});
+
+setMode(['age', 'birth', 'table'].indexOf(st.mode) >= 0 ? st.mode : 'age');
+setBase(todayD());
+if (location.hash === '#test') window.__age = { D: D, ageOf: ageOf, birthRange: birthRange, calc: calc, parseBirth: parseBirth, fmt: fmt, DN: DN };
+})();
+</script>
+</body>
+</html>
