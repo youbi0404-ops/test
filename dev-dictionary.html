@@ -212,6 +212,7 @@ System.out.println(System.getProperty("java.version"));   // 1.6.0_xx
 @@ Java 6 HTTPS 연결 오류 (TLS 1.2 미지원) :: tls1.2 ssl handshake 오류 https java6 sslhandshakeexception 대외연동 인증서
 공개 버전 Java 6은 기본으로 **TLS 1.0**만 사용하므로, TLS 1.2 이상만 허용하는 대외기관·API와 연결할 때 `SSLHandshakeException` / `Remote host closed connection during handshake`가 납니다.
 - Oracle 유상 지원 업데이트(6u111 이후 등)는 TLS 1.2 를 지원하므로 정확한 업데이트 번호를 먼저 확인
+- **AIX 의 IBM Java 6** 은 Oracle 과 다릅니다: SR 레벨에 따라 TLS 1.2 를 지원 → AIX 분류 "IBM JDK 6 에서 TLS 1.2 사용" (`java -fullversion` 으로 SR 확인)
 - 대안: 연동 구간만 Java 8 모듈로 분리, 웹서버/프록시(Nginx 등)에서 TLS 처리 후 HTTP로 전달, BouncyCastle JSSE 프로바이더 도입
 ```bash
 java -version                                             # 1.6.0_xx 업데이트 번호 확인
@@ -227,6 +228,7 @@ major 50 = Java 6   51 = Java 7   52 = Java 8   55 = Java 11   61 = Java 17
 ```bash
 javap -verbose -cp lib/some.jar com.some.Clazz | grep major     # 클래스 컴파일 버전
 unzip -p some.jar META-INF/MANIFEST.MF                         # Build-Jdk 확인
+# AIX(unzip 없음): mkdir /tmp/mf && cd /tmp/mf && jar xf /경로/some.jar META-INF/MANIFEST.MF && cat META-INF/MANIFEST.MF
 ```
 Java 6에서 쓸 수 있는 대표 버전 예: Spring 3.x, commons-lang 2.x / 3.x 초기, log4j 1.2, Jackson 1.x, ojdbc6.jar. 도입 전 각 라이브러리의 최소 JDK를 확인하세요.
 
@@ -3275,7 +3277,7 @@ private Map<String, Object> toMap(DataSet ds, int row) {
 ```text
 XPLATFORM ──HTTP──▶ WebtoB 5 ──JSV(:9900)──▶ JEUS 7 (MS 서버) ──JDBC──▶ Oracle
                     정적 파일 응답            Anyframe 업무 로직
-환경: AIX 7.2 · IBM JDK (J9)
+환경: AIX 7.2 · IBM Java 6 (J9)
 ```
 
 @@ JEUS 7 구조 (도메인 / DAS / MS) :: jeus7 구조 도메인 domain das ms 관리서버 매니지드서버 노드매니저 nodemanager 용어
@@ -3412,6 +3414,7 @@ JEUS 7 은 서버(MS)별 JVM 옵션을 `domain.xml` 의 `jvm-config` 에 둡니�
 </jvm-config>
 ```
 - `-Xverbosegclog:파일,5,10000` = GC 로그를 5개 파일에 돌려 가며 기록 (IBM JDK)
+- GC 정책 `-Xgcpolicy:` 가 옵션에 없으면 기본값을 씁니다. **IBM Java 6 은 세부 버전(6.0 / 6.0.1)에 따라 기본값이 다르니**(`optthruput` / `gencon`) `java -fullversion` 과 GC 로그 첫머리로 확인하세요. 온라인 업무 WAS 는 보통 `gencon`(세대별)이 멈춤 시간이 짧습니다
 - `-Xdump:directory=` = javacore·heapdump 가 생길 폴더. **용량 넉넉한 파일시스템**으로 지정 (heapdump 는 수 GB)
 - HotSpot 옵션(`-XX:+HeapDumpOnOutOfMemoryError`, `-XX:MaxPermSize`)은 IBM JDK 에서 대부분 **무시되거나 의미가 없습니다**
 
@@ -3817,15 +3820,16 @@ crontab -e                     # vi 로 편집
 
 # IBM JDK (J9)
 @@ IBM JDK 와 Oracle(HotSpot) JDK 차이 :: ibm jdk j9 hotspot 차이 aix java 옵션 jstack 없음 permgen 없음 javacore
-AIX 의 Java 는 IBM JDK(J9 VM) 입니다. 인터넷 자료 대부분은 HotSpot 기준이라 그대로 안 되는 것이 많습니다.
+AIX 의 Java 는 IBM JDK(J9 VM) 입니다 (우리 환경: **IBM Java 6**). 인터넷 자료 대부분은 HotSpot(Oracle) 기준이라 그대로 안 되는 것이 많습니다.
 - **스레드 덤프**: `jstack` 없음 → `kill -3` → `javacore.*.txt`
 - **힙 덤프**: `jmap` 없음 → OOM 시 자동 `heapdump.*.phd` (Eclipse MAT + IBM DTFJ 로 분석)
 - **GC 확인**: `jstat` 없음 → `-verbose:gc -Xverbosegclog:파일` + IBM GCMV
 - **PermGen 없음**: `-XX:MaxPermSize` 의미 없음. 클래스는 네이티브 메모리에 → `OutOfMemoryError: PermGen space` 대신 네이티브 메모리 부족 형태로 나타남
-- **GC 정책**: `-Xgcpolicy:gencon`(세대별, Java 7 기본) / `optthruput`(Java 6 기본) 등
+- **GC 정책**: `optthruput`(처리량 우선, 전체 멈춤이 김) / `gencon`(세대별, 멈춤 짧음) 등. IBM Java 6 은 세부 버전(6.0 / 6.0.1)에 따라 기본값이 다르므로 `ps eww <PID>` 의 `-Xgcpolicy` 와 GC 로그 첫머리로 확인
 - **덤프 위치**: `-Xdump:directory=/경로` 로 지정 권장
 ```bash
-<java 경로>/java -fullversion        # 예: J9 ... IBM J9 2.6 ... SR16 FP xx
+<java 경로>/java -fullversion        # 예: JRE 1.6.0 IBM J9 2.6 AIX ppc64-64 ... (SR16 FPxx)
+                                     #   J9 2.4 = Java 6.0 / J9 2.6 = Java 6.0.1, SR·FP 번호 = 패치 수준
 <java 경로>/java -Xdump:what          # 현재 덤프 설정 (언제 무엇을 남기는지)
 ```
 

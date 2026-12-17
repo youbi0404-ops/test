@@ -8,7 +8,7 @@
 ```text
 XPLATFORM ──HTTP──▶ WebtoB 5 ──JSV(:9900)──▶ JEUS 7 (MS 서버) ──JDBC──▶ Oracle
                     정적 파일 응답            Anyframe 업무 로직
-환경: AIX 7.2 · IBM JDK (J9)
+환경: AIX 7.2 · IBM Java 6 (J9)
 ```
 
 @@ JEUS 7 구조 (도메인 / DAS / MS) :: jeus7 구조 도메인 domain das ms 관리서버 매니지드서버 노드매니저 nodemanager 용어
@@ -145,6 +145,7 @@ JEUS 7 은 서버(MS)별 JVM 옵션을 `domain.xml` 의 `jvm-config` 에 둡니�
 </jvm-config>
 ```
 - `-Xverbosegclog:파일,5,10000` = GC 로그를 5개 파일에 돌려 가며 기록 (IBM JDK)
+- GC 정책 `-Xgcpolicy:` 가 옵션에 없으면 기본값을 씁니다. **IBM Java 6 은 세부 버전(6.0 / 6.0.1)에 따라 기본값이 다르니**(`optthruput` / `gencon`) `java -fullversion` 과 GC 로그 첫머리로 확인하세요. 온라인 업무 WAS 는 보통 `gencon`(세대별)이 멈춤 시간이 짧습니다
 - `-Xdump:directory=` = javacore·heapdump 가 생길 폴더. **용량 넉넉한 파일시스템**으로 지정 (heapdump 는 수 GB)
 - HotSpot 옵션(`-XX:+HeapDumpOnOutOfMemoryError`, `-XX:MaxPermSize`)은 IBM JDK 에서 대부분 **무시되거나 의미가 없습니다**
 

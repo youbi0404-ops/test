@@ -226,7 +226,7 @@ python3 dev-dictionary/build.py     # → dev-dictionary.html 재생성
 - 돌아오는 길의 핵심(커밋 시점, 오류 변환, 자원 반납), 타임아웃 사다리(좋은 예 / 나쁜 예), 층별 로그 위치표
 - **장애 대응 순서표**: 증상 7가지(안 열림, 느림, 특정 화면 오류, 락, 메모리, DB 연결, 배포 미반영)를 고르면 확인 순서와 명령어·SQL이 나옵니다. `request-flow.html#t=lock` 처럼 증상을 지정한 링크도 됩니다
 - 장애 기록 양식(복사용)
-- JEUS 7 / WebtoB 5 / AIX 7.2 (IBM JDK) / XPLATFORM 9.x / Oracle 11g 기준. 버전마다 다른 부분은 ⚠ 표시
+- JEUS 7 / WebtoB 5 / AIX 7.2 (IBM Java 6) / XPLATFORM 9.x / Oracle 11g 기준. 버전마다 다른 부분은 ⚠ 표시
 
 # IN절 생성기
 

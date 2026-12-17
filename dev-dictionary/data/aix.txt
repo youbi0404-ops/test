@@ -212,15 +212,16 @@ crontab -e                     # vi 로 편집
 
 # IBM JDK (J9)
 @@ IBM JDK 와 Oracle(HotSpot) JDK 차이 :: ibm jdk j9 hotspot 차이 aix java 옵션 jstack 없음 permgen 없음 javacore
-AIX 의 Java 는 IBM JDK(J9 VM) 입니다. 인터넷 자료 대부분은 HotSpot 기준이라 그대로 안 되는 것이 많습니다.
+AIX 의 Java 는 IBM JDK(J9 VM) 입니다 (우리 환경: **IBM Java 6**). 인터넷 자료 대부분은 HotSpot(Oracle) 기준이라 그대로 안 되는 것이 많습니다.
 - **스레드 덤프**: `jstack` 없음 → `kill -3` → `javacore.*.txt`
 - **힙 덤프**: `jmap` 없음 → OOM 시 자동 `heapdump.*.phd` (Eclipse MAT + IBM DTFJ 로 분석)
 - **GC 확인**: `jstat` 없음 → `-verbose:gc -Xverbosegclog:파일` + IBM GCMV
 - **PermGen 없음**: `-XX:MaxPermSize` 의미 없음. 클래스는 네이티브 메모리에 → `OutOfMemoryError: PermGen space` 대신 네이티브 메모리 부족 형태로 나타남
-- **GC 정책**: `-Xgcpolicy:gencon`(세대별, Java 7 기본) / `optthruput`(Java 6 기본) 등
+- **GC 정책**: `optthruput`(처리량 우선, 전체 멈춤이 김) / `gencon`(세대별, 멈춤 짧음) 등. IBM Java 6 은 세부 버전(6.0 / 6.0.1)에 따라 기본값이 다르므로 `ps eww <PID>` 의 `-Xgcpolicy` 와 GC 로그 첫머리로 확인
 - **덤프 위치**: `-Xdump:directory=/경로` 로 지정 권장
 ```bash
-<java 경로>/java -fullversion        # 예: J9 ... IBM J9 2.6 ... SR16 FP xx
+<java 경로>/java -fullversion        # 예: JRE 1.6.0 IBM J9 2.6 AIX ppc64-64 ... (SR16 FPxx)
+                                     #   J9 2.4 = Java 6.0 / J9 2.6 = Java 6.0.1, SR·FP 번호 = 패치 수준
 <java 경로>/java -Xdump:what          # 현재 덤프 설정 (언제 무엇을 남기는지)
 ```
 

@@ -37,6 +37,7 @@ System.out.println(System.getProperty("java.version"));   // 1.6.0_xx
 @@ Java 6 HTTPS 연결 오류 (TLS 1.2 미지원) :: tls1.2 ssl handshake 오류 https java6 sslhandshakeexception 대외연동 인증서
 공개 버전 Java 6은 기본으로 **TLS 1.0**만 사용하므로, TLS 1.2 이상만 허용하는 대외기관·API와 연결할 때 `SSLHandshakeException` / `Remote host closed connection during handshake`가 납니다.
 - Oracle 유상 지원 업데이트(6u111 이후 등)는 TLS 1.2 를 지원하므로 정확한 업데이트 번호를 먼저 확인
+- **AIX 의 IBM Java 6** 은 Oracle 과 다릅니다: SR 레벨에 따라 TLS 1.2 를 지원 → AIX 분류 "IBM JDK 6 에서 TLS 1.2 사용" (`java -fullversion` 으로 SR 확인)
 - 대안: 연동 구간만 Java 8 모듈로 분리, 웹서버/프록시(Nginx 등)에서 TLS 처리 후 HTTP로 전달, BouncyCastle JSSE 프로바이더 도입
 ```bash
 java -version                                             # 1.6.0_xx 업데이트 번호 확인
@@ -52,6 +53,7 @@ major 50 = Java 6   51 = Java 7   52 = Java 8   55 = Java 11   61 = Java 17
 ```bash
 javap -verbose -cp lib/some.jar com.some.Clazz | grep major     # 클래스 컴파일 버전
 unzip -p some.jar META-INF/MANIFEST.MF                         # Build-Jdk 확인
+# AIX(unzip 없음): mkdir /tmp/mf && cd /tmp/mf && jar xf /경로/some.jar META-INF/MANIFEST.MF && cat META-INF/MANIFEST.MF
 ```
 Java 6에서 쓸 수 있는 대표 버전 예: Spring 3.x, commons-lang 2.x / 3.x 초기, log4j 1.2, Jackson 1.x, ojdbc6.jar. 도입 전 각 라이브러리의 최소 JDK를 확인하세요.
 

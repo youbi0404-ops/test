@@ -330,7 +330,7 @@ uri_app     URI = "/app/", SVRTYPE = JSV, SVRNAME = MyGroup   <span class="c"># 
       <li><b>데이터소스(커넥션풀)</b>: DB 연결을 미리 만들어 두고 빌려 줍니다. 대기 시간을 넘기면 “커넥션을 얻을 수 없음” 오류가 납니다.</li>
       <li><b>JVM 힙 메모리</b>: 대량 조회를 한 번에 올리면 OutOfMemoryError가 날 수 있습니다.</li>
       <li><b>JEUS 7 구조</b>: 관리 전용 <b>DAS</b>와 업무를 처리하는 <b>MS</b>(server1 등)로 나뉩니다. WebtoB와 연결되고 장애를 보는 대상은 <b>MS</b>입니다.</li>
-      <li>AIX의 Java는 <b>IBM JDK</b>라서 인터넷의 jstack·jmap 예제가 동작하지 않습니다. 스레드 덤프는 <span class="ic">kill -3</span> → <span class="ic">javacore</span> 파일.</li>
+      <li>AIX의 Java는 <b>IBM Java 6</b>(J9)라서 인터넷의 jstack·jmap 예제가 동작하지 않습니다. 스레드 덤프는 <span class="ic">kill -3</span> → <span class="ic">javacore</span> 파일.</li>
     </ul></div>
   <dl class="terms">
     <dt>설정</dt><dd><span class="ic">$JEUS_HOME/domains/&lt;도메인&gt;/config/domain.xml</span> (변경은 WebAdmin 권장)</dd>
@@ -475,7 +475,7 @@ return getSqlMapClientTemplate().queryForList("Contract.selectList", p);</pre></
 - 관련 자료   : 스레드 덤프 / 로그 경로 / SQL ID</pre></div>
 </section>
 
-<p class="foot">이 페이지는 외부와 통신하지 않는 단독 HTML 파일입니다. 설정 파일 이름·명령어는 JEUS 7 / WebtoB 5 / AIX 7.2 (IBM JDK) / XPLATFORM 9.x / Oracle 11g를 기준으로 썼고, 버전마다 다를 수 있는 부분은 ⚠로 표시했습니다. 서버 경로·계정 같은 사내 정보는 운영 절차서를 기준으로 하세요.<br>
+<p class="foot">이 페이지는 외부와 통신하지 않는 단독 HTML 파일입니다. 설정 파일 이름·명령어는 JEUS 7 / WebtoB 5 / AIX 7.2 (IBM Java 6) / XPLATFORM 9.x / Oracle 11g를 기준으로 썼고, 버전마다 다를 수 있는 부분은 ⚠로 표시했습니다. 서버 경로·계정 같은 사내 정보는 운영 절차서를 기준으로 하세요.<br>
 <a href="dev-dictionary.html">📖 개발 사전</a> · <a href="insurance-cycle.html">🔄 보험 한 바퀴</a> · <a href="in-clause.html">🧰 IN절 생성기</a></p>
 </main>
 <div class="toast" id="toast"></div>
