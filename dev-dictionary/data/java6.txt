@@ -842,7 +842,7 @@ int exit = p.waitFor();
 ```
 
 @@ JVM 옵션 (PermGen) / 실행 :: jvm 옵션 permgen maxpermsize xmx 힙 java6 실행 heapdump
-Java 6·7은 클래스 정보를 **PermGen** 에 저장합니다 (Java 8에서 Metaspace로 대체).
+Java 6·7은 클래스 정보를 **PermGen** 에 저장합니다 (Java 8에서 Metaspace로 대체). ⚠ HotSpot 기준 옵션입니다. **AIX 의 IBM JDK** 는 PermGen 이 없고 `-XX:` 옵션 대부분이 다릅니다 → AIX 분류 "IBM JDK 와 HotSpot 차이".
 ```bash
 java -Xms1024m -Xmx1024m -XX:PermSize=256m -XX:MaxPermSize=256m \
      -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/logs/ \
@@ -851,7 +851,7 @@ java -Xms1024m -Xmx1024m -XX:PermSize=256m -XX:MaxPermSize=256m \
 ```
 
 @@ 스레드 덤프 / 힙 덤프 (Java 6) :: jstack jmap jps 스레드덤프 힙덤프 kill -3 행 분석
-`jcmd`는 Java 7부터라 Java 6에서는 `jstack`, `jmap`, `kill -3`을 씁니다.
+`jcmd`는 Java 7부터라 Java 6에서는 `jstack`, `jmap`, `kill -3`을 씁니다. ⚠ 아래는 **Oracle(HotSpot) JDK** 기준입니다. **AIX 의 IBM JDK** 에는 jstack·jmap·jstat 이 없으니 JEUS/WebtoB 분류의 "스레드 덤프 (javacore)" 항목을 보세요.
 ```bash
 jps -lv                                  # PID 확인
 jstack -l <PID> > thread_$(date +%H%M%S).txt

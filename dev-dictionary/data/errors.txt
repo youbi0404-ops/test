@@ -15,7 +15,7 @@ Caused by: java.sql.SQLException: ORA-01722: 수치가 부적합합니다       
 ```
 ```bash
 grep -n "Caused by" app.log | tail -20
-grep -n -A 3 "Caused by" app.log | grep "kr\.co" | sort | uniq -c | sort -rn | head
+awk '/Caused by/{c=4} c&&c--' app.log | grep "kr\.co" | sort | uniq -c | sort -rn | head    # AIX grep 은 -A 없음
 ```
 
 # Oracle: SQL 작성
@@ -269,10 +269,10 @@ long n = s.length() == 0 ? 0L : Long.parseLong(s);
 
 @@ OutOfMemoryError (Java heap space / PermGen / GC overhead / native thread) :: outofmemoryerror java heap space permgen space gc overhead limit exceeded unable to create new native thread 메모리 부족 oom
 - **Java heap space**: 대량 조회 결과를 한 번에 List 로(엑셀 다운로드 10만 건), 누수 → 힙 덤프 분석
-- **PermGen space** (Java 7 이하): 클래스 메모리 부족. 재배포를 반복할수록 증가 → 재기동, `-XX:MaxPermSize`
+- **PermGen space**: HotSpot(Java 7 이하) 전용. **AIX 의 IBM JDK 에는 PermGen 이 없어** 이 메시지는 나오지 않고, 클래스가 많으면 네이티브 메모리 부족으로 나타남
 - **GC overhead limit exceeded**: GC 만 하다 시간 다 씀 = 사실상 힙 부족
-- **unable to create new native thread**: 스레드 수가 OS 한도(`ulimit -u`) 초과 → 스레드 누수, 한도 확인
-→ JEUS/WebtoB 분류의 "힙 덤프" 항목 참고
+- **unable to create new native thread / native memory**: 스레드 수 한도 초과(스레드 누수) 또는 힙을 너무 크게 잡아 네이티브 메모리 부족. AIX: `lsuser -a nproc data <계정>`, `ps -o thcount -p <PID>`
+- IBM JDK 는 OOM 순간 `heapdump.*.phd` + `javacore.*.txt` 를 자동으로 남김 → JEUS/WebtoB 분류의 "힙 덤프 (IBM JDK)" 항목 참고
 
 @@ StackOverflowError :: stackoverflowerror 무한재귀 재귀 호출 순환참조 tostring
 무한 재귀. 스택트레이스에 **같은 몇 줄이 수백 번 반복** → 그 메서드의 종료 조건 확인. 서로를 `toString()` 하는 순환 참조, 트리 구조(상위코드) 데이터의 순환도 원인.
@@ -291,7 +291,10 @@ for (Iterator<Map<String, Object>> it = list.iterator(); it.hasNext();) {
 - **NoClassDefFoundError**: 컴파일 땐 있었는데 실행 시 없음, 또는 **static 초기화 실패** 후 재시도(로그 위쪽에 `ExceptionInInitializerError` 확인)
 - **NoSuchMethodError**: 같은 라이브러리의 **다른 버전 jar 가 두 개** → 엉뚱한 쪽이 로딩됨 (JEUS lib 와 앱 lib 중복 포함)
 ```bash
-find /app/webapp/WEB-INF/lib $JEUS_HOME/lib -name "*.jar" | xargs -I{} sh -c 'unzip -l {} 2>/dev/null | grep -q "org/apache/commons/lang/StringUtils.class" && echo {}'
+# 그 클래스가 들어 있는 jar 찾기 (AIX: unzip 대신 JDK 의 jar 명령)
+for f in $(find /app/webapp/WEB-INF/lib $JEUS_HOME/lib -name "*.jar"); do
+  jar tf $f | grep -q "org/apache/commons/lang/StringUtils.class" && echo $f
+done
 ```
 
 @@ UnsupportedClassVersionError (major.minor version) :: unsupportedclassversionerror unsupported major minor version 50 51 52 자바버전 불일치 컴파일 버전
@@ -303,12 +306,12 @@ find /app/webapp/WEB-INF/lib $JEUS_HOME/lib -name "*.jar" | xargs -I{} sh -c 'un
 - **connect timed out**: 방화벽에서 막힘 / 경로 없음 (한참 기다리다 실패)
 - **Read timed out**: 연결은 됐는데 응답이 설정 시간 안에 안 옴 → 상대 처리 지연. **재전송 시 중복 처리** 위험(입금·청약 등)이 있으니 상대방 처리 결과 확인 후 재처리
 ```bash
-nc -zv 10.1.1.10 9443        # Linux 에서 포트 확인 (Windows: Test-NetConnection)
+telnet 10.1.1.10 9443        # AIX: Connected 면 열림 (Linux: nc -zv, Windows: Test-NetConnection)
 ```
 
 @@ SSLHandshakeException / PKIX path building failed :: sslhandshakeexception pkix path building failed unable to find valid certification path 인증서 tls 1.2 handshake_failure received fatal alert
 - **PKIX path building failed**: 상대 인증서(사설 CA)를 JVM 이 신뢰하지 않음 → JDK `cacerts` 에 CA 인증서 추가
-- **Received fatal alert: handshake_failure / protocol_version**: TLS 버전 불일치. **Java 6 은 TLS 1.2 를 기본 지원하지 않음** → Java 6 분류 "TLS 1.2" 항목 참고
+- **Received fatal alert: handshake_failure / protocol_version**: TLS 버전 불일치. Oracle JDK 6 은 TLS 1.2 기본 미지원(→ Java 6 분류). **AIX 의 IBM JDK 6 은 SR 레벨에 따라 지원** → AIX 분류 "IBM JDK 6 에서 TLS 1.2"
 ```bash
 keytool -list -keystore $JAVA_HOME/jre/lib/security/cacerts -storepass changeit | grep -i company
 keytool -importcert -alias company-ca -file company-ca.crt -keystore $JAVA_HOME/jre/lib/security/cacerts -storepass changeit
@@ -317,10 +320,13 @@ keytool -importcert -alias company-ca -file company-ca.crt -keystore $JAVA_HOME/
 @@ Too many open files / Address already in use :: too many open files 파일핸들 ulimit address already in use bindexception 포트 사용중
 - **Too many open files**: 프로세스의 파일·소켓 개수 한도 초과. 파일·소켓·커넥션을 닫지 않는 누수 또는 한도가 작음
 ```bash
-ls /proc/<PID>/fd | wc -l
-cat /proc/<PID>/limits | grep "open files"
+# AIX
+procfiles <PID> | head -3              # Current rlimit (한도)
+procfiles <PID> | grep -c "S_IF"       # 지금 열린 수
+lsuser -a nofiles <계정>
+# Linux: ls /proc/<PID>/fd | wc -l , cat /proc/<PID>/limits
 ```
-- **BindException: Address already in use**: 그 포트를 이미 다른 프로세스가 씀 (이전 프로세스가 덜 죽음) → `netstat -anp | grep :포트` / `lsof -i :포트`
+- **BindException: Address already in use**: 그 포트를 이미 다른 프로세스가 씀 (이전 프로세스가 덜 죽음) → AIX: `netstat -Aan | grep "\.포트 "` 후 `rmsock <주소> tcpcb` (AIX 분류 참고) / Linux: `lsof -i :포트`
 
 # Spring / iBatis 오류
 @@ CannotGetJdbcConnectionException / 커넥션을 얻을 수 없음 :: cannotgetjdbcconnectionexception could not get jdbc connection 커넥션 획득 실패 풀 고갈 데이터소스

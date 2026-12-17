@@ -329,14 +329,15 @@ uri_app     URI = "/app/", SVRTYPE = JSV, SVRNAME = MyGroup   <span class="c"># 
       <li><b>스레드풀</b>: 동시에 처리할 수 있는 요청 수. 보통 WebtoB <span class="ic">MAXPROC</span>와 맞춥니다.</li>
       <li><b>데이터소스(커넥션풀)</b>: DB 연결을 미리 만들어 두고 빌려 줍니다. 대기 시간을 넘기면 “커넥션을 얻을 수 없음” 오류가 납니다.</li>
       <li><b>JVM 힙 메모리</b>: 대량 조회를 한 번에 올리면 OutOfMemoryError가 날 수 있습니다.</li>
-      <li>⚠ <b>JEUS 6과 7 이상은 구조와 명령어가 다릅니다</b>(노드 vs 도메인). 사전에서 버전 표시를 확인하세요.</li>
+      <li><b>JEUS 7 구조</b>: 관리 전용 <b>DAS</b>와 업무를 처리하는 <b>MS</b>(server1 등)로 나뉩니다. WebtoB와 연결되고 장애를 보는 대상은 <b>MS</b>입니다.</li>
+      <li>AIX의 Java는 <b>IBM JDK</b>라서 인터넷의 jstack·jmap 예제가 동작하지 않습니다. 스레드 덤프는 <span class="ic">kill -3</span> → <span class="ic">javacore</span> 파일.</li>
     </ul></div>
   <dl class="terms">
-    <dt>설정</dt><dd>JEUS 6: <span class="ic">JEUSMain.xml</span>, <span class="ic">WEBMain.xml</span> · JEUS 7+: <span class="ic">domain.xml</span></dd>
-    <dt>로그</dt><dd>JEUS 6: <span class="ic">$JEUS_HOME/logs/&lt;노드&gt;_&lt;컨테이너&gt;/</span> · JEUS 7+: <span class="ic">domains/&lt;도메인&gt;/servers/&lt;서버&gt;/logs/</span></dd>
-    <dt>멈췄을 때</dt><dd><b>스레드 덤프 3회</b>(5초 간격)를 재기동 <b>전에</b> → 요리사들이 무엇을 기다리는지 보임</dd>
+    <dt>설정</dt><dd><span class="ic">$JEUS_HOME/domains/&lt;도메인&gt;/config/domain.xml</span> (변경은 WebAdmin 권장)</dd>
+    <dt>로그</dt><dd><span class="ic">$JEUS_HOME/domains/&lt;도메인&gt;/servers/&lt;서버&gt;/logs/</span> · javacore·heapdump 는 <span class="ic">procwdx &lt;PID&gt;</span> 폴더(또는 -Xdump 지정 폴더)</dd>
+    <dt>멈췄을 때</dt><dd><span class="ic">kill -3</span> <b>3회</b>(5초 간격)로 javacore를 재기동 <b>전에</b> → 요리사들이 무엇을 기다리는지 보임</dd>
     <dt>단골 문제</dt><dd>스레드 고갈 · 커넥션풀 고갈 · Full GC로 전체 멈춤 · 메모리 부족</dd>
-    <dt>사전에서 더 보기</dt><dd><a class="dict" href="dev-dictionary.html#q=%EC%8A%A4%EB%A0%88%EB%93%9C%20%EB%8D%A4%ED%94%84">스레드 덤프</a><a class="dict" href="dev-dictionary.html#q=%EC%BB%A4%EB%84%A5%EC%85%98%ED%92%80">커넥션풀</a><a class="dict" href="dev-dictionary.html#q=%ED%9E%99%20%EB%8D%A4%ED%94%84">힙 덤프</a><a class="dict" href="dev-dictionary.html#q=jeus6%20%EA%B8%B0%EB%8F%99">JEUS 6 기동</a></dd>
+    <dt>사전에서 더 보기</dt><dd><a class="dict" href="dev-dictionary.html#q=javacore">스레드 덤프 (javacore)</a><a class="dict" href="dev-dictionary.html#q=%EC%BB%A4%EB%84%A5%EC%85%98%ED%92%80">커넥션풀</a><a class="dict" href="dev-dictionary.html#q=%ED%9E%99%20%EB%8D%A4%ED%94%84">힙 덤프</a><a class="dict" href="dev-dictionary.html#q=jeus7%20%EA%B8%B0%EB%8F%99">JEUS 7 기동</a><a class="dict" href="dev-dictionary.html#cat=aix">AIX 명령어</a></dd>
   </dl>
 </section>
 
@@ -437,7 +438,7 @@ return getSqlMapClientTemplate().queryForList("Contract.selectList", p);</pre></
     <tbody>
       <tr><td style="color:var(--l-xp)">XPLATFORM</td><td>화면 trace, 통신 요청·응답</td><td>사용자 PC (개발 도구 Output, 로컬 프록시 도구)</td><td>서비스 ID, 화면 ID, 시각</td></tr>
       <tr><td style="color:var(--l-web)">WebtoB</td><td>요청 URL, 응답 코드, (설정 시) 처리 시간</td><td><span class="ic">$WEBTOBDIR/log/</span></td><td>시각, URL, 사용자 IP</td></tr>
-      <tr><td style="color:var(--l-jeus)">JEUS</td><td>기동·종료, 스레드, 표준출력, 예외</td><td>JEUS 6: <span class="ic">$JEUS_HOME/logs/</span><br>JEUS 7+: <span class="ic">domains/…/servers/…/logs/</span></td><td>시각, <span class="ic">Caused by</span></td></tr>
+      <tr><td style="color:var(--l-jeus)">JEUS</td><td>기동·종료, 스레드, 표준출력, 예외</td><td><span class="ic">domains/…/servers/…/logs/</span><br>javacore·heapdump: <span class="ic">procwdx PID</span> 폴더</td><td>시각, <span class="ic">Caused by</span></td></tr>
       <tr><td style="color:var(--l-app)">앱 (Anyframe)</td><td>업무 로그, SQL 로그</td><td>log4j 설정의 파일 경로</td><td>추적 ID, 사용자 ID, 증권번호</td></tr>
       <tr><td style="color:var(--l-db)">Oracle</td><td>alert 로그, 세션·SQL 통계</td><td>DBA 영역 (<span class="ic">v$session</span>, AWR)</td><td>sql_id, 시각, 세션</td></tr>
     </tbody></table></div>
@@ -474,7 +475,7 @@ return getSqlMapClientTemplate().queryForList("Contract.selectList", p);</pre></
 - 관련 자료   : 스레드 덤프 / 로그 경로 / SQL ID</pre></div>
 </section>
 
-<p class="foot">이 페이지는 외부와 통신하지 않는 단독 HTML 파일입니다. 설정 파일 이름·명령어는 JEUS 6 / WebtoB / XPLATFORM 9.x / Oracle 11g를 기준으로 썼고, 버전마다 다를 수 있는 부분은 ⚠로 표시했습니다. 서버 경로·계정 같은 사내 정보는 운영 절차서를 기준으로 하세요.<br>
+<p class="foot">이 페이지는 외부와 통신하지 않는 단독 HTML 파일입니다. 설정 파일 이름·명령어는 JEUS 7 / WebtoB 5 / AIX 7.2 (IBM JDK) / XPLATFORM 9.x / Oracle 11g를 기준으로 썼고, 버전마다 다를 수 있는 부분은 ⚠로 표시했습니다. 서버 경로·계정 같은 사내 정보는 운영 절차서를 기준으로 하세요.<br>
 <a href="dev-dictionary.html">📖 개발 사전</a> · <a href="insurance-cycle.html">🔄 보험 한 바퀴</a> · <a href="in-clause.html">🧰 IN절 생성기</a></p>
 </main>
 <div class="toast" id="toast"></div>
@@ -575,28 +576,28 @@ const SYM = [
    causes:['JEUS 다운 또는 WebtoB 연결 끊김','WebtoB 다운','네트워크(L4·방화벽)'],
    steps:[
     { l:'공통', t:'범위 확인', d:'모든 사용자인가요? 특정 지점·PC만이면 네트워크·PC 쪽을 먼저 봅니다. 정적 페이지(이미지 등)는 열리는지도 확인하면 WebtoB 생존 여부를 바로 알 수 있습니다.' },
-    { l:'WebtoB', t:'WebtoB가 살아 있나', d:'WebtoB 프로세스(wsm·htl·hth)와 직접 호출 응답을 봅니다.', c:'ps -ef | grep -E "wsm|htl|hth" | grep -v grep\ncurl -s -o /dev/null -w "%{http_code}\\n" http://127.0.0.1:8080/' },
+    { l:'WebtoB', t:'WebtoB가 살아 있나', d:'WebtoB 프로세스(wsm·htl·hth)와 직접 호출 응답을 봅니다.', c:'ps -ef | grep -E "wsm|htl|hth" | grep -v grep\ntelnet 127.0.0.1 8080      # Connected 면 포트 응답 (Ctrl+] → quit)' },
     { l:'JEUS', t:'JEUS가 살아 있나', d:'java 프로세스가 있는지, 가동 시간이 방금 재시작된 것은 아닌지 봅니다.', c:'ps -eo pid,etime,args | grep java | grep -v grep' },
-    { l:'WebtoB', t:'WebtoB ↔ JEUS 연결', d:'JSV 서버가 RDY/RUN이면 연결됨, NRDY·0개면 끊김 → 503의 직접 원인.', c:'wsadmin\n#  > si\nnetstat -an | grep 9900 | grep ESTABLISHED | wc -l' },
-    { l:'JEUS', t:'JEUS 로그 마지막 오류', d:'기동 실패(포트 충돌, 데이터소스 오류), OutOfMemoryError 등을 확인합니다.', c:'tail -200 JeusServer_$(date +%Y%m%d).log | grep -iE "error|exception|outofmemory"' },
-    { l:'공통', t:'증거 남기고 재기동', d:'JEUS가 떠 있는데 응답이 없으면 스레드 덤프 3회 후 재기동. 순서는 보통 WebtoB → JEUS(JEUS가 WebtoB에 접속하는 구조). ⚠ 사내 절차서가 우선입니다.', c:'for i in 1 2 3; do jstack <PID> > /tmp/tdump_$(date +%H%M%S).txt 2>&1 || kill -3 <PID>; sleep 5; done' }
+    { l:'WebtoB', t:'WebtoB ↔ JEUS 연결', d:'JSV 서버가 RDY/RUN이면 연결됨, NRDY·0개면 끊김 → 503의 직접 원인.', c:'wsadmin\n#  > si\nnetstat -an | grep "\\.9900 " | grep ESTABLISHED | wc -l' },
+    { l:'JEUS', t:'JEUS 로그 마지막 오류', d:'기동 실패(포트 충돌, 데이터소스 오류), OutOfMemoryError 등을 확인합니다.', c:'cd $JEUS_HOME/domains/domain1/servers/server1/logs\ntail -200 JeusServer.log | grep -iE "error|exception|outofmemory"' },
+    { l:'공통', t:'증거 남기고 재기동', d:'JEUS가 떠 있는데 응답이 없으면 javacore 3회 후 재기동. 순서는 보통 WebtoB → JEUS(JEUS가 WebtoB에 접속하는 구조). ⚠ 사내 절차서가 우선입니다.', c:'for i in 1 2 3; do kill -3 <PID>; sleep 5; done      # kill -9 와 혼동 주의\nls -lt $(procwdx <PID> | awk \'{print $2}\')/javacore* | head -3' }
    ] },
  { id:'slow', e:'🐢', t:'전체가 느리거나 멈춰요', s:'모든 화면 · 점점 느려짐',
    causes:['느린 쿼리·락 때문에 스레드가 묶임','커넥션풀 고갈','Full GC / 메모리 부족'],
    steps:[
     { l:'WebtoB', t:'JEUS 작업자가 전부 바쁜가', d:'JSV가 전부 RUN이고 대기가 쌓이면 JEUS 안에서 뭔가에 막혀 있다는 뜻입니다.', c:'wsadmin\n#  > si' },
-    { l:'JEUS', t:'스레드 덤프 3회 (재기동 전에!)', d:'5초 간격 3번. 이것이 없으면 재기동 후 원인을 알 수 없습니다.', c:'PID=$(ps -ef | grep java | grep -v grep | grep container1 | awk \'{print $2}\')\nfor i in 1 2 3; do jstack $PID > /tmp/tdump_${PID}_$(date +%H%M%S).txt 2>&1 || kill -3 $PID; sleep 5; done' },
-    { l:'JEUS', t:'덤프에서 대기 유형 분류', d:'socketRead0 + oracle.jdbc = DB 응답 대기 / getConnection 류 = 커넥션풀 고갈 / BLOCKED = 자바 동기화 경합. 3번 모두 같은 줄이면 그곳이 병목.', c:'grep -c "socketRead0" /tmp/tdump_*.txt\ngrep -c "State: BLOCKED" /tmp/tdump_*.txt\ngrep -A 15 "socketRead0" /tmp/tdump_*.txt | grep "at kr\\.co" | sort | uniq -c | sort -rn | head' },
+    { l:'JEUS', t:'javacore 3회 (재기동 전에!)', d:'IBM JDK는 jstack이 없습니다. kill -3을 5초 간격으로 3번 → javacore 파일 3개. 이것이 없으면 재기동 후 원인을 알 수 없습니다.', c:'PID=$(ps -ef | grep java | grep -v grep | grep server1 | awk \'{print $2}\')\nfor i in 1 2 3; do kill -3 $PID; sleep 5; done\nls -lt $(procwdx $PID | awk \'{print $2}\')/javacore* | head -3' },
+    { l:'JEUS', t:'덤프에서 대기 유형 분류', d:'socketRead0 + oracle/jdbc = DB 응답 대기 / jeus/jdbc 쪽 커넥션 대기 = 커넥션풀 고갈 / state:B = 자바 동기화 경합. 3개 파일 모두 같은 곳이면 그곳이 병목. IBM TMDA 도구에 3개를 함께 열면 비교가 쉽습니다.', c:'grep -c "socketRead0" javacore.*.txt\nfor f in javacore.*.txt; do echo "$f BLOCKED=$(grep \'3XMTHREADINFO \' $f | grep -c \'state:B\')"; done\nawk \'/socketRead0/{c=30} c&&c--\' javacore.*.txt | grep -E "kr[./]co" | sort | uniq -c | sort -rn | head' },
     { l:'Oracle', t:'DB에서 오래 도는 세션 / 막고 있는 세션', d:'blocker 값이 있으면 락 대기입니다 → “저장이 안 끝나요” 순서표로.', c:'SELECT sid, serial#, machine, status, blocking_session AS blocker, event,\n       last_call_et AS sec, sql_id\n  FROM v$session\n WHERE username = \'APP\' AND status = \'ACTIVE\'\n ORDER BY last_call_et DESC;' },
     { l:'Oracle', t:'범인 SQL 확인', d:'오래 도는 sql_id의 SQL과 실행계획을 봅니다.', c:'SELECT sql_id, executions, ROUND(elapsed_time/1e6/GREATEST(executions,1),2) AS sec_per_exec, sql_text\n  FROM v$sql WHERE sql_id = \'&sql_id\';\nSELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_CURSOR(\'&sql_id\'));' },
-    { l:'JEUS', t:'GC 상태', d:'Old(O)가 계속 90% 이상이고 FGC가 계속 늘면 메모리 문제 → “WAS가 죽어요” 순서표로.', c:'jstat -gcutil <PID> 2000 10' }
+    { l:'JEUS', t:'GC 상태', d:'IBM JDK는 jstat이 없으니 GC 로그(-Xverbosegclog)를 봅니다. GC가 짧은 간격으로 계속되고 멈춤 시간이 길면 메모리 문제 → “WAS가 죽어요” 순서표로.', c:'ps eww <PID> | tr " " "\\n" | grep -i verbosegclog     # GC 로그 위치\ntail -40 /logs/jeus/server1/gc.log\nsvmon -P <PID> -O summary=basic,unit=MB' }
    ] },
  { id:'one', e:'🧩', t:'특정 화면·기능만 오류', s:'일부 화면 · 특정 데이터',
    causes:['코드·SQL 오류 (최근 배포)','특정 데이터 이상(NULL, 형식)','권한·설정 누락'],
    steps:[
     { l:'공통', t:'재현 정보 확보', d:'화면 ID, 버튼, 입력값(증권번호 등), 발생 시각, 사용자 ID, 오류 메시지 원문(스크린샷).' },
     { l:'WebtoB', t:'요청이 서버까지 왔나', d:'해당 시각·URL의 응답 코드: 404면 경로, 500이면 서버 예외, 기록이 없으면 화면·네트워크.', c:'grep "/app/contract/" access_*.log | grep " 14:3" | tail -20' },
-    { l:'앱', t:'서버 로그에서 Caused by', d:'시각(또는 추적 ID)으로 찾아 맨 아래 Caused by와 우리 패키지 첫 줄을 봅니다.', c:'grep -n "14:3[0-9]" app.log | grep -iE "exception|error" | head\ngrep -n -A 30 "14:32:1" app.log | grep -E "Caused by|at kr\\.co" | head' },
+    { l:'앱', t:'서버 로그에서 Caused by', d:'시각(또는 추적 ID)으로 찾아 맨 아래 Caused by와 우리 패키지 첫 줄을 봅니다.', c:'grep -n "14:3[0-9]" app.log | grep -iE "exception|error" | head\nawk \'/14:32:1/{c=40} c&&c--\' app.log | grep -E "Caused by|at kr\\.co" | head      # AIX grep 은 -A 없음' },
     { l:'공통', t:'ORA 번호·예외 이름을 사전에서 검색', d:'개발 사전의 “오류 메시지 사전”에서 원인과 조치를 찾습니다.' },
     { l:'Oracle', t:'그 데이터만 문제인가', d:'다른 건은 되고 특정 건만 안 되면 데이터 문제입니다. 로그의 SQL을 바인드 값으로 직접 실행해 봅니다.' },
     { l:'공통', t:'최근 변경 확인', d:'그 화면·서비스의 최근 배포, 공통 코드 변경, 테이블 변경(컬럼 추가·길이 변경)을 확인합니다.' }
@@ -611,19 +612,19 @@ const SYM = [
     { l:'공통', t:'재발 방지', d:'운영 DB 툴 auto-commit 정책, 배치와 온라인 시간 분리, 커밋 단위 축소, 수정 순서 통일(교착 방지).' }
    ] },
  { id:'oom', e:'💥', t:'WAS가 죽거나 메모리 부족', s:'OutOfMemoryError · 재기동 반복',
-   causes:['대량 조회를 한 번에 메모리로 (엑셀 다운로드 등)','메모리 누수','PermGen 부족 (Java 7 이하)'],
+   causes:['대량 조회를 한 번에 메모리로 (엑셀 다운로드 등)','메모리 누수','네이티브 메모리·스레드 한도 (힙을 너무 크게 잡음)'],
    steps:[
-    { l:'JEUS', t:'어떤 OutOfMemoryError인가', d:'Java heap space / PermGen space / GC overhead / unable to create new native thread에 따라 대응이 다릅니다.', c:'grep -n "OutOfMemoryError" JeusServer_*.log | tail\nls -l /data/dump/*.hprof hs_err_pid*.log 2>/dev/null' },
+    { l:'JEUS', t:'어떤 OutOfMemoryError인가', d:'Java heap space / native memory / unable to create new native thread에 따라 대응이 다릅니다. IBM JDK는 OOM 순간 heapdump.*.phd 와 javacore를 자동으로 남깁니다.', c:'grep -n "OutOfMemoryError" JeusServer*.log | tail\nls -lt $(procwdx <PID> | awk \'{print $2}\') | grep -E "heapdump|javacore|Snap" | head\ndf -g      # 덤프로 파일시스템이 꽉 차지 않았는지' },
     { l:'JEUS', t:'직전에 무슨 요청이 있었나', d:'죽기 직전 시각의 access 로그에서 대량 다운로드·조회 URL을 찾습니다.', c:'grep " 10:1[0-5]" access_*.log | awk \'{print $7}\' | sort | uniq -c | sort -rn | head' },
-    { l:'JEUS', t:'메모리 추이', d:'재기동 후 Old 영역이 계속 오르기만 하면 누수입니다.', c:'jstat -gcutil <PID> 5000' },
-    { l:'JEUS', t:'힙 덤프 분석', d:'.hprof를 Eclipse MAT으로 열어 Leak Suspects 리포트를 봅니다. 고객 정보가 들어 있으니 반출·보관에 주의하세요.' },
-    { l:'JEUS', t:'다음을 위한 옵션 확인', d:'OOM 순간 자동으로 힙 덤프가 남도록 JVM 옵션이 있는지 확인합니다.', c:'ps -ef | grep <PID> | tr " " "\\n" | grep -E "Xmx|Xms|PermSize|HeapDump"' }
+    { l:'JEUS', t:'메모리 추이', d:'재기동 후 GC 로그에서 GC 뒤 사용량이 계단식으로 오르기만 하면 누수입니다. IBM GCMV 도구로 gc.log를 열면 그래프로 보입니다.', c:'tail -40 /logs/jeus/server1/gc.log\nsvmon -P <PID> -O summary=basic,unit=MB\nerrpt | head      # OS 쪽 메모리·페이징 오류' },
+    { l:'JEUS', t:'힙 덤프 분석', d:'heapdump.*.phd를 Eclipse MAT(+ IBM DTFJ 플러그인)으로 열어 Leak Suspects 리포트를 봅니다. 고객 정보가 들어 있으니 반출·보관에 주의하세요.' },
+    { l:'JEUS', t:'다음을 위한 옵션 확인', d:'힙 크기, 덤프 폴더(-Xdump:directory), GC 로그 옵션이 있는지 확인합니다. AIX는 ps -ef가 잘리니 ps eww.', c:'ps eww <PID> | tr " " "\\n" | grep -E "Xmx|Xms|Xdump|verbosegc|gcpolicy"\n<java 경로>/java -Xdump:what | head -40' }
    ] },
  { id:'db', e:'🔌', t:'DB 연결 오류', s:'ORA-12xxx · 커넥션을 얻을 수 없음',
    causes:['커넥션풀 고갈','DB·리스너 문제 / 접속 한도','계정 잠김·비밀번호 변경'],
    steps:[
-    { l:'앱', t:'오류 번호부터', d:'ORA-12541/12514/12505(리스너·접속 정보), 01017/28000(계정), 12519(접속 한도), 번호 없이 대기 시간 초과(풀 고갈)로 나눕니다.', c:'grep -oE "ORA-[0-9]{5}" app.log | sort | uniq -c' },
-    { l:'서버', t:'WAS 서버에서 DB 포트가 열려 있나', d:'', c:'nc -zv 10.0.0.20 1521      # 또는 telnet 10.0.0.20 1521' },
+    { l:'앱', t:'오류 번호부터', d:'ORA-12541/12514/12505(리스너·접속 정보), 01017/28000(계정), 12519(접속 한도), 번호 없이 대기 시간 초과(풀 고갈)로 나눕니다.', c:'grep -E "ORA-[0-9]{5}" app.log | sed "s/.*\\(ORA-[0-9]\\{5\\}\\).*/\\1/" | sort | uniq -c' },
+    { l:'서버', t:'WAS 서버에서 DB 포트가 열려 있나', d:'', c:'telnet 10.0.0.20 1521      # Connected 면 열림 (Ctrl+] → quit)' },
     { l:'Oracle', t:'계정 상태', d:'DB 비밀번호만 바꾸고 데이터소스를 안 바꾸면 재접속을 반복하다 잠깁니다.', c:'SELECT username, account_status, lock_date, expiry_date FROM dba_users WHERE username = \'APP\';' },
     { l:'Oracle', t:'접속 한도 / 세션 분포', d:'WAS별 세션 수가 풀 max 근처면 고갈, 전체가 한도 근처면 DB 접속 거절.', c:'SELECT resource_name, current_utilization, limit_value FROM v$resource_limit\n WHERE resource_name IN (\'processes\',\'sessions\');\nSELECT machine, status, COUNT(*) FROM v$session WHERE username = \'APP\' GROUP BY machine, status;' },
     { l:'JEUS', t:'풀 고갈이면 “느려요” 순서표로', d:'커넥션을 오래 쥔 원인(느린 쿼리·락·반납 누락)을 찾아야 합니다. 스레드 덤프에서 getConnection 대기 위치를 봅니다.' }
@@ -631,7 +632,7 @@ const SYM = [
  { id:'deploy', e:'📦', t:'배포했는데 그대로예요', s:'반영 안 됨 · 옛 화면',
    causes:['XPLATFORM 캐시','일부 서버에만 반영 (이중화)','재기동·리로드가 필요한 변경'],
    steps:[
-    { l:'서버', t:'파일이 정말 바뀌었나', d:'수정 시각과 해시로 확인합니다.', c:'ls -l --time-style=long-iso /app/webapp/WEB-INF/classes/kr/co/…/ContractServiceImpl.class\nmd5sum /app/webapp/WEB-INF/lib/*.jar | sort -k2 > /tmp/lib_$(hostname).txt' },
+    { l:'서버', t:'파일이 정말 바뀌었나', d:'수정 시각과 해시로 확인합니다.', c:'istat /app/webapp/WEB-INF/classes/kr/co/…/ContractServiceImpl.class     # 수정 시각 (초 단위)\nfor f in /app/webapp/WEB-INF/lib/*.jar; do csum -h MD5 $f; done > /tmp/lib_$(hostname).txt' },
     { l:'서버', t:'모든 서버에 반영됐나', d:'이중화된 WAS가 2대 이상이면 한 대만 반영돼 “됐다 안 됐다” 합니다. 서버별로 같은 확인을 합니다.' },
     { l:'JEUS', t:'재기동·리로드가 필요한 변경인가', d:'class·jar·Spring XML·SQL Map XML은 보통 리로드나 재기동이 필요합니다. ⚠ 자동 리로드 설정은 사내 환경마다 다릅니다.' },
     { l:'XPLATFORM', t:'화면 캐시', d:'TypeDefinition Services의 cachelevel이 static이면 갱신이 안 됩니다. 사용자 PC 캐시 삭제 또는 업데이트 버전 올리기.' },
@@ -671,6 +672,7 @@ $('guide').addEventListener('click', function(ev){ const c = ev.target.closest('
 const hm = location.hash.match(/^#t=(\w+)/);
 renderSym(hm ? hm[1] : 'slow', false);
 if(hm) setTimeout(function(){ $('trouble').scrollIntoView(); }, 0);
+window.addEventListener('hashchange', function(){ const m = location.hash.match(/^#t=(\w+)/); if(m && m[1] !== curSym){ renderSym(m[1], false); $('trouble').scrollIntoView(); } });
 
 /* ───── 상단 칩: 현재 위치 표시 ───── */
 const chipLinks = Array.prototype.slice.call(document.querySelectorAll('#chips a'));

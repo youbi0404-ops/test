@@ -1,0 +1,240 @@
+!meta aix|AIX 명령어|bash
+# 시작하기
+@@ 리눅스 ↔ AIX 명령 대응표 :: 리눅스 aix 차이 대응 비교 대체명령 linux aix 없는 명령 gnu
+AIX 에는 리눅스(GNU)에서 익숙한 옵션·명령 중 **없는 것**이 꽤 있습니다. 사전의 Linux 분류 명령을 AIX 에서 쓸 땐 아래를 보세요.
+- **grep -A/-B/-C** (앞뒤 줄) → 없음. `awk '/패턴/{c=10} c&&c--' 파일` (뒤 9줄 포함)
+- **grep -r** → 없음. `find . -name "*.xml" | xargs grep -n "패턴"`
+- **sed -i** (파일 직접 수정) → 없음. `sed 's/a/b/g' f > f.new && mv f.new f` (백업 먼저)
+- **free -m** → `svmon -G -O unit=MB` / `vmstat -v`
+- **top** → `topas` / `nmon`
+- **df -h** → `df -g` (GB 단위) / `df -m`
+- **lsof -i :포트** → `netstat -Aan` + `rmsock` (아래 항목)
+- **lsof -p PID / /proc/PID/fd** → `procfiles -n PID`
+- **ls -l --time-style** → 없음. 정확한 시각은 `istat 파일`
+- **md5sum / sha256sum** → `csum -h MD5 파일` / `csum -h SHA256 파일` (또는 `openssl md5`)
+- **nc -zv 호스트 포트** → `telnet 호스트 포트`
+- **systemctl / service** → `lssrc -a`, `startsrc -s`, `stopsrc -s`
+- **journalctl / dmesg** → `errpt`, `errpt -a`
+- **ip addr / ifconfig** → `ifconfig -a`, `netstat -in`
+- **unzip** → 없을 수 있음. `jar xf 파일.zip` (JDK 의 jar)
+- **jstack / jmap / jstat** (HotSpot) → IBM JDK: `kill -3`(javacore), heapdump, GC 로그 → JEUS/WebtoB 분류 참고
+- GNU 도구가 설치된 경우 `/opt/freeware/bin` 에 있습니다 (AIX Toolbox)
+```bash
+ls /opt/freeware/bin | grep -E "^(grep|sed|curl|lsof|wget|bash)$"
+```
+
+@@ 서버 기본 정보 (버전·사양) :: aix 버전 oslevel prtconf lsattr 사양 cpu 메모리 uname 서버정보 시스템정보
+```bash
+oslevel -s                     # AIX 버전·TL·SP (예: 7200-05-03-2148)
+uname -a
+hostname
+prtconf | head -40             # 모델, CPU 개수·속도, 메모리, 펌웨어
+lsattr -El sys0 -a realmem     # 실제 메모리 (KB)
+lparstat -i | head -30         # LPAR 정보 (할당 CPU·메모리, 엔타이틀먼트)
+getconf KERNEL_BITMODE         # 64
+uptime                         # 가동 시간·부하
+```
+
+# 프로세스 / 성능
+@@ 프로세스 확인 (명령줄 전체 보기) :: ps ef ps eww 프로세스 명령줄 잘림 aix pid 실행옵션 etime 가동시간
+AIX 의 `ps -ef` 는 긴 명령줄이 **잘립니다**. JVM 옵션을 보려면 `ps eww`.
+```bash
+ps -ef | grep java | grep -v grep
+ps eww <PID>                                   # 명령줄 전체 (환경변수 포함)
+ps eww <PID> | tr ' ' '\n' | grep -E "^-X|^-D"  # JVM 옵션만
+ps -eo pid,user,etime,pcpu,rssize,args | grep java | grep -v grep    # 가동시간·CPU%·메모리(KB)
+ps -ef | sort -rn -k 4 | head                   # 최근 CPU 많이 쓴 순 (C 열)
+proctree <PID>                                  # 부모·자식 프로세스 트리
+procwdx <PID>                                   # 프로세스의 작업 폴더
+procstack <PID>                                 # 네이티브 스택 (JVM 이 멈춘 듯할 때 참고)
+```
+
+@@ CPU / 메모리 / 디스크 실시간 보기 (topas, nmon, vmstat) :: topas nmon vmstat iostat svmon cpu 메모리 사용률 성능 부하 확인 top 대체
+```bash
+topas                         # top 대신 (q 로 종료)
+nmon                          # 키: c=CPU m=메모리 d=디스크 n=네트워크 t=프로세스 q=종료
+vmstat 2 5                    # 2초마다 5번: r(대기 큐), pi/po(페이징), us/sy/id/wa
+iostat -D 2 3                 # 디스크별 사용률·응답
+svmon -G -O unit=MB           # 전체 메모리 사용 (리눅스 free -m 대신)
+svmon -P <PID> -O summary=basic,unit=MB     # 프로세스 메모리
+lsps -a                       # 페이징 스페이스 사용률 (높으면 메모리 부족 신호)
+```
+- `vmstat` 의 **pi/po 가 계속 0 이 아님** + `lsps` 사용률 증가 → 실메모리 부족 (JVM 힙을 너무 크게 잡았거나 프로세스 과다)
+- 장시간 기록: `nmon -f -s 60 -c 1440` → 1분 간격 하루치 `.nmon` 파일 (nmon analyser 로 엑셀 그래프)
+
+@@ 스레드별 CPU 보기 :: 스레드 cpu ps -mp thread tid 높은 cpu 원인 java 스레드
+```bash
+ps -mp <PID> -o THREAD | head -1                 # 헤더 (CP 열 위치 확인)
+ps -mp <PID> -o THREAD | sort -rn -k 6 | head    # CP(CPU) 높은 스레드
+printf '%x\n' <TID>                              # javacore 의 native thread ID 와 매칭할 16진수
+```
+→ 자세한 순서는 JEUS/WebtoB 분류의 "CPU 를 많이 쓰는 스레드 찾기"
+
+@@ 열린 파일 수 / 프로세스 제한 (Too many open files) :: procfiles 열린파일 too many open files ulimit nofiles limits 파일핸들 aix
+```bash
+procfiles <PID> | head -3                         # "Current rlimit: N file descriptors"
+procfiles <PID> | grep -c "S_IF"                  # 지금 열린 파일·소켓 수 (대략)
+procfiles -n <PID> | grep -i "name:" | head       # 열린 파일 이름
+ulimit -a                                         # 현재 쉘 한도
+lsuser -a nofiles nproc data fsize <계정>          # 계정별 한도 (/etc/security/limits)
+```
+- 한도 변경은 root 가 `chuser nofiles=... <계정>` 후 **프로세스 재기동** 해야 반영
+- 열린 수가 계속 늘기만 하면 파일·소켓·커넥션을 닫지 않는 **누수**
+
+# 네트워크
+@@ 포트를 쓰는 프로세스 찾기 (netstat -Aan + rmsock) :: 포트 사용 프로세스 찾기 netstat -aan rmsock lsof 대체 address already in use aix pid
+AIX 에는 `netstat -p` 가 없습니다. 소켓 주소로 프로세스를 찾습니다.
+```bash
+netstat -Aan | grep "\.8080 " | grep LISTEN
+# f1000e0002f4c3b8 tcp4  0  0  *.8080  *.*  LISTEN
+#  ↑ 첫 열(PCB 주소)을 복사
+
+rmsock f1000e0002f4c3b8 tcpcb
+# The socket 0xf1000e0002f4c008 is being held by proccess 12345 (java).
+```
+- `rmsock` 은 root 권한이 필요할 수 있습니다. 이름과 달리 **사용 중인 소켓은 지우지 않고** 소유 프로세스만 알려 줍니다
+- AIX `netstat` 은 포트 앞이 **점(.)** 입니다: `10.0.0.10.8080` → grep 할 때 `"\.8080 "`
+
+@@ 포트 연결 테스트 / 네트워크 확인 :: 포트 테스트 telnet 연결 확인 aix nc 없음 ping traceroute nslookup ifconfig 라우팅 방화벽
+`nc` 가 없는 경우가 많아 `telnet` 을 씁니다.
+```bash
+telnet 10.0.0.20 1521
+#  Connected to ... → 열림 (Ctrl+] 누른 뒤 quit 로 종료)
+#  Connection refused → 그 포트에 프로그램 없음
+#  한참 멈춤 → 방화벽 차단 의심 (Ctrl+C)
+
+ping -c 4 10.0.0.20
+traceroute 10.0.0.20
+nslookup db.company.local
+ifconfig -a                    # IP·인터페이스
+netstat -rn                    # 라우팅
+netstat -in                    # 인터페이스별 에러·패킷 수
+netstat -an | grep "\.1521 " | grep ESTABLISHED | wc -l    # DB 연결 수
+```
+
+# 파일 / 디스크
+@@ 디스크 용량 확인 / 꽉 찼을 때 :: df -g 디스크 용량 꽉참 파일시스템 full du 큰파일 찾기 aix chfs
+```bash
+df -g                                       # GB 단위
+df -g /logs
+du -sk /logs/* | sort -rn | head            # 큰 폴더 (KB)
+find /logs -xdev -size +2097152 -exec ls -l {} \;   # 1GB 이상 파일 (AIX find -size 는 512바이트 블록)
+find /logs -xdev -name "*.log" -mtime +30 -exec ls -l {} \;   # 30일 지난 로그 (삭제 전 목록 확인)
+```
+- 파일시스템 늘리기는 root·시스템 담당: `chfs -a size=+2G /logs`
+- **지웠는데 용량이 안 줄어요** → 다음 항목
+
+@@ 지웠는데 용량이 안 줄 때 (열려 있는 삭제 파일) :: 삭제 용량 안줄어듦 deleted 파일 fuser 로그 삭제 공간 반환 aix
+프로세스가 열고 있는 로그를 `rm` 하면 프로세스가 닫을 때까지 공간이 반환되지 않습니다.
+```bash
+fuser -dV /logs                 # 삭제됐지만 열려 있는 파일과 그 프로세스
+```
+- 해결: 그 프로세스 재기동, 또는 다음부터는 `rm` 대신 **비우기**: `> 파일명` (`cat /dev/null > 파일명`)
+- JEUS·WebtoB 가 쓰는 로그는 지우지 말고 비우거나, 날짜별 롤링 설정을 쓰세요
+
+@@ 파일 비교 / 해시 / 정확한 시각 :: csum md5 sha256 해시 파일 비교 istat 수정시각 cmp diff aix md5sum 대체
+```bash
+csum -h MD5 app.jar                 # md5sum 대신
+csum -h SHA256 app.jar
+cmp a.jar b.jar && echo 같음
+diff a.properties b.properties
+istat app.jar                       # 수정·접근·변경 시각 (초 단위)
+ls -lt /app/webapp/WEB-INF/lib | head
+```
+
+@@ 로그 검색 (AIX grep 에 없는 기능 대체) :: grep -a 앞뒤 줄 awk 문맥 grep 대체 aix grep -r 재귀 로그 검색
+```bash
+# 매칭 줄 + 뒤 10줄 (grep -A 10 대신)
+awk '/Exception/{c=11} c&&c--' app.log
+
+# 매칭 줄 + 앞 3줄 (grep -B 3 대신)
+awk '{a[NR%4]=$0} /ERROR/{for(i=NR-3;i<=NR;i++) if(i>0) print a[i%4]; print "--"}' app.log
+
+# 하위 폴더 전체 검색 (grep -r 대신)
+find /app/src -name "*.xml" | xargs grep -n "TB_CONTRACT"
+
+# 여러 패턴 (AIX 기본 grep 은 \| 미지원 → -E 사용)
+grep -E "ERROR|FATAL" app.log | tail
+
+# 특정 시각대만
+grep "2026-12-17 14:3" app.log | grep -i exception | head
+```
+
+@@ 압축 / 해제 (AIX) :: tar gzip compress jar 압축 해제 unzip 없음 aix
+```bash
+tar -cvf logs.tar ./logs            # AIX 기본 tar 는 z 옵션이 없을 수 있음
+gzip logs.tar                       # → logs.tar.gz (gzip 이 설치된 경우)
+gunzip -c backup.tar.gz | tar -xvf -
+compress big.log                    # → big.log.Z  (uncompress 로 해제)
+jar xf web.zip                      # unzip 대신 (JDK 의 jar 명령)
+jar tf app.war | head               # war/jar 안 목록
+```
+
+# 시스템 / 계정
+@@ 시스템 오류 로그 (errpt) :: errpt 오류로그 시스템로그 하드웨어 오류 aix 장애 dmesg 대체 재부팅 이력
+AIX 의 하드웨어·OS 오류는 `errpt` 에 쌓입니다. 서버 장애 의심 시 가장 먼저 봅니다.
+```bash
+errpt | head -20                    # 최근 오류 요약 (TYPE: P=영구 T=일시 / CLASS: H=하드웨어 S=소프트웨어)
+errpt -a | more                     # 상세
+errpt -a -j <IDENTIFIER> | more     # 특정 오류 상세
+errpt -s 1217000026                 # 시작 시각 지정: MMDDhhmmYY (12/17 00:00 2026)
+last | head                         # 로그인·재부팅 이력
+last reboot | head
+```
+
+@@ 서비스(데몬) 관리 (SRC) :: lssrc startsrc stopsrc 서비스 데몬 sshd cron systemctl 대체 aix
+```bash
+lssrc -a                    # 전체 서브시스템 상태
+lssrc -s sshd
+stopsrc -s xntpd; startsrc -s xntpd     # 재시작 (root)
+lssrc -ls xntpd             # 시간 동기화 상태 (서버 간 로그 시각 비교 전에 확인)
+```
+
+@@ 계정 / 권한 / 비밀번호 정책 :: lsuser 계정 정보 권한 그룹 비밀번호 만료 잠김 aix id chuser pwdadm
+```bash
+id
+lsuser -a id pgrp groups home shell account_locked unsuccessful_login_count <계정>
+lsuser -f <계정> | grep -E "maxage|minlen|loginretries|expires"
+lsgroup <그룹>
+pwdadm -q <계정>             # 마지막 비밀번호 변경 시각 (root)
+```
+- 로그인 실패 횟수 초과로 잠긴 계정 해제는 root: `chsec -f /etc/security/lastlog -a unsuccessful_login_count=0 -s <계정>` 후 `chuser account_locked=false <계정>`
+
+@@ crontab (예약 작업) :: crontab 예약 배치 cron aix 로그 cron 실행 안됨 환경변수
+```bash
+crontab -l
+crontab -e                     # vi 로 편집
+# 분 시 일 월 요일  명령
+30 2 * * * /app/batch/run_daily.sh >> /app/batch/log/daily.log 2>&1
+```
+- cron 에서는 **로그인 환경변수(.profile)가 적용되지 않습니다** → 스크립트 맨 위에서 `. $HOME/.profile` 또는 `JAVA_HOME`, `PATH` 를 직접 지정
+- 실행 기록: `/var/adm/cron/log`
+
+# IBM JDK (J9)
+@@ IBM JDK 와 Oracle(HotSpot) JDK 차이 :: ibm jdk j9 hotspot 차이 aix java 옵션 jstack 없음 permgen 없음 javacore
+AIX 의 Java 는 IBM JDK(J9 VM) 입니다. 인터넷 자료 대부분은 HotSpot 기준이라 그대로 안 되는 것이 많습니다.
+- **스레드 덤프**: `jstack` 없음 → `kill -3` → `javacore.*.txt`
+- **힙 덤프**: `jmap` 없음 → OOM 시 자동 `heapdump.*.phd` (Eclipse MAT + IBM DTFJ 로 분석)
+- **GC 확인**: `jstat` 없음 → `-verbose:gc -Xverbosegclog:파일` + IBM GCMV
+- **PermGen 없음**: `-XX:MaxPermSize` 의미 없음. 클래스는 네이티브 메모리에 → `OutOfMemoryError: PermGen space` 대신 네이티브 메모리 부족 형태로 나타남
+- **GC 정책**: `-Xgcpolicy:gencon`(세대별, Java 7 기본) / `optthruput`(Java 6 기본) 등
+- **덤프 위치**: `-Xdump:directory=/경로` 로 지정 권장
+```bash
+<java 경로>/java -fullversion        # 예: J9 ... IBM J9 2.6 ... SR16 FP xx
+<java 경로>/java -Xdump:what          # 현재 덤프 설정 (언제 무엇을 남기는지)
+```
+
+@@ IBM JDK 6 에서 TLS 1.2 사용 :: tls 1.2 ibm jdk java6 jsse2 overridedefaulttls sslhandshakeexception protocol_version 대외 연계 https
+IBM JDK 6 는 Oracle JDK 6 과 달리 **서비스 릴리스(SR)가 충분히 높으면 TLS 1.2 를 지원**합니다. ⚠ 지원 여부와 속성은 SR·FP 레벨에 따라 다르니 `java -fullversion` 결과로 IBM 문서를 확인하세요.
+```java
+// 1) 코드에서 명시 (Java 6 문법)
+SSLContext ctx = SSLContext.getInstance("TLSv1.2");
+ctx.init(null, null, null);
+HttpsURLConnection.setDefaultSSLSocketFactory(ctx.getSocketFactory());
+```
+```text
+# 2) JVM 옵션: "TLS" 요청을 TLS 1.2 로 (IBM JSSE2)
+-Dcom.ibm.jsse2.overrideDefaultTLS=true
+```
+- 상대 서버가 TLS 1.2 이상만 받는데 `handshake_failure` / `protocol_version` 오류가 나면 이 항목부터 확인
+- 인증서 신뢰는 HotSpot 과 같이 `$JAVA_HOME/jre/lib/security/cacerts` 에 `keytool -importcert`

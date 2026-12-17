@@ -1,199 +1,156 @@
-!meta tmax|JEUS / WebtoB|bash
+!meta tmax|JEUS 7 / WebtoB 5|bash
 # 구조 한눈에
 @@ WebtoB와 JEUS는 무슨 관계인가 :: webtob jeus 관계 구조 웹서버 was 차이 jsv 연동 정적 동적
-- **WebtoB** = 웹 서버. 브라우저·XPLATFORM의 HTTP 요청을 **가장 먼저** 받습니다. 이미지·JS 같은 정적 파일은 직접 돌려주고, 업무 요청(동적)은 JEUS로 넘깁니다
+- **WebtoB** = 웹 서버. XPLATFORM·브라우저의 HTTP 요청을 **가장 먼저** 받습니다. 이미지·JS 같은 정적 파일은 직접 돌려주고, 업무 요청(동적)은 JEUS로 넘깁니다
 - **JEUS** = WAS(애플리케이션 서버). 자바 프로그램(Anyframe 업무 로직)이 실제로 돌아가는 곳. DB 커넥션풀도 JEUS가 관리
 - 둘을 잇는 통로를 **JSV 연동**이라고 부릅니다. WebtoB `http.m`의 `SVRTYPE = JSV` 서버 이름과 JEUS 쪽 등록 이름(registration-id)이 **같아야** 연결됩니다
 - 연동 포트 기본값은 `9900`(WebtoB `JSVPORT`). JEUS가 이 포트로 WebtoB에 **먼저 접속해서** 자기 스레드를 등록하는 구조
 ```text
-XPLATFORM ──HTTP──▶ WebtoB(:80/8080) ──JSV(:9900)──▶ JEUS 웹 컨테이너 ──JDBC──▶ Oracle
-                     정적 파일은 여기서 응답          Anyframe 업무 로직
+XPLATFORM ──HTTP──▶ WebtoB 5 ──JSV(:9900)──▶ JEUS 7 (MS 서버) ──JDBC──▶ Oracle
+                    정적 파일 응답            Anyframe 업무 로직
+환경: AIX 7.2 · IBM JDK (J9)
 ```
 
-@@ 버전별 큰 차이 (JEUS 6 vs JEUS 7 이상) :: jeus6 jeus7 jeus8 jeus21 버전 차이 도메인 jeusmain domain.xml 명령어 다름
-**JEUS는 6과 7 이상에서 구조와 명령어가 크게 다릅니다.** 검색한 명령이 우리 버전용인지 먼저 확인하세요.
-- **JEUS 6**: 노드(node) → 엔진 컨테이너 구조. 설정 `JEUSMain.xml`, `WEBMain.xml`. 기동 `jboot` / `jeus` + `jeusadmin`의 `boot`
-- **JEUS 7·8·21**: 도메인(domain) → DAS(관리 서버) + MS(매니지드 서버) 구조. 설정 `domain.xml`. 기동 `startDomainAdminServer`, `startManagedServer`
-```bash
-# 버전 확인
-jeusadmin -version            # JEUS 7+
-cat $JEUS_HOME/lib/system/jeus.properties 2>/dev/null | grep -i version
-ls $JEUS_HOME                 # domains/ 폴더가 있으면 7 이상, config/<호스트명>/ 이면 6
-wsadmin -v                    # WebtoB 버전 (또는 wsboot -v)
-```
-
-# JEUS 6 운영
-@@ JEUS 6 기동 / 종료 :: jeus6 기동 종료 jboot jdown boot down jeusadmin 재기동 시작 중지
-⚠ 운영 서버마다 기동 스크립트를 감싸 둔 경우가 많습니다. **사내 운영 절차서의 스크립트가 우선**입니다.
-```bash
-# 1) 한 번에 (매니저 기동 + 컨테이너 boot)
-jboot
-jdown
-
-# 2) 단계별
-nohup jeus -Uadministrator -P비밀번호 > $JEUS_HOME/logs/jeus.out 2>&1 &   # JEUS 매니저 기동
-jeusadmin `hostname` -Uadministrator -P비밀번호                           # 관리 콘솔 접속
-#   > boot          엔진 컨테이너 기동
-#   > down          엔진 컨테이너 종료
-#   > jeusexit      매니저까지 종료
-#   > conlist       컨테이너 목록
-#   > downcon 컨테이너명 / startcon 컨테이너명   특정 컨테이너만
-#   > help
-```
-- 비밀번호가 쉘 히스토리·`ps`에 남지 않도록 사내 표준(암호화 파일 등)을 따르세요
-
-@@ JEUS 6 설정 파일 / 로그 위치 :: jeus6 설정파일 jeusmain.xml webmain.xml 로그 위치 jeusserver log 컨테이너 로그 access log
-경로는 설치 기준 기본값입니다. 실제는 `JEUSMain.xml`의 로그 설정을 확인하세요.
+@@ JEUS 7 구조 (도메인 / DAS / MS) :: jeus7 구조 도메인 domain das ms 관리서버 매니지드서버 노드매니저 nodemanager 용어
+- **도메인(domain)**: 관리 단위. 설정은 `$JEUS_HOME/domains/<도메인>/config/domain.xml` 한 파일
+- **DAS (Domain Administration Server)**: 관리 전용 서버. 설정 변경·배포·모니터링 담당. 업무 요청은 처리하지 않음
+- **MS (Managed Server)**: 실제 업무 애플리케이션이 도는 서버(`server1` 등). WebtoB와 연동되는 것도 MS
+- **노드 매니저(Node Manager)**: 원격으로 MS 를 기동·감시하는 프로세스(사용하는 경우)
+- 기동 순서: **DAS → MS**. DAS 가 내려가도 MS 는 업무를 계속 처리하지만, 설정 변경·배포는 DAS 가 있어야 함
 ```text
-$JEUS_HOME/config/<호스트명>/JEUSMain.xml                      노드·엔진 컨테이너·JVM 옵션·데이터소스
-$JEUS_HOME/config/<호스트명>/<호스트명>_servlet_<엔진>/WEBMain.xml   웹 엔진·WebtoB 연동·스레드풀
-$JEUS_HOME/logs/<호스트명>/                                     매니저 로그
-$JEUS_HOME/logs/<호스트명>_<컨테이너명>/                           컨테이너 로그 (JeusServer_*.log, stdout)
-$JEUS_HOME/logs/servlet/  또는 웹엔진 설정 경로                     access log
+$JEUS_HOME/
+ ├─ bin/                         startDomainAdminServer, startManagedServer, stopServer, jeusadmin
+ ├─ domains/<도메인>/
+ │   ├─ config/domain.xml        데이터소스, 서버, JVM 옵션, WebtoB 연동 ...
+ │   └─ servers/<서버>/logs/     서버 로그 (JeusServer.log ...)
+ └─ nodemanager/                 노드 매니저 설정·로그
+```
+
+@@ JEUS 6 문서를 볼 때 바뀐 용어 :: jeus6 jeus7 차이 용어 변환 jeusmain.xml domain.xml 컨테이너 서버 예전 문서
+예전 운영 문서·인터넷 자료가 JEUS 6 기준인 경우가 많습니다. 아래처럼 바꿔 읽으세요.
+- `JEUSMain.xml`, `WEBMain.xml` → `domain.xml` (한 파일로 통합)
+- 노드 / 엔진 컨테이너 → 도메인 / 서버(DAS·MS)
+- `jboot`, `jdown`, `jeusadmin` 의 `boot`/`down` → `startDomainAdminServer`, `startManagedServer`, `stopServer`
+- `$JEUS_HOME/logs/<노드>_<컨테이너>/` → `$JEUS_HOME/domains/<도메인>/servers/<서버>/logs/`
+- 설정 변경 방식: 파일 직접 수정 → **WebAdmin / jeusadmin** 으로 변경(DAS 가 반영) 권장
+
+# JEUS 7 운영
+@@ JEUS 7 기동 / 종료 :: jeus7 기동 종료 startdomainadminserver startmanagedserver stopserver das ms 재기동 시작 중지
+⚠ 운영 서버마다 기동 스크립트를 감싸 둔 경우가 많습니다. **사내 운영 절차서의 스크립트가 우선**입니다. 포트·서버 이름은 예시입니다.
+```bash
+# 1) 관리 서버(DAS)
+nohup startDomainAdminServer -domain domain1 -u administrator -p 비밀번호 > $JEUS_HOME/logs/das.out 2>&1 &
+
+# 2) 업무 서버(MS)
+nohup startManagedServer -domain domain1 -server server1 -u administrator -p 비밀번호 > $JEUS_HOME/logs/server1.out 2>&1 &
+#    DAS 주소를 지정해야 하는 구성이면: -dasurl 10.0.0.10:9736
+
+# 종료 (MS 먼저, DAS 나중)
+stopServer -host 10.0.0.10:9936 -u administrator -p 비밀번호     # MS 의 base 포트
+stopServer -host 10.0.0.10:9736 -u administrator -p 비밀번호     # DAS
+```
+- 비밀번호가 쉘 히스토리·`ps` 출력에 남지 않도록 사내 방식(스크립트·암호 파일)을 따르세요
+- 기동 직후 서버 로그에서 `RUNNING` 상태와 오류 여부를 확인
+
+@@ jeusadmin (상태 확인 / 서버 제어) :: jeusadmin jeus7 콘솔 si server-info 상태 확인 서버목록 start-server stop-server help
+```bash
+jeusadmin -host 10.0.0.10:9736 -u administrator -p 비밀번호     # DAS 에 접속
+#   > help                        전체 명령 목록 (가장 먼저 해 보세요)
+#   > help -g server              서버 관련 명령만
+#   > si                          서버 상태 (server-info): RUNNING / SHUTDOWN / STANDBY ...
+#   > start-server server1
+#   > stop-server server1
+#   > exit
+```
+⚠ 명령 이름·옵션은 JEUS 7 Fix 레벨에 따라 조금씩 다릅니다. `help` 로 확인한 이름을 기준으로 하세요. 커넥션풀·스레드·애플리케이션 관련 명령도 `help` 의 목록에서 찾을 수 있습니다.
+
+@@ WebAdmin (웹 관리 콘솔) :: webadmin 웹관리 콘솔 jeus7 관리화면 9736 설정 변경 데이터소스
+- 주소: `http://<DAS IP>:<DAS 포트>/webadmin` (포트는 설치 시 지정, 예 9736)
+- 데이터소스·스레드풀·JVM 옵션·WebtoB 연동 등은 **여기서 바꾸는 것을 권장**합니다. 변경 이력·검증이 되고, 파일을 직접 고치다 생기는 오타를 막아 줍니다
+- 일부 설정은 **MS 재기동 후 반영**됩니다. 화면에 "재기동 필요" 표시가 나오는지 확인
+- 운영 콘솔 접근은 관리망·접근 통제 대상입니다
+
+@@ JEUS 7 설정 / 로그 위치 :: jeus7 설정파일 domain.xml 로그 위치 jeusserver.log 서버로그 access log out 파일
+```text
+$JEUS_HOME/domains/<도메인>/config/domain.xml              도메인 전체 설정
+$JEUS_HOME/domains/<도메인>/servers/<서버>/logs/            서버 로그 (JeusServer.log, 날짜별로 롤링)
+$JEUS_HOME/domains/<도메인>/servers/<서버>/logs/ (또는 설정 경로)   웹 access 로그 (설정 시)
+nohup 으로 띄울 때 지정한 .out 파일                         표준 출력 (System.out, 일부 JVM 메시지)
 ```
 ```bash
-cd $JEUS_HOME/logs && ls -lt | head
-tail -f $JEUS_HOME/logs/`hostname`_container1/JeusServer_$(date +%Y%m%d).log
-grep -n "Exception" JeusServer_$(date +%Y%m%d).log | tail -50
+cd $JEUS_HOME/domains/domain1/servers/server1/logs && ls -lt | head
+tail -f JeusServer.log
+grep -n "Exception" JeusServer.log | tail -50
 ```
+- 이 서버의 **작업 폴더**(IBM JDK 의 javacore·heapdump 기본 생성 위치)는 `procwdx <PID>` 로 확인 → "스레드 덤프" 항목 참고
 
-@@ JEUS 6 데이터소스 (커넥션풀) 설정 :: jeus6 datasource 데이터소스 커넥션풀 connection pool min max wait jeusmain.xml check-query
-`JEUSMain.xml`의 `<resource>` 아래에 있습니다. ⚠ 태그 이름은 패치 레벨에 따라 조금 다를 수 있으니 기존 파일을 기준으로 수정하세요.
+@@ 데이터소스 (커넥션풀) 설정 :: jeus7 datasource 데이터소스 커넥션풀 connection pool min max wait domain.xml check-query export-name
+`domain.xml` 의 데이터소스 정의 + **서버에 데이터소스를 등록**하는 두 부분으로 되어 있습니다. ⚠ 태그 이름은 Fix 레벨마다 조금 다를 수 있으니 **WebAdmin 에서 확인·변경**을 권장하고, 아래는 구조 이해용입니다.
 ```xml
-<data-source>
-  <database>
-    <vendor>oracle</vendor>
-    <export-name>jdbc/appDS</export-name>          <!-- 애플리케이션이 찾는 JNDI 이름 -->
-    <data-source-class-name>oracle.jdbc.pool.OracleConnectionPoolDataSource</data-source-class-name>
-    <data-source-type>ConnectionPoolDataSource</data-source-type>
-    <server-name>10.0.0.20</server-name>
-    <port-number>1521</port-number>
-    <database-name>ORCL</database-name>
-    <user>APP</user>
-    <password>{DES}암호화된값</password>
-    <connection-pool>
-      <pooling>
-        <min>10</min>       <!-- 처음 만들어 두는 개수 -->
-        <max>50</max>       <!-- 최대 개수: JEUS 스레드 수 이상, DB processes 한도 이하 -->
-        <step>5</step>
-        <period>600000</period>
-      </pooling>
-      <wait-free-connection>
-        <enable-wait>true</enable-wait>
-        <wait-time>10000</wait-time>   <!-- 풀이 다 찼을 때 기다리는 ms → 초과 시 오류 -->
-      </wait-free-connection>
-      <check-query>select 1 from dual</check-query>
-    </connection-pool>
-  </database>
-</data-source>
+<resources>
+  <data-source>
+    <database>
+      <data-source-id>appDS</data-source-id>
+      <export-name>jdbc/appDS</export-name>          <!-- 애플리케이션이 찾는 JNDI 이름 -->
+      <data-source-class-name>oracle.jdbc.pool.OracleConnectionPoolDataSource</data-source-class-name>
+      <data-source-type>ConnectionPoolDataSource</data-source-type>
+      <server-name>10.0.0.20</server-name>
+      <port-number>1521</port-number>
+      <database-name>ORCL</database-name>
+      <user>APP</user>
+      <password>{DES}암호화된값</password>
+      <connection-pool>
+        <pooling>
+          <min>10</min>
+          <max>50</max>        <!-- MS 스레드 수 이상, (MS 수 × max) ≤ DB processes 여유 -->
+          <step>5</step>
+          <period>600000</period>
+        </pooling>
+        <wait-free-connection>
+          <enable-wait>true</enable-wait>
+          <wait-time>10000</wait-time>   <!-- 풀이 다 찼을 때 기다리는 ms → 초과 시 오류 -->
+        </wait-free-connection>
+        <check-query>select 1 from dual</check-query>
+      </connection-pool>
+    </database>
+  </data-source>
+</resources>
+<!-- 그리고 서버(MS) 설정 쪽에 appDS 를 등록해야 그 서버에서 사용 가능 -->
 ```
-- **max 계산 감각**: (WAS 인스턴스 수 × 풀 max)가 DB `processes` / `sessions` 한도를 넘으면 안 됨 → `ORA-12519/12516`
+- 애플리케이션 Spring 설정의 `jndi-name` = `export-name`
 
-@@ JEUS 6 ↔ WebtoB 연동 설정 (WEBMain.xml) :: jeus6 webtob 연동 webmain.xml registration-id 9900 jsv webtob-connector 스레드 수
-WebtoB `http.m`의 JSV 서버 이름 = JEUS의 `registration-id` 가 일치해야 합니다. ⚠ 태그 이름은 버전마다 다를 수 있으니 기존 설정을 기준으로 보세요.
+@@ WebtoB 연동 설정 (JEUS 7 쪽) :: jeus7 webtob 연동 webtob-connector registration-id 9900 jsv 스레드 수 domain.xml
+MS 서버의 웹 엔진 설정에 WebtoB 커넥터가 있습니다. **WebAdmin → 서버 → 웹 엔진 → 웹 연결** 에서 보는 것이 가장 쉽습니다. ⚠ 태그 이름은 Fix 레벨에 따라 다를 수 있습니다.
 ```xml
 <webtob-connector>
-  <listener-id>webtob1</listener-id>
-  <webtob-address>127.0.0.1</webtob-address>   <!-- WebtoB 서버 IP -->
-  <port>9900</port>                             <!-- WebtoB JSVPORT -->
-  <registration-id>MyGroup</registration-id>    <!-- http.m *SERVER 이름과 동일 -->
+  <name>webtob1</name>
+  <registration-id>MyGroup</registration-id>     <!-- WebtoB http.m *SERVER 이름과 동일 -->
+  <webtob-address>10.0.0.11</webtob-address>      <!-- WebtoB 서버 IP -->
+  <port>9900</port>                               <!-- WebtoB JSVPORT -->
   <thread-pool>
     <min>10</min>
-    <max>20</max>     <!-- http.m 의 MAXPROC 와 맞추는 것이 일반적 -->
+    <max>20</max>       <!-- 보통 http.m 의 MAXPROC 와 맞춤 -->
   </thread-pool>
 </webtob-connector>
 ```
+- 연동이 안 되면 확인 순서: ① JEUS 서버 로그의 WebtoB 연결 오류 ② `registration-id` = `http.m` 이름 ③ WebtoB 서버의 9900 포트 접근(방화벽)
 
-# JEUS 7 이상 운영
-@@ JEUS 7+ 기동 / 종료 / 상태 확인 :: jeus7 jeus8 jeus21 기동 종료 startdomainadminserver startmanagedserver stopserver das ms jeusadmin
-⚠ 명령·옵션은 JEUS 7 / 8 / 21 사이에도 조금씩 다릅니다. `jeusadmin` 접속 후 `help` 로 확인하세요.
-```bash
-# 관리 서버(DAS) → 매니지드 서버(MS) 순서로 기동
-startDomainAdminServer -domain domain1 -u administrator -p 비밀번호
-startManagedServer -domain domain1 -server server1 -u administrator -p 비밀번호 -dasurl 127.0.0.1:9736
-
-# 종료
-stopServer -host 127.0.0.1:9936 -u administrator -p 비밀번호    # MS 포트
-stopServer -host 127.0.0.1:9736 -u administrator -p 비밀번호    # DAS
-
-# 관리 콘솔
-jeusadmin -host 127.0.0.1:9736 -u administrator -p 비밀번호
-#   > help                     전체 명령
-#   > si                       서버 상태 (server-info)
-#   > start-server server1 / stop-server server1
-#   > help connection          커넥션풀 관련 명령 찾기
-```
-- 설정: `$JEUS_HOME/domains/<도메인>/config/domain.xml` (직접 수정보다 콘솔·jeusadmin 권장)
-- 로그: `$JEUS_HOME/domains/<도메인>/servers/<서버>/logs/JeusServer.log`
-
-# JVM 점검 (버전 공통)
-@@ JEUS 프로세스(PID) 찾기 :: jeus pid 프로세스 찾기 ps grep java 컨테이너 서버 어떤 프로세스
-```bash
-ps -ef | grep java | grep -v grep
-ps -ef | grep java | grep container1        # JEUS 6: 컨테이너 이름으로
-ps -ef | grep java | grep "\-server server1"  # JEUS 7+: 서버 이름으로
-jps -lv                                      # JDK 의 jps (같은 계정일 때)
-ps -o pid,rss,vsz,etime,args -p <PID>        # 메모리(KB)·가동 시간
-```
-
-@@ 스레드 덤프 (멈춤·느림 분석의 시작) :: 스레드덤프 thread dump kill -3 jstack 멈춤 hang 느림 분석 blocked 3회
-화면이 멈추거나 느릴 때 **재기동 전에 반드시** 뜹니다. 5~10초 간격으로 **3번** 떠야 "계속 같은 곳에 멈춰 있는지" 비교할 수 있습니다.
-```bash
-PID=12345
-for i in 1 2 3; do
-  jstack $PID > /tmp/tdump_${PID}_$(date +%H%M%S).txt 2>&1 || kill -3 $PID
-  sleep 5
-done
-# kill -3 은 프로세스를 죽이지 않음 → 덤프가 JEUS stdout 로그(컨테이너 로그)에 찍힘
-# jstack 은 JEUS 를 띄운 계정과 같은 계정으로 실행해야 함
-```
-읽는 법:
-- `BLOCKED (on object monitor)` 가 많다 → 동기화(synchronized) 경합. `- waiting to lock <0x...>` 의 주소를 **누가 locked 하고 있는지** 찾기
-- `socketRead0` 에서 `oracle.jdbc` 가 보인다 → **DB 응답 대기** (쿼리 느림·락). DB 쪽 세션 확인으로 넘어가기
-- `getConnection` / `waitForConnection` 류에서 대기 → **커넥션풀 고갈** (커넥션 반납 누락 또는 쿼리 지연)
-- 같은 스레드가 3번 모두 같은 줄 → 그 지점이 병목
-```bash
-grep -c "java.lang.Thread.State: BLOCKED" tdump_*.txt
-grep -A 12 "socketRead0" tdump_*.txt | grep "at com\.\|at kr\." | sort | uniq -c | sort -rn | head
-```
-
-@@ 힙 덤프 / 메모리 부족 (OutOfMemoryError) :: 힙덤프 heap dump oom outofmemory jmap 메모리 부족 permgen hprof mat
-```bash
-jmap -heap <PID>                                      # 힙 영역별 사용량 (Java 6~8)
-jmap -histo:live <PID> | head -30                     # 객체 개수·크기 상위 (live 는 Full GC 유발 주의)
-jmap -dump:format=b,file=/data/heap_$(date +%Y%m%d%H%M).hprof <PID>   # 운영 중 수 초~수십 초 멈춤
-```
-JVM 옵션에 미리 넣어 두면 OOM 순간 자동으로 남습니다 (JEUS 6: `JEUSMain.xml` 컨테이너 `command-option`, 7+: 서버 JVM 옵션).
-```text
--XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/data/dump
--verbose:gc -XX:+PrintGCDetails -XX:+PrintGCTimeStamps -Xloggc:/data/logs/gc.log   (Java 6~8)
-```
-- `Java heap space` → 대량 조회를 한 번에 메모리에 올림(엑셀 다운로드 등) / 누수
-- `PermGen space` (Java 7 이하) → 재배포 반복·클래스 많음 → `-XX:MaxPermSize` 증가 또는 재기동
-- `.hprof` 파일은 Eclipse MAT 으로 분석 (Leak Suspects 리포트). 고객 정보가 담겨 있으니 **반출·보관 주의**
-
-@@ JVM 힙 크기 / 옵션 확인 :: jvm 옵션 xmx xms 힙크기 확인 jinfo 실행옵션
-```bash
-ps -ef | grep <PID> | tr ' ' '\n' | grep -E "^-X|^-D" | sort
-jinfo -flags <PID>
-jstat -gcutil <PID> 2000 10           # 2초마다 10번 (O: Old 사용률, FGC: Full GC 횟수)
-```
-- `jstat` 의 **O(Old) 가 Full GC 후에도 계속 90% 이상** → 메모리 누수 의심
-- **FGC 가 짧은 간격으로 계속 증가** → 응답 지연의 원인 (GC 동안 전체 멈춤)
-
-@@ 세션 타임아웃 (자동 로그아웃 시간) :: 세션 타임아웃 session timeout 자동로그아웃 web.xml 세션 끊김
-애플리케이션 `web.xml` 설정이 우선이고, 없으면 JEUS 웹 엔진 기본값을 씁니다.
+@@ JVM 옵션 설정 (힙·GC 로그·덤프) :: jvm 옵션 jeus7 jvm-option xmx xms 힙 크기 gc 로그 domain.xml 설정 위치
+JEUS 7 은 서버(MS)별 JVM 옵션을 `domain.xml` 의 `jvm-config` 에 둡니다(WebAdmin 에서 변경 권장, **재기동 후 반영**). AIX 는 IBM JDK 이므로 옵션이 HotSpot 과 다릅니다.
 ```xml
-<!-- WEB-INF/web.xml : 분 단위 -->
-<session-config>
-  <session-timeout>30</session-timeout>
-</session-config>
+<jvm-config>
+  <jvm-option>-Xms2048m -Xmx2048m</jvm-option>
+  <jvm-option>-verbose:gc -Xverbosegclog:/logs/jeus/server1/gc.log,5,10000</jvm-option>
+  <jvm-option>-Xdump:directory=/dump/jeus/server1</jvm-option>
+</jvm-config>
 ```
-- 서버를 여러 대 두고 L4로 나눌 때 세션이 끊기면 → L4 **sticky(세션 고정)** 또는 JEUS 세션 클러스터링 설정 확인
+- `-Xverbosegclog:파일,5,10000` = GC 로그를 5개 파일에 돌려 가며 기록 (IBM JDK)
+- `-Xdump:directory=` = javacore·heapdump 가 생길 폴더. **용량 넉넉한 파일시스템**으로 지정 (heapdump 는 수 GB)
+- HotSpot 옵션(`-XX:+HeapDumpOnOutOfMemoryError`, `-XX:MaxPermSize`)은 IBM JDK 에서 대부분 **무시되거나 의미가 없습니다**
 
-# WebtoB 운영
+# WebtoB 5 운영
 @@ WebtoB 기동 / 종료 / 설정 반영 :: webtob 기동 종료 wsboot wsdown wscfl 컴파일 http.m 설정반영 재기동
-`http.m` 을 고친 뒤에는 **반드시 컴파일(`wscfl`)** 해야 반영됩니다. 컴파일 결과가 `config/wsconfig` 바이너리입니다.
+`http.m` 을 고친 뒤에는 **반드시 컴파일(`wscfl`)** 해야 반영됩니다. 컴파일 결과가 `config/wsconfig` 입니다.
 ```bash
 cd $WEBTOBDIR/config
 cp http.m http.m.$(date +%Y%m%d)        # 수정 전 백업
@@ -202,6 +159,7 @@ wscfl -i http.m                         # 문법 검사 + 컴파일 (오류 나�
 wsdown                                  # 종료 (확인 질문) / wsdown -i : 즉시
 wsboot                                  # 기동
 ```
+- 기동 순서는 보통 **WebtoB → JEUS** (JEUS 가 WebtoB 9900 에 접속하는 구조). JEUS 가 먼저 떠 있으면 WebtoB 기동 후 자동 재접속을 시도합니다
 
 @@ WebtoB 상태 확인 (wsadmin) :: webtob wsadmin si ci st 상태 확인 jsv 연결 rdy nrdy 접속자 큐
 ```bash
@@ -213,22 +171,23 @@ wsadmin
 #   > help
 #   > quit
 ```
-- JSV 서버가 전부 **NRDY** 또는 개수 0 → JEUS 가 WebtoB 에 붙지 않은 상태 → **503**. JEUS 기동 여부·9900 포트·registration-id 확인
-- 전부 **RUN** 이고 대기 큐가 쌓임 → JEUS 처리 지연(스레드 덤프로)
+- JSV 서버가 전부 **NRDY** 또는 개수 0 → JEUS 가 WebtoB 에 붙지 않은 상태 → **503**. JEUS MS 기동 여부·9900 포트·registration-id 확인
+- 전부 **RUN** 이고 대기가 쌓임 → JEUS 처리 지연 → 스레드 덤프(javacore)
 ```bash
-netstat -an | grep 9900                 # JEUS ↔ WebtoB 연결 수 (ESTABLISHED)
+netstat -an | grep "\.9900 " | grep ESTABLISHED | wc -l    # JEUS ↔ WebtoB 연결 수 (AIX 는 포트 앞이 점)
+ps -ef | grep -E "wsm|htl|hth" | grep -v grep               # WebtoB 프로세스
 ```
 
 @@ http.m 기본 구조 :: http.m 구조 설정 node svrgroup server uri ext logging jsvport docroot webtob 설정파일
-⚠ 아래는 구조 이해용 예시입니다. 항목 이름·기본값은 버전별 매뉴얼과 기존 설정 파일을 기준으로 하세요.
+⚠ 구조 이해용 예시입니다. 항목 이름·기본값은 WebtoB 5 매뉴얼과 **기존 설정 파일**을 기준으로 하세요.
 ```wsm
 *DOMAIN
 webtob1
 
 *NODE
-apphost     WEBTOBDIR = "/home/webtob",
+webhost     WEBTOBDIR = "/sw/webtob",
             SHMKEY = 54000,
-            DOCROOT = "/home/webtob/docs",
+            DOCROOT = "/sw/webtob/docs",
             PORT = "8080",
             HTH = 1,
             JSVPORT = 9900,
@@ -236,8 +195,8 @@ apphost     WEBTOBDIR = "/home/webtob",
             ERRORLOG = "errLog"
 
 *SVRGROUP
-htmlg       NODENAME = "apphost", SVRTYPE = HTML
-jsvg        NODENAME = "apphost", SVRTYPE = JSV
+htmlg       NODENAME = "webhost", SVRTYPE = HTML
+jsvg        NODENAME = "webhost", SVRTYPE = JSV
 
 *SERVER
 html        SVGNAME = htmlg, MINPROC = 1, MAXPROC = 2
@@ -251,8 +210,8 @@ htm         MIMETYPE = "text/html", SVRTYPE = HTML
 jsp         MIMETYPE = "application/jsp", SVRTYPE = JSV, SVRNAME = MyGroup
 
 *LOGGING
-accLog      FORMAT = "DEFAULT", FILENAME = "/home/webtob/log/access_%M%%D%%Y%.log", OPTION = "sync"
-errLog      FORMAT = "ERROR",   FILENAME = "/home/webtob/log/error_%M%%D%%Y%.log",  OPTION = "sync"
+accLog      FORMAT = "DEFAULT", FILENAME = "/sw/webtob/log/access_%M%%D%%Y%.log", OPTION = "sync"
+errLog      FORMAT = "ERROR",   FILENAME = "/sw/webtob/log/error_%M%%D%%Y%.log",  OPTION = "sync"
 ```
 - **\*URI**: 이 경로로 오면 어느 JSV(JEUS)로 보낼지 / **\*EXT**: 확장자별 처리 방식
 - 새 업무 경로가 404 면 `*URI` 에 매칭되는지 먼저 확인
@@ -266,24 +225,102 @@ grep " 503 " access_$(date +%m%d%Y).log | tail
 grep "/app/contract/select" access_$(date +%m%d%Y).log | tail -20
 ```
 - 파일명 날짜 형식은 `*LOGGING` 의 `FILENAME` 설정을 따릅니다
-- 응답 시간을 남기려면 로그 FORMAT 에 처리 시간 항목이 포함되어야 함 (사내 설정 확인)
+
+# JVM 점검 (AIX · IBM JDK)
+@@ JEUS 프로세스(PID) 찾기 / 전체 실행 옵션 보기 :: jeus pid 프로세스 찾기 ps eww 실행옵션 jvm 옵션 확인 aix 잘림
+```bash
+ps -ef | grep java | grep -v grep
+ps -ef | grep java | grep "server1" | grep -v grep           # MS 이름으로
+ps eww <PID> | tr ' ' '\n' | grep -E "^-X|^-D" | sort          # AIX: ps -ef 는 명령줄이 잘리므로 ps eww 로 전체 보기
+ps -o pid,etime,pcpu,rssize,vsz -p <PID>                        # 가동시간, CPU%, 메모리(KB)
+procwdx <PID>                                                   # 작업 폴더 (javacore 생성 위치)
+<java 경로>/java -fullversion                                   # IBM JDK 버전·SR 레벨
+```
+
+@@ 스레드 덤프 (javacore) — 멈춤·느림 분석의 시작 :: 스레드덤프 thread dump javacore kill -3 ibm jdk aix 멈춤 hang 느림 분석 blocked 3회
+AIX 의 IBM JDK 에는 `jstack` 이 없습니다. `kill -3` 을 보내면 프로세스는 그대로 두고 **javacore 파일**을 만듭니다. 5~10초 간격으로 **3번** 떠야 비교할 수 있어요. **재기동 전에 반드시.**
+```bash
+PID=12345
+for i in 1 2 3; do kill -3 $PID; sleep 5; done
+
+# 생성 위치: -Xdump:directory 지정 폴더 → 없으면 작업 폴더(procwdx) → 쓰기 불가 시 /tmp
+procwdx $PID
+ls -lt $(procwdx $PID | awk '{print $2}')/javacore* | head -3
+# 파일명: javacore.20261217.143015.12345.0001.txt
+```
+- `kill -3` 은 JEUS 를 띄운 계정(또는 root)으로 실행. **`kill -9` 와 혼동 주의**
+- 분석 도구: IBM **Thread and Monitor Dump Analyzer(TMDA)** 에 3개 파일을 함께 열면 스레드별 변화를 비교해 줍니다 (오프라인 jar)
+
+@@ javacore 읽는 법 :: javacore 읽는법 분석 3xmthreadinfo state cw b r p socketread0 deadlock 스레드 상태 ibm
+IBM javacore 는 줄 앞에 태그가 붙고, 클래스 이름이 `java/net/...` 처럼 **슬래시**로 표시됩니다.
+- `3XMTHREADINFO` 줄 = 스레드 하나의 시작. `state:` 값 → **R** 실행 중 / **CW** 조건 대기(일감 기다림, 정상) / **B** 락 대기(BLOCKED) / **P** park 대기
+- 그 아래 `4XESTACKTRACE` 줄들 = 스택. 위쪽이 지금 실행 중인 곳
+- `socketRead0` + `oracle/jdbc` → **DB 응답 대기** (느린 쿼리·락) → DB 세션 확인으로
+- 커넥션 얻는 곳(`jeus/jdbc/...` 의 getConnection·wait 류)에서 대기가 많음 → **커넥션풀 고갈**
+- `state:B` 가 많음 → 자바 동기화 경합. 파일 아래쪽 **LOCKS** 영역에서 누가 락을 쥐고 있는지 확인
+- `Deadlock detected` 문구가 있으면 자바 교착
+```bash
+F=javacore.20261217.143015.12345.0001.txt
+grep -c "3XMTHREADINFO " $F                              # 전체 스레드 수
+grep "3XMTHREADINFO " $F | grep -c "state:B"             # BLOCKED 수
+grep -c "socketRead0" $F                                 # DB/소켓 응답 대기 수
+grep -n "Deadlock" $F
+# DB 대기 중인 스레드가 우리 코드 어디서 왔나 (AIX grep 은 -A 없음 → awk)
+awk '/socketRead0/{c=30} c&&c--' $F | grep -E "kr[./]co" | sort | uniq -c | sort -rn | head
+```
+
+@@ CPU 를 많이 쓰는 스레드 찾기 (AIX) :: cpu 높음 스레드 cpu 사용률 ps -mp thread tid javacore native thread id aix 100%
+```bash
+# 1) 스레드별 CPU (CP 열이 높은 순)
+ps -mp <PID> -o THREAD | sort -rn -k 6 | head -10
+# 2) 높은 스레드의 TID(10진수)를 16진수로
+printf '%x\n' 8519781
+# 3) javacore 에서 그 값을 native thread ID 로 찾기
+kill -3 <PID>
+grep -n -i "native thread id:0x820065" javacore.*.txt
+```
+⚠ `ps` 출력 열 순서는 환경에 따라 다를 수 있으니 헤더의 **CP** 열 위치를 확인하세요.
+
+@@ 힙 덤프 / 메모리 부족 (IBM JDK) :: 힙덤프 heap dump oom outofmemory heapdump phd ibm jdk aix 메모리 부족 mat dtfj
+IBM JDK 는 **OutOfMemoryError 가 나면 기본으로** 다음 파일을 남깁니다 (위치는 javacore 와 같음).
+- `heapdump.<날짜>.<시각>.<PID>.<순번>.phd` — 힙 덤프 (IBM PHD 형식)
+- `javacore.*.txt` — 그 순간 스레드 상태
+- `Snap.*.trc` — 내부 추적
+```bash
+ls -lt $(procwdx <PID> | awk '{print $2}') | grep -E "heapdump|javacore|Snap" | head
+df -g /dump                                      # 덤프로 파일시스템이 꽉 차지 않았는지
+```
+- 분석: **Eclipse MAT + IBM DTFJ 플러그인** 으로 `.phd` 열기 → Leak Suspects 리포트
+- 운영 중 수동 힙 덤프는 기본 설정으로는 안 됩니다(`kill -3` 은 javacore 만). 꼭 필요하면 사전에 `-Xdump:heap:events=user` 옵션을 넣어야 하는데, 이 경우 `kill -3` 마다 힙 덤프가 생겨 **멈춤·디스크 부담**이 크니 신중히
+- 덤프 파일에는 고객 정보가 들어 있습니다 → **반출·보관 규정 준수**
+
+@@ GC 로그 / 메모리 추이 (jstat 대신) :: gc 로그 verbosegc xverbosegclog jstat 대신 메모리 추이 full gc ibm gcmv svmon aix
+IBM JDK 에는 `jstat` 이 없습니다. **GC 로그**(`-verbose:gc -Xverbosegclog`)로 봅니다.
+```bash
+tail -50 /logs/jeus/server1/gc.log                  # XML 형식, GC 마다 기록
+grep -c -E "<gc-end|<af type" /logs/jeus/server1/gc.log # 대략적인 GC 횟수 (버전마다 태그 다름)
+svmon -P <PID> -O summary=basic,unit=MB             # OS 가 본 프로세스 메모리 (힙 + 네이티브)
+```
+- **IBM GCMV**(Garbage Collection and Memory Visualizer) 로 gc.log 를 열면 힙 사용량·GC 시간 그래프가 나옵니다 (오프라인 도구)
+- 판단 기준: GC 후에도 사용량이 **계속 계단식으로 오르기만** 하면 누수, GC 가 짧은 간격으로 계속되며 멈춤 시간이 길면 힙 부족
 
 # 점검 체크리스트
-@@ 배포 후 확인 순서 :: 배포 후 확인 체크리스트 반영 확인 재기동 후 점검 헬스체크 스모크
+@@ 배포 후 확인 순서 :: 배포 후 확인 체크리스트 반영 확인 재기동 후 점검 헬스체크 스모크 aix
 ```bash
-# 1) 프로세스
-ps -ef | grep java | grep -v grep
+# 1) 프로세스 (가동 시간이 방금 재기동한 시각과 맞는지)
+ps -eo pid,etime,args | grep java | grep -v grep
 # 2) 기동 로그에 오류 없는지
-grep -iE "error|exception" $JEUS_HOME/logs/.../JeusServer_*.log | tail -20
+grep -i -E "error|exception" $JEUS_HOME/domains/domain1/servers/server1/logs/JeusServer.log | tail -20
 # 3) WebtoB ↔ JEUS 연결 (JSV RDY 개수)
 wsadmin    # > si
-# 4) 실제 호출
-curl -s -o /dev/null -w "%{http_code} %{time_total}s\n" http://127.0.0.1:8080/app/health
-# 5) 배포한 파일이 맞는지
-ls -l --time-style=long-iso /app/webapp/WEB-INF/lib | tail
-md5sum /app/webapp/WEB-INF/classes/kr/co/.../ContractService.class
+# 4) 배포한 파일이 맞는지 (AIX: md5sum 대신 csum)
+ls -l /app/webapp/WEB-INF/lib | tail
+csum -h MD5 /app/webapp/WEB-INF/lib/app-core.jar
+# 5) 실제 호출 (curl 이 없으면 브라우저·XPLATFORM 으로)
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8080/app/health
 ```
-- XPLATFORM 화면은 **클라이언트 캐시**가 있어 배포 후에도 옛 화면이 보일 수 있음 → XPLATFORM 분류의 "캐시" 항목 참고
+- 이중화된 모든 MS·서버에 같은 결과인지 확인 (서버별 csum 비교)
+- XPLATFORM 화면은 클라이언트 캐시가 있어 옛 화면이 보일 수 있음 → XPLATFORM 분류 "캐시" 항목
 
 @@ 커넥션풀 고갈 의심 시 확인 :: 커넥션풀 고갈 부족 connection pool exhausted 대기 db 세션 수 누수
 증상: 화면이 전부 느려지다 멈춤, 로그에 커넥션 획득 대기·타임아웃.
@@ -296,4 +333,5 @@ SELECT sid, serial#, machine, status, last_call_et AS sec, sql_id, event
   FROM v$session WHERE username = 'APP' AND status = 'ACTIVE' ORDER BY last_call_et DESC;
 ```
 - ACTIVE 가 오래 걸린 세션이 많다 → **느린 쿼리/락** 이 원인 (Oracle SQL 분류의 락 조회 참고)
-- INACTIVE 가 많은데 WAS 는 커넥션이 없다고 한다 → **커넥션 반납 누락**(close 안 함) 의심 → 스레드 덤프로 대기 위치 확인
+- INACTIVE 가 많은데 WAS 는 커넥션이 없다고 한다 → **커넥션 반납 누락**(close 안 함) 의심 → javacore 로 대기 위치 확인
+- 커넥션풀 상태는 WebAdmin 의 데이터소스 모니터링 화면이나 `jeusadmin` 의 커넥션풀 명령(`help` 로 이름 확인)으로도 볼 수 있습니다

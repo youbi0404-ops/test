@@ -163,7 +163,7 @@ SQL ID 불일치 의심 5건은 모두 실제 결함이었습니다. 스케줄�
 
 # 개발 사전 (Dev Dictionary)
 
-Java 6 · Java 8(금융권) · Anyframe/iBatis · Oracle SQL · XPLATFORM · JEUS/WebtoB · 오류 메시지 사전 · JavaScript · Python · Linux 명령어 · Windows 명령어(CMD·PowerShell) · 인프라 용어 · 생명보험 용어 · Git을 한곳에서 검색하고 바로 복사해 쓰는 로컬 전용 사전입니다.
+Java 6 · Java 8(금융권) · Anyframe/iBatis · Oracle SQL · XPLATFORM · JEUS 7/WebtoB 5 · AIX 명령어(IBM JDK) · 오류 메시지 사전 · JavaScript · Python · Linux 명령어 · Windows 명령어(CMD·PowerShell) · 인프라 용어 · 생명보험 용어 · Git을 한곳에서 검색하고 바로 복사해 쓰는 로컬 전용 사전입니다.
 
 - **Java 6** 분류: 모든 코드가 Java 6 문법(다이아몬드·람다·try-with-resources·java.time 없음)으로 작성되어 있고, 6↔8 대응표, TLS 1.2 문제, 고정길이 전문 처리 등을 담았습니다.
 - **Java 8 (금융권)** 분류: Java 8에서 그대로 동작하는 코드. Java 9 이상 기능은 맨 아래 "Java 9+ 신기능 (참고)"에 따로 모았습니다.
@@ -226,7 +226,7 @@ python3 dev-dictionary/build.py     # → dev-dictionary.html 재생성
 - 돌아오는 길의 핵심(커밋 시점, 오류 변환, 자원 반납), 타임아웃 사다리(좋은 예 / 나쁜 예), 층별 로그 위치표
 - **장애 대응 순서표**: 증상 7가지(안 열림, 느림, 특정 화면 오류, 락, 메모리, DB 연결, 배포 미반영)를 고르면 확인 순서와 명령어·SQL이 나옵니다. `request-flow.html#t=lock` 처럼 증상을 지정한 링크도 됩니다
 - 장애 기록 양식(복사용)
-- JEUS 6 / WebtoB / XPLATFORM 9.x / Oracle 11g 기준. 버전마다 다른 부분은 ⚠ 표시
+- JEUS 7 / WebtoB 5 / AIX 7.2 (IBM JDK) / XPLATFORM 9.x / Oracle 11g 기준. 버전마다 다른 부분은 ⚠ 표시
 
 # IN절 생성기
 
