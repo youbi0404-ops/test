@@ -6,7 +6,7 @@
 <!-- 외부 통신 차단: 붙여 넣은 배치 목록은 이 브라우저 밖으로 나가지 않습니다. 저장은 사용자가 내려받는 파일로만 합니다 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>배치 목록 · 정기/수기 배치 작업 조회</title>
+<title>배치 목록 · 정기/수시 배치 작업 조회</title>
 <style>
 :root{
   color-scheme: light;
@@ -474,8 +474,8 @@ function parseDelim(text, d, useQuote){
   return rows.filter(function(r){ return r.some(function(c){ return c.trim() !== ''; }); });
 }
 function hdrKey(s){ return HDR[NORM(s)] || null; }
-function kindOf(v){ v = String(v || ''); return /정기/.test(v) ? 'reg' : /수기/.test(v) ? 'man' : 'etc'; }
-const KIND = { reg: '정기', man: '수기', etc: '기타', all: '전체' };
+function kindOf(v){ v = String(v || ''); return /수시|수기|비정기/.test(v) ? 'man' : /정기/.test(v) ? 'reg' : 'etc'; }
+const KIND = { reg: '정기', man: '수시', etc: '기타', all: '전체' };
 
 function analyze(text){
   const out = { warn: [], err: null };
@@ -524,7 +524,7 @@ function analyze(text){
   out.missing = COLS.filter(function(c){ return !keysFound[c[0]]; }).map(function(c){ return c[1]; });
   out.extras = map.filter(function(m){ return m && m.x; }).map(function(m){ return m.x; });
   if (!keysFound.name) out.warn.push('<b>작업명</b> 열이 없습니다. 작업제목으로 대신 구분합니다.');
-  if (!keysFound.kind) out.warn.push('<b>작업형태</b> 열이 없어 정기/수기로 나눌 수 없습니다. 모두 "기타"로 들어갑니다.');
+  if (!keysFound.kind) out.warn.push('<b>작업형태</b> 열이 없어 정기/수시로 나눌 수 없습니다. 모두 "기타"로 들어갑니다.');
   const jobs = []; let skipped = 0;
   for (let r = hi + 1; r < rows.length; r++){
     const row = rows[r];
@@ -738,7 +738,7 @@ function renderTabs(){
   if (kinds.indexOf(ui.tab) < 0) ui.tab = 'reg';
   const filt = !!($('q').value.trim() || $('fSrv').value || $('fOwn').value || $('fSt').value || $('fCrit').checked || $('fRep').checked || $('fMemo').checked || hourF !== null || !!varF || !!calF);
   const ICON = { reg: '📅', man: '✋', etc: '📦', all: '🗂️' };
-  const SUB = { reg: '정해진 일정에 자동으로 도는 작업', man: '필요할 때 직접 실행하는 작업', etc: '작업형태가 정기·수기가 아닌 작업', all: '정기 + 수기 모두' };
+  const SUB = { reg: '정해진 일정에 자동으로 도는 작업', man: '필요할 때 직접 실행하는 작업', etc: '작업형태가 정기·수시가 아닌 작업', all: '정기 + 수시 모두' };
   $('tabs').innerHTML = kinds.map(function(k){
     const total = k === 'all' ? DB.jobs.length : DB.jobs.filter(function(j){ return j.k === k; }).length;
     const n = filt ? filtered(k).length : total;
@@ -961,13 +961,13 @@ function analyzePaste(){
   }
   $('applyBtn').textContent = '반영';
   if (an.err !== null){ el.innerHTML = an.err ? '<div class="msg bad">' + an.err + '</div>' : ''; $('applyBtn').disabled = true; return; }
-  h += '<div class="line"><span class="tag ok">작업 ' + an.jobs.length.toLocaleString() + '건</span><span class="tag">📅 정기 ' + an.kinds.reg + '</span><span class="tag">✋ 수기 ' + an.kinds.man + '</span>' + (an.kinds.etc ? '<span class="tag warn">기타 ' + an.kinds.etc + '</span>' : '')
+  h += '<div class="line"><span class="tag ok">작업 ' + an.jobs.length.toLocaleString() + '건</span><span class="tag">📅 정기 ' + an.kinds.reg + '</span><span class="tag">✋ 수시 ' + an.kinds.man + '</span>' + (an.kinds.etc ? '<span class="tag warn">기타 ' + an.kinds.etc + '</span>' : '')
     + '<span class="tag">열 ' + an.matched + ' / ' + COLS.length + ' 맞음</span>' + (an.transposed ? '<span class="tag">행·열 바꿔 읽음</span>' : '') + (an.skipped ? '<span class="tag">빈 줄 등 ' + an.skipped + '줄 건너뜀</span>' : '') + '</div>';
   an.warn.forEach(function(w){ h += '<div class="msg warn">' + w + '</div>'; });
   if (an.missing.length && an.missing.length < COLS.length) h += '<div class="msg warn">양식에 있는데 붙여 넣은 내용에 없는 열 ' + an.missing.length + '개: ' + an.missing.map(esc).join(', ') + '</div>';
   if (an.extras.length) h += '<div class="msg warn">양식에 없는 열 ' + an.extras.length + '개는 "기타 항목"으로 보관합니다: ' + an.extras.map(esc).join(', ') + '</div>';
   if (an.dups.length) h += '<div class="msg warn">작업명이 겹치는 작업이 있습니다 (뒤에 #2, #3 을 붙여 구분): ' + an.dups.slice(0, 10).map(esc).join(', ') + (an.dups.length > 10 ? ' …' : '') + '</div>';
-  if (an.kinds.etc && an.kinds.etc < an.jobs.length){ const ex = an.jobs.filter(function(j){ return kindOf(j.f.kind) === 'etc'; }).slice(0, 5).map(function(j){ return j.id + '(' + (j.f.kind || '빈 값') + ')'; }); h += '<div class="msg warn">작업형태가 정기·수기가 아닌 작업: ' + ex.map(esc).join(', ') + (an.kinds.etc > 5 ? ' …' : '') + '</div>'; }
+  if (an.kinds.etc && an.kinds.etc < an.jobs.length){ const ex = an.jobs.filter(function(j){ return kindOf(j.f.kind) === 'etc'; }).slice(0, 5).map(function(j){ return j.id + '(' + (j.f.kind || '빈 값') + ')'; }); h += '<div class="msg warn">작업형태가 정기·수시가 아닌 작업: ' + ex.map(esc).join(', ') + (an.kinds.etc > 5 ? ' …' : '') + '</div>'; }
   // 첫 작업 미리보기
   const j0 = an.jobs[0];
   h += '<div style="font-size:12.5px;color:var(--mute);margin-top:6px">첫 작업 확인: ' + ['name', 'title', 'kind', 'time', 'server', 'owner'].map(function(k){ return LABEL[k] + ' = <b style="color:var(--text)">' + esc(j0.f[k] || '—') + '</b>'; }).join(' · ') + '</div>';
@@ -1651,9 +1651,9 @@ const SAMPLE = (function(){
     ['실시간 상태 동기화', 'CMR_STATUS_SYNC', '계약 상태를 10분마다 동기화', 'Command', 'BATCH01', '/app/batch/cm/shell', 'status_sync.sh', 'sh /app/batch/cm/shell/status_sync.sh', 'batchusr', '0700', '2000', '', '', '5', '', 'Y', 'Y', 'Start', '10분', '', '2', '0', '', '', '0', 'ALL', '', 'OR', '', '', '매일', '이서연', '', '', 'N', '연속 3회 실패 시 확인', 'N', '', '', 'N', '', '사용', '정기'],
     ['월마감 책임준비금 산출', 'ACM_RESERVE_01', '월말 책임준비금 산출 (계리)', 'Command', 'BATCH03', '/app/batch/ac/shell', 'reserve_01.sh', 'sh /app/batch/ac/shell/reserve_01.sh %%OMONTH_L %%2B_LASTMONTH', 'acusr', '2200', '0600', '', '', '240', 'BASE_YM=%%SUBSTR %%$ODATE 1 6', 'N', '', '', '', '', '', '', '', 'ACM_RESERVE_01-OK ODAT +', '1', 'ALL', 'E_M_L_WORKDAY', 'OR', '', '', '마지막 영업일', '정하늘', '이서연', '', 'Y', '계리팀 확인 필수', 'Y', '', 'ACDB E', 'Y', 'AA', '사용', '정기'],
     ['구 수금 집계(미사용)', 'PMD_OLD_SUM', '2024년 이관 후 미사용', 'Command', 'BATCH02', '/app/batch/pm/shell', 'old_sum.sh', 'sh /app/batch/pm/shell/old_sum.sh %%$ODATE_BAK', 'batchusr', '0300', '', '', '', '', '', 'N', '', '', '', '', '', '', '', '', '', 'ALL', 'PM_OLD_CAL', 'OR', '', '', '매일', '최유진', '', '', 'N', '', 'N', '', '', 'N', '', '미사용', '정기'],
-    ['수수료 파일 재전송', 'NBM_COMM_RESEND', 'NBD_COMM_SEND 실패 시 수동 재전송', 'Command', 'BATCH02', '/app/batch/cm/shell', 'comm_resend.sh', 'sh /app/batch/cm/shell/comm_resend.sh <기준일자>', 'batchusr', '', '', '', '', '', '기준일자(YYYYMMDD)', 'N', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '요청 시', '박지훈', '최유진', '', 'Y', '은행 담당자와 통화 후 실행', 'Y', '', 'BANK_LINE E', 'N', '', '사용', '수기'],
-    ['계약 일괄 재계산', 'NBM_RECALC', '상품 요율 변경 시 대상 계약 보험료 재계산', 'Command', 'BATCH03', '/app/batch/nb/shell', 'recalc.sh', 'sh /app/batch/nb/shell/recalc.sh <상품코드> <적용일자>', 'batchusr', '', '', '', '', '', '상품코드, 적용일자', 'N', '', '', '', '', '', '', '', 'NBM_RECALC-OK ODAT +', '', '', '', '', '', '', '요청 시', '김민준', '', '', 'Y', '운영 DB 부하 확인 후 야간 실행 권장', 'Y', '', '', 'N', '', '사용', '수기'],
-    ['재계산 결과 검증', 'NBM_RECALC_CHK', '재계산 전후 보험료 비교 리포트', 'Command', 'BATCH03', '/app/batch/nb/shell', 'recalc_chk.sh', 'sh /app/batch/nb/shell/recalc_chk.sh', 'batchusr', '', '', '', '', '', '', 'N', '', '', '', '', '', '', 'NBM_RECALC-OK ODAT', '', '', '', '', '', '', '', '요청 시', '김민준', '정하늘', '', 'N', '', 'N', '', '', 'N', '', '사용', '수기']
+    ['수수료 파일 재전송', 'NBM_COMM_RESEND', 'NBD_COMM_SEND 실패 시 수동 재전송', 'Command', 'BATCH02', '/app/batch/cm/shell', 'comm_resend.sh', 'sh /app/batch/cm/shell/comm_resend.sh <기준일자>', 'batchusr', '', '', '', '', '', '기준일자(YYYYMMDD)', 'N', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '요청 시', '박지훈', '최유진', '', 'Y', '은행 담당자와 통화 후 실행', 'Y', '', 'BANK_LINE E', 'N', '', '사용', '수시'],
+    ['계약 일괄 재계산', 'NBM_RECALC', '상품 요율 변경 시 대상 계약 보험료 재계산', 'Command', 'BATCH03', '/app/batch/nb/shell', 'recalc.sh', 'sh /app/batch/nb/shell/recalc.sh <상품코드> <적용일자>', 'batchusr', '', '', '', '', '', '상품코드, 적용일자', 'N', '', '', '', '', '', '', '', 'NBM_RECALC-OK ODAT +', '', '', '', '', '', '', '요청 시', '김민준', '', '', 'Y', '운영 DB 부하 확인 후 야간 실행 권장', 'Y', '', '', 'N', '', '사용', '수시'],
+    ['재계산 결과 검증', 'NBM_RECALC_CHK', '재계산 전후 보험료 비교 리포트', 'Command', 'BATCH03', '/app/batch/nb/shell', 'recalc_chk.sh', 'sh /app/batch/nb/shell/recalc_chk.sh', 'batchusr', '', '', '', '', '', '', 'N', '', '', '', '', '', '', 'NBM_RECALC-OK ODAT', '', '', '', '', '', '', '', '요청 시', '김민준', '정하늘', '', 'N', '', 'N', '', '', 'N', '', '사용', '수시']
   ];
   return [H.join('\t')].concat(rows.map(function(r){ return r.map(tsvCell).join('\t'); })).join('\n');
 })();
