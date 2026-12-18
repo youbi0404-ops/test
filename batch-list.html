@@ -184,6 +184,48 @@ table.jobs tr.sel td:first-child{box-shadow:4px 0 0 var(--accent) inset}
 .mfoot label{font-size:13px;display:flex;align-items:center;gap:5px}
 .hentry{border:1px solid var(--line);border-radius:9px;padding:8px 12px;margin:8px 0}
 .hentry summary{cursor:pointer;font-size:13.5px}
+.mbox.wide{width:min(1180px,100%)}
+.vbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:4px 0 12px;font-size:13px}
+.vbar label{display:flex;align-items:center;gap:5px;color:var(--mute);font-weight:700;font-size:12.5px}
+.vbar input,.vbar select{border:1px solid var(--line);background:var(--panel2);border-radius:7px;padding:3px 6px;font-size:13px}
+.vtabs{display:flex;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px}
+.vtabs button{border:0;background:none;border-radius:7px;padding:4px 12px;font-size:13.5px;font-weight:700;color:var(--mute)}
+.vtabs button.on{background:var(--panel);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.vtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.vin{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:5px 9px;font-size:13.5px;width:100%}
+.vtools .vin{flex:1 1 220px;width:auto}
+.vin.mono,textarea.vin.mono{font-family:var(--mono)}
+.vh{margin:16px 0 6px;font-size:14px}
+.vh small{font-weight:400;color:var(--mute);font-size:12px}
+.vtw{overflow:auto;border:1px solid var(--line);border-radius:9px}
+table.vt{width:100%;border-collapse:collapse;font-size:13px}
+table.vt th{background:var(--panel2);text-align:left;font-size:12px;color:var(--mute);padding:5px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.vt td{padding:5px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+table.vt code,.vfoot code,.vprev code,.cres code{font-family:var(--mono);font-size:12.5px;background:var(--code-bg);border-radius:4px;padding:0 4px;word-break:break-all}
+code.big{font-size:15px!important;font-weight:800;padding:2px 8px!important}
+.vname{border:0;background:none;padding:0;font:700 13px var(--mono);color:var(--accent);white-space:nowrap}
+.vname:hover{text-decoration:underline}
+.vnote{font-size:11.5px;color:var(--mute)}
+.vk{display:inline-block;border-radius:5px;padding:0 6px;font-size:11.5px;font-weight:700;white-space:nowrap;background:var(--etc-bg);color:var(--etc)}
+.vk.sys{background:var(--reg-bg);color:var(--reg)} .vk.global{background:var(--ok-bg);color:var(--ok)} .vk.job{background:var(--man-bg);color:var(--man)}
+.vk.local{background:var(--warn-bg);color:var(--warn)} .vk.unknown{background:var(--bad-bg);color:var(--bad)} .vk.func{background:var(--accent-bg);color:var(--accent)}
+.vempty{color:var(--mute);font-size:13.5px;padding:8px 2px}
+.vfoot{font-size:12px;color:var(--mute);margin:10px 0 0}
+.vform{border:2px solid var(--accent);border-radius:10px;padding:10px 14px;margin:12px 0;background:var(--panel)}
+.vfh{font-weight:800;margin-bottom:6px}
+.vgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}
+.vgrid label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;font-weight:700;color:var(--mute)}
+.vgrid label small{font-weight:400}
+.vgrid label.wide{grid-column:1 / -1}
+.vprev{margin-top:8px;font-size:13.5px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.cres{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;padding:9px 12px;background:var(--panel2);margin-top:6px}
+.cres .cap{font-size:12px;color:var(--mute);font-weight:700}
+.rvbox{background:var(--panel2);border:1px dashed var(--line);border-radius:8px;padding:6px 10px;margin:2px 0 8px;font-size:12.5px}
+.rvbox .cap{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:11.5px;margin-bottom:2px}
+.rvbox .v{font:12.5px/1.5 var(--mono);white-space:pre-wrap;word-break:break-all}
+.rvbox .rt{color:var(--faint)} .rvbox .unk{color:var(--bad);font-weight:800;text-decoration:underline wavy}
+@media (max-width:760px){ .vgrid{grid-template-columns:minmax(0,1fr)} }
 .help{margin-top:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .help > div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:13.5px}
 .help h4{margin:0 0 6px;font-size:14.5px}
@@ -241,6 +283,7 @@ table.jobs tr.sel td:first-child{box-shadow:4px 0 0 var(--accent) inset}
     <button class="sbtn" id="btnJson" title="파일 저장·열기가 문서 보안(DRM) 때문에 안 될 때: 저장 내용을 글자로 복사해 메모장 등에 보관하고, 다음에 📋 붙여넣기로 불러옵니다" disabled>📄 저장 내용 복사</button>
     <button class="sbtn" id="btnTsv" title="지금 보이는 작업을 엑셀에 붙여 넣을 수 있게 복사" disabled>📤 엑셀로 복사</button>
     <button class="sbtn" id="btnHist" disabled>🕘 변경 이력</button>
+    <button class="sbtn" id="btnVars" title="Control-M 변수 목록·사용 현황·수식 계산기">🧮 Control-M 변수</button>
     <span class="spacer"></span>
     <span class="savest" id="saveSt"></span>
     <input type="file" id="file" accept=".json,.txt,.tsv,.csv" hidden>
@@ -257,6 +300,7 @@ table.jobs tr.sel td:first-child{box-shadow:4px 0 0 var(--accent) inset}
       <button class="pbtn" id="ePaste">📋 엑셀 붙여넣기</button>
       <button class="sbtn" id="eOpen">📂 파일 열기</button>
       <button class="sbtn" id="eSample">예시로 보기</button>
+      <button class="sbtn" id="eVars">🧮 Control-M 변수</button>
     </div>
   </section>
 
@@ -304,6 +348,7 @@ table.jobs tr.sel td:first-child{box-shadow:4px 0 0 var(--accent) inset}
         <li><b>후행작업 조건</b>으로 만드는 조건을 <b>선행작업 조건</b>으로 기다리는 작업을 이어서 앞뒤 작업을 보여 줍니다</li>
         <li><code>조건명 ODAT +</code> 같은 날짜·부호는 빼고 조건 이름만 비교합니다. 조건 칸에 작업명을 직접 적어도 이어집니다</li>
         <li>⚠ 목록에 없는 작업(다른 폴더 등)이 만드는 조건은 "만드는 작업 없음"으로 나옵니다</li>
+        <li>🧮 <b>Control-M 변수</b>: 변수 목록(사내 Global·직접 등록), 실제로 쓰인 변수 모음, 수식 계산기. 작업 상세에는 명령·입력변수의 <b>변수 풀이</b>가 나옵니다</li>
       </ul>
     </div>
   </section>
@@ -333,6 +378,18 @@ table.jobs tr.sel td:first-child{box-shadow:4px 0 0 var(--accent) inset}
     <h3>🕘 변경 이력 <button class="x" data-close="mHist" title="닫기 (Esc)">✕</button></h3>
     <p class="sub">붙여넣기로 목록을 바꿀 때마다 무엇이 바뀌었는지 기록합니다. 이력도 저장 파일에 함께 들어갑니다.</p>
     <div id="histBody"></div>
+  </div>
+</div>
+<div class="modal" id="mVars" hidden>
+  <div class="mbox wide">
+    <h3>🧮 Control-M 변수 <button class="x" data-close="mVars" title="닫기 (Esc)">✕</button></h3>
+    <div class="vbar">
+      <div class="vtabs"><button data-vt="list" class="on">변수 목록</button><button data-vt="use">사용 현황</button><button data-vt="calc">수식 계산기</button></div>
+      <span class="spacer"></span>
+      <label title="미리보기 계산의 기준 일자 (%%$ODATE)">기준 ODATE <input type="date" id="vOdate"></label>
+      <label title="%%$PREV / %%$NEXT 계산 방식 (공휴일은 반영하지 않음)">스케줄 <select id="vMode"><option value="daily">매일</option><option value="weekday">평일 (주말 제외)</option></select></label>
+    </div>
+    <div id="vList"></div><div id="vUse" hidden></div><div id="vCalc" hidden></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -551,6 +608,7 @@ function indexAll(){
     j.outs.forEach(function(c){ if (!c.del) (FLOW.prod[c.name] = FLOW.prod[c.name] || []).push(j.id); });
   });
   DB.jobs.forEach(function(j){ refreshText(j); });
+  indexVars();
 }
 function refreshText(j){
   const parts = [j.f.name, j.f.title, j.f.desc, j.f.cmd, j.f.path, j.f.file, j.f.inCond, j.f.outCond, j.f.server, j.f.owner, j.f.sub1, j.f.sub2, j.f.params, j.f.onError, DB.memos[j.id] || ''];
@@ -598,6 +656,7 @@ function filtered(kind, ignoreHour){
     if (crit && !isYes(j.f.critical)) return false;
     if (rep && !isYes(j.f.repeatYn)) return false;
     if (memo && !DB.memos[j.id]) return false;
+    if (varF && (!j.vars || j.vars.indexOf(varF) < 0)) return false;
     if (!ignoreHour && hourF !== null && (hourF === 'none' ? j.hr : (!j.hr || j.hr.h !== hourF))) return false;
     return true;
   });
@@ -649,14 +708,15 @@ function buildFilters(){
 function renderAll(){
   const has = DB.jobs.length > 0;
   $('empty').hidden = has; $('main').hidden = !has;
-  $('btnSave').disabled = !has; $('btnJson').disabled = !has; $('btnTsv').disabled = !has; $('btnHist').disabled = !DB.history.length;
+  $('btnSave').disabled = !(has || dirty); $('btnJson').disabled = !(has || dirty); $('btnTsv').disabled = !has; $('btnHist').disabled = !DB.history.length;
   renderSaveState();
   if (!has) return;
   renderTabs(); renderHours(); renderList(); renderDetail();
 }
 function renderSaveState(){
   const el = $('saveSt');
-  if (!DB.jobs.length){ el.textContent = ''; el.className = 'savest'; return; }
+  if (!DB.jobs.length && !dirty){ el.textContent = ''; el.className = 'savest'; return; }
+  $('btnSave').disabled = false; $('btnJson').disabled = false;
   el.className = 'savest' + (dirty ? ' dirty' : '');
   el.textContent = (dirty ? '● 저장 안 됨' : '✔ 저장됨') + (DB.fileName ? ' · ' + DB.fileName : '') + ' · 작업 ' + DB.jobs.length.toLocaleString() + '건';
 }
@@ -665,7 +725,7 @@ function renderTabs(){
   if (DB.jobs.some(function(j){ return j.k === 'etc'; })) kinds.push('etc');
   kinds.push('all');
   if (kinds.indexOf(ui.tab) < 0) ui.tab = 'reg';
-  const filt = !!($('q').value.trim() || $('fSrv').value || $('fOwn').value || $('fSt').value || $('fCrit').checked || $('fRep').checked || $('fMemo').checked || hourF !== null);
+  const filt = !!($('q').value.trim() || $('fSrv').value || $('fOwn').value || $('fSt').value || $('fCrit').checked || $('fRep').checked || $('fMemo').checked || hourF !== null || !!varF);
   const ICON = { reg: '📅', man: '✋', etc: '📦', all: '🗂️' };
   const SUB = { reg: '정해진 일정에 자동으로 도는 작업', man: '필요할 때 직접 실행하는 작업', etc: '작업형태가 정기·수기가 아닌 작업', all: '정기 + 수기 모두' };
   $('tabs').innerHTML = kinds.map(function(k){
@@ -691,6 +751,7 @@ function renderList(){
   const view = arr.slice(0, shown);
   const th = function(k, label, cls){ return '<th class="' + (cls || '') + (ui.sort === k ? ' sorted' : '') + '" data-sort="' + k + '">' + label + (ui.sort === k ? (ui.dir > 0 ? ' ▲' : ' ▼') : '') + '</th>'; };
   let h = '<div class="lhead"><span><b>' + KIND[ui.tab] + '</b> ' + arr.length.toLocaleString() + '건</span>'
+    + (varF ? '<span class="tag warn">%%' + esc(varF) + ' 쓰는 작업 <button class="mini" data-varclear="1">해제</button></span>' : '')
     + (hourF !== null ? '<span class="tag warn">' + (hourF === 'none' ? '수행시각 없음' : hourF + '시대') + ' <button class="mini" data-h="' + hourF + '">해제</button></span>' : '')
     + '<span class="spacer"></span><span>정렬: 머리글 클릭' + (ui.sort !== 'order' ? ' · <button class="mini" data-sort="order">원래 순서</button>' : '') + '</span></div>';
   if (!arr.length) h += '<div class="nores">조건에 맞는 작업이 없습니다.' + ($('q').value.trim() && !ui.qAll ? '<br><small>작업명에서만 찾고 있습니다. "다른 항목도 찾기"를 켜 보세요.</small>' : '') + '</div>';
@@ -741,6 +802,21 @@ function renderDetail(){
   let codes = '';
   if (f.cmd) codes += '<div class="code"><span class="cap">작업수행명령</span>' + esc(f.cmd) + '<button class="mini" data-copy="' + esc(f.cmd) + '" data-what="명령">복사</button></div>';
   if (full) codes += '<div class="code"><span class="cap">경로 + 파일명</span>' + esc(full) + '<button class="mini" data-copy="' + esc(full) + '" data-what="경로">복사</button></div>';
+  const rvs = [['cmd', '작업수행명령'], ['params', '입력변수'], ['file', '파일명'], ['path', '작업경로']].filter(function(x){ return /%%/.test(f[x[0]] || ''); });
+  if (rvs.length){
+    codes += rvs.map(function(x){
+      const asg = x[0] === 'params' ? parseAssign(f.params) : [];
+      if (asg.length){
+        const ctx = ctxOf(j);
+        return '<div class="rvbox"><div class="cap">🧮 입력변수 풀이 · ODATE ' + esc(ymdDash(ctx.o)) + ' 기준 <span class="spacer"></span><button class="mini" data-vopen="1" title="기준 ODATE 바꾸기·변수 등록">변수 창</button></div>'
+          + asg.map(function(a){ const rv = resolvedHtml(a.expr, j); const unk = Object.keys(rv.r.unknown);
+            return '<div class="v"><b>' + esc(a.name) + '</b> = ' + rv.html + (unk.length ? ' <span style="color:var(--bad);font-size:12px">모르는 변수: ' + unk.map(function(n){ return '%%' + esc(n) + (rv.r.unknown[n] ? ' (' + esc(rv.r.unknown[n]) + ')' : ''); }).join(', ') + '</span>' : '') + '</div>'; }).join('') + '</div>';
+      }
+      const rv = resolvedHtml(f[x[0]], j), unk = Object.keys(rv.r.unknown);
+      return '<div class="rvbox"><div class="cap">🧮 ' + x[1] + ' 변수 풀이 · ODATE ' + esc(ymdDash(ctxOf().o)) + ' 기준 <span class="spacer"></span><button class="mini" data-vopen="1" title="기준 ODATE 바꾸기·변수 등록">변수 창</button></div><div class="v">' + rv.html + '</div>'
+        + (unk.length ? '<div style="color:var(--bad);font-size:12px">모르는 변수: ' + unk.map(function(n){ return '%%' + esc(n) + (rv.r.unknown[n] ? ' (' + esc(rv.r.unknown[n]) + ')' : ''); }).join(', ') + '</div>' : '') + '</div>';
+    }).join('');
+  }
   if (f.desc) h += '<div class="sec"><h4>작업설명</h4><div style="white-space:pre-wrap;font-size:13.5px">' + esc(f.desc) + '</div></div>';
   // 선후행
   const p = preds(j), s = succs(j);
@@ -816,10 +892,10 @@ function payload(){
   const memos = {}; Object.keys(DB.memos).forEach(function(k){ if (DB.memos[k] && IDX[k]) memos[k] = DB.memos[k]; });
   return { app: 'bys-batch-list', ver: 1, savedAt: new Date().toISOString(), columns: COLS.map(function(c){ return c[1]; }), extras: DB.extras,
     jobs: DB.jobs.map(function(j){ const f = {}; COLS.forEach(function(c){ if (j.f[c[0]]) f[c[1]] = j.f[c[0]]; }); const o = { f: f }; if (Object.keys(j.x || {}).length) o.x = j.x; return o; }),
-    memos: memos, history: DB.history };
+    memos: memos, history: DB.history, vars: DB.vars };
 }
 function saveFile(){
-  if (!DB.jobs.length) return;
+  if (!DB.jobs.length && !dirty) return;
   const name = '배치목록_' + stamp() + '.json';
   const blob = new Blob([JSON.stringify(payload(), null, 1)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -831,7 +907,7 @@ function loadJson(o, name){
   const byLabel = {}; COLS.forEach(function(c){ byLabel[c[1]] = c[0]; });
   const jobs = (o.jobs || []).map(function(r){ const f = {}; Object.keys(r.f || {}).forEach(function(k){ const kk = byLabel[k] || hdrKey(k); if (kk) f[kk] = String(r.f[k]); }); return { f: f, x: r.x || {} }; });
   assignIds(jobs);
-  DB = { jobs: [], memos: o.memos || {}, history: o.history || [], extras: o.extras || [], fileName: name || '' };
+  DB = { jobs: [], memos: o.memos || {}, history: o.history || [], extras: o.extras || [], fileName: name || '', vars: Array.isArray(o.vars) ? o.vars : seedVars() };
   setData(jobs, DB.extras); dirty = false; sel = null; shown = 400; hourF = null;
   renderAll();
   toast('작업 ' + jobs.length.toLocaleString() + '건을 불러왔습니다');
@@ -844,7 +920,7 @@ function decode(buf){
 function looksBinary(t){ const s = t.slice(0, 4000); let bad = 0; for (let i = 0; i < s.length; i++){ const c = s.charCodeAt(i); if ((c < 9) || (c > 13 && c < 32) || c === 0xFFFD) bad++; } return bad > s.length * 0.02; }
 async function openFile(f){
   if (!f) return;
-  if (dirty && DB.jobs.length && !confirm('저장하지 않은 변경이 있습니다. 그래도 다른 파일을 열까요?')) return;
+  if (dirty && !confirm('저장하지 않은 변경이 있습니다. 그래도 다른 파일을 열까요?')) return;
   const text = decode(await f.arrayBuffer()).replace(/^\uFEFF/, '');
   if (looksBinary(text)){ alert('파일 내용을 읽을 수 없습니다.\n\n문서 보안(DRM)으로 암호화된 파일일 수 있습니다. 이 경우 엑셀에서 다시 복사해 붙여 넣거나, "📄 저장 내용 복사"로 글자로 복사해 보관했다가 📋 붙여넣기로 불러와 주세요.'); return; }
   let o = null; try { o = JSON.parse(text); } catch (_) {}
@@ -936,7 +1012,7 @@ function toTsv(jobs){
 /* ============ 이벤트 ============ */
 function resetFilters(keepQ){
   if (!keepQ) $('q').value = '';
-  $('fSrv').value = ''; $('fOwn').value = ''; $('fSt').value = ''; $('fCrit').checked = false; $('fRep').checked = false; $('fMemo').checked = false; hourF = null;
+  $('fSrv').value = ''; $('fOwn').value = ''; $('fSt').value = ''; $('fCrit').checked = false; $('fRep').checked = false; $('fMemo').checked = false; hourF = null; varF = null;
 }
 function refresh(){ shown = 400; renderTabs(); renderHours(); renderList(); }
 $('btnPaste').onclick = $('ePaste').onclick = function(){ openPaste(''); };
@@ -948,17 +1024,19 @@ $('btnTsv').onclick = function(){ const arr = sortJobs(filtered(ui.tab)); copyTe
 $('btnHist').onclick = function(){ renderHist(); $('mHist').hidden = false; };
 $('eSample').onclick = function(){ openPaste(SAMPLE); };
 document.querySelectorAll('[data-close]').forEach(function(b){ b.addEventListener('click', function(){ $(b.dataset.close).hidden = true; }); });
-['mPaste', 'mHist'].forEach(function(id){ $(id).addEventListener('mousedown', function(e){ if (e.target === this) this.hidden = true; }); });
+['mPaste', 'mHist', 'mVars'].forEach(function(id){ $(id).addEventListener('mousedown', function(e){ if (e.target === this) this.hidden = true; }); });
 $('tabs').addEventListener('click', function(e){ const b = e.target.closest('[data-tab]'); if (!b) return; ui.tab = b.dataset.tab; saveUi(); hourF = null; refresh(); });
 $('hours').addEventListener('click', function(e){ const b = e.target.closest('[data-h]'); if (!b) return; const h = b.dataset.h === 'none' ? 'none' : +b.dataset.h; hourF = hourF === h ? null : h; refresh(); });
 $('list').addEventListener('click', function(e){
   const s = e.target.closest('[data-sort]');
   if (s){ const k = s.dataset.sort; if (ui.sort === k) ui.dir = -ui.dir; else { ui.sort = k; ui.dir = 1; } saveUi(); renderList(); return; }
   const hb = e.target.closest('[data-h]'); if (hb){ hourF = null; refresh(); return; }
+  if (e.target.closest('[data-varclear]')){ varF = null; refresh(); return; }
   const tr = e.target.closest('tr[data-id]'); if (tr) select(tr.dataset.id);
 });
 $('detail').addEventListener('click', function(e){
   const c = e.target.closest('[data-copy]'); if (c){ copyText(c.dataset.copy, c.dataset.what); return; }
+  if (e.target.closest('[data-vopen]')){ openVars('list'); return; }
   const g = e.target.closest('[data-go]'); if (g){ goJob(g.dataset.go); return; }
   if (e.target.id === 'dClose'){ $('detail').classList.remove('open'); return; }
   if (e.target.id === 'copyJob'){
@@ -989,11 +1067,12 @@ document.addEventListener('keydown', function(e){
   if (e.key === 'Escape'){
     if (!$('mPaste').hidden){ $('mPaste').hidden = true; return; }
     if (!$('mHist').hidden){ $('mHist').hidden = true; return; }
+    if (!$('mVars').hidden){ if (vEdit){ vEdit = null; renderVarList(); } else $('mVars').hidden = true; return; }
     if ($('detail').classList.contains('open') && getComputedStyle($('detail')).position === 'fixed'){ $('detail').classList.remove('open'); return; }
     if (e.target === $('q')){ $('q').value = ''; refresh(); }
     return;
   }
-  if (!DB.jobs.length || !$('mPaste').hidden) return;
+  if (!DB.jobs.length || !$('mPaste').hidden || !$('mVars').hidden) return;
   if (e.key === '/' && !typing){ e.preventDefault(); $('q').focus(); $('q').select(); return; }
   if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && (!typing || e.target === $('q'))){
     const rows = Array.prototype.slice.call(document.querySelectorAll('table.jobs tr[data-id]')); if (!rows.length) return;
@@ -1006,7 +1085,7 @@ document.addEventListener('keydown', function(e){
 // 화면 아무 곳에서 Ctrl+V → 붙여넣기 창
 document.addEventListener('paste', function(e){
   const tag = (e.target.tagName || '').toLowerCase();
-  if (tag === 'input' || tag === 'textarea') return;
+  if (tag === 'input' || tag === 'textarea' || !$('mVars').hidden) return;
   const t = (e.clipboardData || window.clipboardData).getData('text');
   if (!t || !t.trim()) return;
   e.preventDefault(); openPaste(t);
@@ -1017,20 +1096,366 @@ document.addEventListener('dragenter', function(e){ if (e.dataTransfer && Array.
 document.addEventListener('dragleave', function(){ if (--dragN <= 0){ dragN = 0; document.body.classList.remove('dropping'); } });
 document.addEventListener('dragover', function(e){ e.preventDefault(); });
 document.addEventListener('drop', function(e){ e.preventDefault(); dragN = 0; document.body.classList.remove('dropping'); const f = e.dataTransfer.files[0]; if (f) openFile(f); });
-window.addEventListener('beforeunload', function(e){ if (dirty && DB.jobs.length){ e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', function(e){ if (dirty){ e.preventDefault(); e.returnValue = ''; } });
+
+/* ============ Control-M 변수 ============ */
+const SYS = [
+  ['$ODATE', 'yyyymmdd', 'Job이 스케줄된 일자 (Order 일자)'], ['ODATE', 'yymmdd', 'Job이 스케줄된 일자 (2자리 연도)'],
+  ['$DATE', 'yyyymmdd', '현재 시스템 일자'], ['DATE', 'yymmdd', '현재 시스템 일자 (2자리 연도)'],
+  ['ODAY', 'dd', 'Job이 스케줄된 일자의 일'], ['DAY', 'dd', '현재 시스템 일자의 일'],
+  ['OMONTH', 'mm', 'Job이 스케줄된 일자의 월'], ['MONTH', 'mm', '현재 시스템 일자의 월'],
+  ['$OYEAR', 'yyyy', 'Job이 스케줄된 년도'], ['$YEAR', 'yyyy', '현재 시스템 일자의 년도'],
+  ['OYEAR', 'yy', 'Job이 스케줄된 년도 2자리 ⚠ 사내 문서에 없음'], ['YEAR', 'yy', '현재 년도 2자리 ⚠ 사내 문서에 없음'],
+  ['CENT', 'yy', '현재 년도의 앞 2자리 (2013 → 20)'],
+  ['$NEXT', 'yyyymmdd', 'Job의 다음 스케줄링 일자'], ['NEXT', 'yymmdd', 'Job의 다음 스케줄링 일자 (2자리 연도)'],
+  ['$PREV', 'yyyymmdd', 'Job의 이전 스케줄링 일자 (매일 작업=전일, 영업일 작업=이전 영업일)'], ['PREV', 'yymmdd', 'Job의 이전 스케줄링 일자 (2자리 연도)'],
+  ['OWDAY', 'd', 'Job이 스케줄된 요일 (1=일, 2=월 … 0=토)'], ['WDAY', 'd', '현재 시스템 요일 (1=일, 2=월 … 0=토)'],
+  ['TIME', 'hhmmss', '현재 시각'],
+  ['DATACENTER', 'string', 'Control-M data center 이름'], ['SCHEDTAB', 'string', 'Job 등록정보의 Table 이름'], ['APPLIC', 'string', 'Job 등록정보의 Application 이름'],
+  ['APPLGROUP', 'string', 'Job 등록정보의 Group 이름'], ['JOBNAME', 'string', 'Job 등록정보의 Job 이름'], ['NODEID', 'string', 'Agent 의 hostname'],
+  ['COMPSTAT', 'numeric', 'Job 수행 결과의 상태 코드'],
+  ['ORDERID', 'string', '작업 주문 번호 ⚠ 사내 문서에 없음'], ['RUNCOUNT', 'numeric', '작업 실행 횟수 ⚠ 사내 문서에 없음'], ['OWNER', 'string', '작업 실행 계정 ⚠ 사내 문서에 없음']
+];
+const FUNCS = [
+  ['$CALCDATE', '%%$CALCDATE 날짜 ±일수', '날짜(yyyymmdd)에 일수를 더하거나 뺌. 예) %%$CALCDATE %%$ODATE -1 → Order 전일'],
+  ['$CALCDTE', '%%$CALCDTE 날짜 ±일수', 'Control-M 표준 문서의 이름 (사내 문서는 %%$CALCDATE) ⚠'],
+  ['CALCDATE', '%%CALCDATE 날짜 ±일수', '2자리 연도 날짜(yymmdd) 계산'],
+  ['SUBSTR', '%%SUBSTR 문자열 시작 길이', '문자열 자르기, 위치는 1부터. 예) %%SUBSTR %%$ODATE 1 6 → 년월'],
+  ['PLUS', '%%PLUS 숫자 숫자', '더하기 ⚠ 사내 문서에 없음'],
+  ['MINUS', '%%MINUS 숫자 숫자', '빼기 ⚠ 사내 문서에 없음'],
+  ['$WCALC', '%%$WCALC 날짜 ±일수 달력', '달력(영업일) 기준 날짜 계산 ⚠ 여기서는 미리보기 계산을 하지 않습니다']
+];
+const SEED = [
+  ['LASTMONTHDAY', 'yyyymmdd', '%%$ODATE 기준 전월 마지막 일자'], ['LASTMONTH', 'yyyymm', '%%$ODATE 기준 전월'], ['LASTYEAR', 'yyyy', '%%$ODATE 기준 전년'],
+  ['2B_LASTMONTH', 'yyyymm', '2개월 전 월 (전전월)'], ['3B_LASTMONTH', 'yyyymm', '3개월 전 월'], ['4B_LASTMONTH', 'yyyymm', '4개월 전 월'],
+  ['5B_LASTMONTH', 'yyyymm', '5개월 전 월'], ['6B_LASTMONTH', 'yyyymm', '6개월 전 월'], ['7B_LASTMONTH', 'yyyymm', '7개월 전 월'],
+  ['2B_LASTMONTH_L', 'yyyymmdd', '전전월 말일'], ['OMONTH_F', 'yyyymmdd', '당월 월초 (1일)'], ['OMONTH_L', 'yyyymmdd', '당월 월말']
+];
+const SYSSET = {}; SYS.forEach(function(s){ SYSSET[s[0]] = s; });
+const FUNCSET = {}; FUNCS.forEach(function(s){ FUNCSET[s[0]] = s; });
+const VKIND = { local: '작업 입력변수', global: '사내 Global', job: '작업 변수', etc: '기타', sys: 'System', func: '함수', parm: '파라미터', unknown: '미등록' };
+function seedVars(){ return SEED.map(function(s){ return { name: s[0], kind: 'global', calc: '', example: '', fmt: s[1], desc: s[2], note: '사내 Global — 값 등록 작업이 채움', auto: true }; }); }
+DB.vars = seedVars();
+let vOdate = '', vTab = 'list', vEdit = null, varF = null;
+function p2(n){ return (n < 10 ? '0' : '') + n; }
+function ymd(d){ return d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()); }
+function addD(d, n){ return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+function ctxOf(job){
+  let o = new Date(); o = new Date(o.getFullYear(), o.getMonth(), o.getDate());
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(vOdate); if (m) o = new Date(+m[1], +m[2] - 1, +m[3]);
+  return { o: o, now: new Date(), mode: ui.vmode || 'daily', job: job || null, local: localsOf(job) };
+}
+// 입력변수 칸의 "이름=값" 정의 읽기 (줄바꿈·공백·쉼표로 여러 개)
+function parseAssign(s){
+  s = String(s || ''); const out = [], re = /(^|[\s,;])(%%)?([A-Za-z_$][A-Za-z0-9_$#@]*)\s*=/g; let m; const pos = [];
+  while ((m = re.exec(s))) pos.push({ name: m[3].toUpperCase(), start: m.index + m[1].length, vstart: re.lastIndex });
+  pos.forEach(function(p, i){ const end = i + 1 < pos.length ? pos[i + 1].start : s.length; out.push({ name: p.name, expr: s.slice(p.vstart, end).replace(/[\s,;]+$/, '').trim() }); });
+  return out;
+}
+function localsOf(job){ const o = {}; if (job) parseAssign(job.f.params).forEach(function(a){ o[a.name] = a.expr; }); return o; }
+function schedStep(d, dir, mode){ let x = addD(d, dir); if (mode === 'weekday') while (x.getDay() === 0 || x.getDay() === 6) x = addD(x, dir); return x; }
+function sysVal(name, c){
+  const o = c.o, n = c.now;
+  switch (name){
+    case '$ODATE': return ymd(o); case 'ODATE': return ymd(o).slice(2);
+    case '$DATE': return ymd(n); case 'DATE': return ymd(n).slice(2);
+    case 'ODAY': return p2(o.getDate()); case 'DAY': return p2(n.getDate());
+    case 'OMONTH': return p2(o.getMonth() + 1); case 'MONTH': return p2(n.getMonth() + 1);
+    case '$OYEAR': return String(o.getFullYear()); case 'OYEAR': return String(o.getFullYear()).slice(2);
+    case '$YEAR': return String(n.getFullYear()); case 'YEAR': return String(n.getFullYear()).slice(2);
+    case 'CENT': return String(n.getFullYear()).slice(0, 2);
+    case '$NEXT': return ymd(schedStep(o, 1, c.mode)); case 'NEXT': return ymd(schedStep(o, 1, c.mode)).slice(2);
+    case '$PREV': return ymd(schedStep(o, -1, c.mode)); case 'PREV': return ymd(schedStep(o, -1, c.mode)).slice(2);
+    case 'OWDAY': return String((o.getDay() + 1) % 7); case 'WDAY': return String((n.getDay() + 1) % 7);
+    case 'TIME': return p2(n.getHours()) + p2(n.getMinutes()) + p2(n.getSeconds());
+    case 'JOBNAME': return c.job && c.job.f.name || null;
+  }
+  return null; // 실행 때 정해지는 값
+}
+function autoGlobal(name, c){
+  const y = c.o.getFullYear(), m = c.o.getMonth();
+  if (name === 'LASTMONTHDAY') return ymd(new Date(y, m, 0));
+  if (name === 'LASTMONTH') return ymd(new Date(y, m, 0)).slice(0, 6);
+  if (name === 'LASTYEAR') return String(y - 1);
+  if (name === 'OMONTH_F') return ymd(new Date(y, m, 1));
+  if (name === 'OMONTH_L') return ymd(new Date(y, m + 1, 0));
+  const r = /^([2-7])B_LASTMONTH(_L)?$/.exec(name);
+  if (r){ const k = +r[1]; return r[2] ? ymd(new Date(y, m - k + 1, 0)) : ymd(new Date(y, m - k, 1)).slice(0, 6); }
+  return undefined;
+}
+function userVar(name){ for (let i = 0; i < DB.vars.length; i++) if (DB.vars[i].name === name) return DB.vars[i]; return null; }
+function varKind(name){ if (SYSSET[name]) return 'sys'; if (FUNCSET[name]) return 'func'; const u = userVar(name); if (u) return u.kind || 'global'; if (LOCALDEF[name]) return 'local'; if (/^PARM\d+$/.test(name)) return 'parm'; return 'unknown'; }
+const NAME_RE = /^[$\\]*[A-Za-z0-9_#@]+/;
+function calcExpr(expr, job){ const st = { steps: [], unknown: {}, warn: [], seen: {} }; const v = evalExpr(expr, ctxOf(job), st, 0); return { value: v, steps: st.steps, unknown: st.unknown, warn: st.warn }; }
+function evalExpr(expr, c, st, depth){
+  if (depth > 12){ st.warn.push('변수가 서로를 계속 부릅니다 (순환 정의)'); return String(expr); }
+  const s = String(expr).trim();
+  const fm = /^%%(\$?[A-Za-z]+)\s+([\s\S]+)$/.exec(s);
+  if (fm && FUNCSET[fm[1].toUpperCase()]) return callFunc(fm[1].toUpperCase(), fm[2], c, st, depth);
+  return subst(String(expr), c, st, depth);
+}
+function callFunc(fn, rest, c, st, depth){
+  const args = rest.trim().split(/\s+/).map(function(a){ return subst(a, c, st, depth); });
+  const fail = function(msg){ st.warn.push(msg); return '%%' + fn + ' ' + args.join(' '); };
+  let v;
+  if (fn === 'SUBSTR'){
+    const a = parseInt(args[1], 10), l = parseInt(args[2], 10);
+    if (args.length < 3 || isNaN(a) || isNaN(l) || a < 1) return fail('%%SUBSTR 은 "%%SUBSTR 문자열 시작위치 길이" 형식입니다 (위치는 1부터)');
+    if (args.length > 3) st.warn.push('%%SUBSTR 뒤에 값이 더 있습니다. 공백이 들어간 문자열은 자를 수 없습니다');
+    v = args[0].substr(a - 1, l);
+    if (a - 1 + l > args[0].length) st.warn.push('자르려는 길이가 문자열(' + args[0].length + '자리)보다 깁니다');
+  } else if (fn === '$CALCDATE' || fn === '$CALCDTE' || fn === 'CALCDATE'){
+    const long = fn !== 'CALCDATE', n = parseInt(args[1], 10);
+    const m = (long ? /^(\d{4})(\d{2})(\d{2})$/ : /^(\d{2})(\d{2})(\d{2})$/).exec(args[0] || '');
+    if (!m || isNaN(n) || !/^[+-]?\d+$/.test(args[1] || '')) return fail('%%' + fn + ' 은 "%%' + fn + ' 날짜(' + (long ? 'yyyymmdd' : 'yymmdd') + ') ±일수" 형식입니다. 지금 값: ' + (args.join(' ') || '없음'));
+    const y = long ? +m[1] : 2000 + +m[1], base = new Date(y, +m[2] - 1, +m[3]);
+    if ((long ? ymd(base) : ymd(base).slice(2)) !== args[0]) st.warn.push(args[0] + ' 은(는) 없는 날짜입니다');
+    v = ymd(addD(base, n)); if (!long) v = v.slice(2);
+    if (fn === '$CALCDATE') st.warn.push('Control-M 표준 문서의 이름은 %%$CALCDTE 입니다. %%$CALCDATE 가 안 되면 바꿔 보세요 ⚠');
+  } else if (fn === 'PLUS' || fn === 'MINUS'){
+    const a = parseInt(args[0], 10), b = parseInt(args[1], 10);
+    if (isNaN(a) || isNaN(b)) return fail('%%' + fn + ' 은 "%%' + fn + ' 숫자 숫자" 형식입니다');
+    v = String(fn === 'PLUS' ? a + b : a - b);
+    st.warn.push('%%' + fn + ' 결과의 앞자리 0 처리(08 → 9 / 09)는 실제로 확인하세요 ⚠');
+  } else return fail('%%' + fn + ' 은(는) 여기서 미리보기 계산을 하지 않습니다 (달력 정보 필요)');
+  st.steps.push({ name: fn, val: v, how: 'func', expr: '%%' + fn + ' ' + args.join(' ') });
+  return v;
+}
+function subst(str, c, st, depth){
+  let out = '', i = 0;
+  while (i < str.length){
+    const k = str.indexOf('%%', i);
+    if (k < 0){ out += str.slice(i); break; }
+    out += str.slice(i, k);
+    if (str[k + 2] === '.'){ i = k + 3; continue; }      // %%. 연결 연산자
+    const m = NAME_RE.exec(str.slice(k + 2));
+    if (!m){ out += '%%'; i = k + 2; continue; }
+    let j = k + 2 + m[0].length;
+    if (str[j] === '.') j++;                               // 변수 바로 뒤의 마침표 하나는 이름 끝 표시 (사라짐)
+    out += resolveVar(m[0].toUpperCase(), m[0], c, st, depth);
+    i = j;
+  }
+  return out;
+}
+function resolveVar(name, raw, c, st, depth){
+  let v, how;
+  if (SYSSET[name]){ v = sysVal(name, c); how = 'sys'; if (v == null){ v = '‹' + name + '›'; how = 'runtime'; } }
+  else if (FUNCSET[name]){ st.warn.push('%%' + name + ' 은(는) 함수라서 수식 맨 앞에만 쓸 수 있습니다. 함수 결과를 다른 곳에 쓰려면 변수로 나눠 정의하세요'); v = '%%' + raw; how = 'bad'; }
+  else {
+    const u = userVar(name);
+    if (c.local && c.local[name] != null){ v = evalExpr(c.local[name], c, st, depth + 1); how = 'local'; }
+    else if (u){
+      if (u.calc && u.calc.trim()){ v = evalExpr(u.calc, c, st, depth + 1); how = 'user'; }
+      else if (u.auto && autoGlobal(name, c) !== undefined){ v = autoGlobal(name, c); how = 'global'; }
+      else if (u.example){ v = u.example; how = 'example'; }
+      else { v = '‹' + name + '›'; how = 'runtime'; }
+    } else if (/^PARM\d+$/.test(name)){ v = '‹' + name + '›'; how = 'runtime'; }
+    else {
+      const known = SYS.map(function(s){ return s[0]; }).concat(DB.vars.map(function(x){ return x.name; }))
+        .filter(function(k2){ return name.length > k2.length && name.indexOf(k2) === 0; }).sort(function(a, b){ return b.length - a.length; })[0];
+      st.unknown[name] = known ? '혹시 %%' + known + '.' + raw.slice(known.length) + ' ? 변수 뒤에 글자가 바로 붙으면 이름의 일부로 읽힙니다' : '';
+      v = '%%' + raw; how = 'unknown';
+    }
+  }
+  if (!st.seen[name]){ st.seen[name] = 1; st.steps.push({ name: name, val: v, how: how }); }
+  return v;
+}
+function varsIn(arr){
+  const set = {};
+  arr.forEach(function(s){ if (!s) return; const re = /%%(?!\.)([$\\]*[A-Za-z0-9_#@]+)/g; let m; while ((m = re.exec(s))) set[m[1].toUpperCase()] = 1; });
+  return Object.keys(set);
+}
+let USE = {}, LOCALDEF = {};
+function indexVars(){
+  USE = {}; LOCALDEF = {};
+  DB.jobs.forEach(function(j){
+    const asg = parseAssign(j.f.params);
+    asg.forEach(function(a){ LOCALDEF[a.name] = (LOCALDEF[a.name] || 0) + 1; });
+    j.vars = varsIn([asg.length ? asg.map(function(a){ return a.expr; }).join('\n') : j.f.params, j.f.cmd, j.f.file, j.f.path, j.f.inCond, j.f.outCond].concat(Object.keys(j.x || {}).map(function(k){ return j.x[k]; })));
+    j.vars.forEach(function(n){ (USE[n] = USE[n] || []).push(j.id); });
+  });
+}
+const HOW = { local: '이 작업의 입력변수', sys: 'System', global: '사내 Global (자동 계산)', user: '등록한 수식', example: '등록한 예시값', runtime: '실행 때 정해짐', unknown: '미등록', func: '함수', bad: '잘못 쓴 위치' };
+function previewVal(name){
+  const r = calcExpr('%%' + name);
+  const v = r.value;
+  if (/^‹/.test(v)) return '<span style="color:var(--faint)">실행 때 정해짐</span>';
+  return '<code>' + esc(v) + '</code>';
+}
+function kindTag(k){ return '<span class="vk ' + k + '">' + (VKIND[k] || k) + '</span>'; }
+
+/* 변수 창 */
+function openVars(tab){ if (tab) vTab = tab; $('mVars').hidden = false; $('vOdate').value = vOdate || ymdDash(ctxOf().o); $('vMode').value = ui.vmode || 'daily'; renderVars(); }
+function ymdDash(d){ return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+function renderVars(){
+  document.querySelectorAll('#mVars .vtabs button').forEach(function(b){ b.classList.toggle('on', b.dataset.vt === vTab); });
+  $('vList').hidden = vTab !== 'list'; $('vUse').hidden = vTab !== 'use'; $('vCalc').hidden = vTab !== 'calc';
+  if (vTab === 'list') renderVarList(); else if (vTab === 'use') renderVarUse(); else renderCalc();
+}
+function useCnt(name){ const u = USE[name]; return u ? '<button class="mini" data-vjobs="' + esc(name) + '" title="이 변수를 쓰는 작업 보기">' + u.length + '건</button>' : '<span style="color:var(--faint)">—</span>'; }
+function renderVarList(){
+  const q = ($('vq') ? $('vq').value : '').trim().toUpperCase().replace(/^%%/, '');
+  const hit = function(name, desc){ return !q || name.indexOf(q) >= 0 || String(desc || '').toUpperCase().indexOf(q) >= 0; };
+  let h = '<div class="vtools"><input class="vin" id="vq" placeholder="변수 이름·설명으로 찾기" value="' + esc(q) + '" spellcheck="false"><button class="pbtn" id="vAdd">＋ 변수 추가</button><button class="sbtn" id="vSeed" title="사내 Global 기본 목록(LASTMONTH 등) 중 지운 것을 다시 넣습니다">사내 기본값 다시 넣기</button></div>';
+  if (vEdit) h += editForm();
+  const users = DB.vars.filter(function(v){ return hit(v.name, v.desc + ' ' + v.calc); });
+  h += '<h4 class="vh">사내 Global · 등록한 변수 <small>' + DB.vars.length + '개 · 이름을 누르면 %%이름 복사 · 파일 저장 때 함께 저장</small></h4>';
+  h += users.length ? '<div class="vtw"><table class="vt"><thead><tr><th>이름</th><th>구분</th><th>계산식 · 값</th><th>포맷</th><th>설명</th><th>미리보기</th><th>사용</th><th></th></tr></thead><tbody>' + users.map(function(v){
+    const calc = v.calc ? '<code>' + esc(v.calc) + '</code>' : v.auto && autoGlobal(v.name, ctxOf()) !== undefined ? '<span style="color:var(--mute)">사내 규칙대로 자동 계산</span>' : v.example ? '예시값 <code>' + esc(v.example) + '</code>' : '<span style="color:var(--faint)">—</span>';
+    return '<tr><td><button class="vname" data-vcopy="' + esc(v.name) + '">%%' + esc(v.name) + '</button></td><td>' + kindTag(v.kind || 'global') + '</td><td>' + calc + '</td><td>' + esc(v.fmt || '') + '</td><td>' + esc(v.desc || '') + (v.note ? '<div class="vnote">' + esc(v.note) + '</div>' : '') + '</td><td>' + previewVal(v.name) + '</td><td>' + useCnt(v.name) + '</td><td><button class="mini" data-vedit="' + esc(v.name) + '">수정</button></td></tr>';
+  }).join('') + '</tbody></table></div>' : '<p class="vempty">' + (q ? '찾는 변수가 없습니다.' : '등록한 변수가 없습니다.') + '</p>';
+  const sys = SYS.filter(function(s){ return hit(s[0], s[2]); });
+  if (sys.length) h += '<h4 class="vh">System 변수 <small>Control-M 이 채움 · 고칠 수 없음</small></h4><div class="vtw"><table class="vt"><thead><tr><th>이름</th><th>포맷</th><th>설명</th><th>미리보기</th><th>사용</th></tr></thead><tbody>' + sys.map(function(s){
+    return '<tr><td><button class="vname" data-vcopy="' + esc(s[0]) + '">%%' + esc(s[0]) + '</button></td><td>' + esc(s[1]) + '</td><td>' + esc(s[2]) + '</td><td>' + previewVal(s[0]) + '</td><td>' + useCnt(s[0]) + '</td></tr>';
+  }).join('') + '</tbody></table></div>';
+  const fs = FUNCS.filter(function(s){ return hit(s[0], s[2]); });
+  if (fs.length) h += '<h4 class="vh">함수 (수식)</h4><div class="vtw"><table class="vt"><thead><tr><th>이름</th><th>쓰는 법</th><th>설명</th><th>사용</th></tr></thead><tbody>' + fs.map(function(s){
+    return '<tr><td><button class="vname" data-vcopy="' + esc(s[0]) + '">%%' + esc(s[0]) + '</button></td><td><code>' + esc(s[1]) + '</code></td><td>' + esc(s[2]) + '</td><td>' + useCnt(s[0]) + '</td></tr>';
+  }).join('') + '</tbody></table></div>';
+  h += '<p class="vfoot">미리보기는 위의 기준 ODATE 로 계산한 값입니다. 사내 Global 은 문서의 뜻대로 계산한 값이고, 실제 값은 등록 작업이 넣은 값입니다. 붙여 쓰기 규칙: 변수 바로 뒤 마침표 하나는 사라짐 (<code>%%LASTMONTH.01</code> → 전월 1일, <code>%%$ODATE..txt</code> → 날짜.txt)</p>';
+  const focus = document.activeElement && document.activeElement.id;
+  const caret = focus === 'vq' ? $('vq').selectionStart : null;
+  $('vList').innerHTML = h;
+  if (focus === 'vq'){ $('vq').focus(); try { $('vq').setSelectionRange(caret, caret); } catch (_) {} }
+  if (vEdit) updateEditPreview();
+}
+function editForm(){
+  const e = vEdit;
+  return '<div class="vform"><div class="vfh">' + (e.orig ? '변수 수정: %%' + esc(e.orig) : '변수 추가') + '</div>'
+    + '<div class="vgrid">'
+    + '<label>이름<input class="vin mono" id="fe_name" value="' + esc(e.name || '') + '" placeholder="예) PREVDAY  (%% 없이)" spellcheck="false"></label>'
+    + '<label>구분<select class="vin" id="fe_kind">' + ['global', 'job', 'etc'].map(function(k){ return '<option value="' + k + '"' + ((e.kind || 'job') === k ? ' selected' : '') + '>' + VKIND[k] + '</option>'; }).join('') + '</select></label>'
+    + '<label class="wide">계산식 <small>Control-M 수식 그대로. 비우면 예시값(또는 사내 규칙)을 씁니다</small><input class="vin mono" id="fe_calc" value="' + esc(e.calc || '') + '" placeholder="예) %%$CALCDATE %%$ODATE -1     %%SUBSTR %%PREVDAY 1 6     %%LASTMONTH.01" spellcheck="false"></label>'
+    + '<label>예시값 <small>계산식을 모를 때</small><input class="vin mono" id="fe_example" value="' + esc(e.example || '') + '" placeholder="예) 20130811" spellcheck="false"></label>'
+    + '<label>포맷<input class="vin mono" id="fe_fmt" value="' + esc(e.fmt || '') + '" placeholder="예) yyyymmdd" spellcheck="false"></label>'
+    + '<label class="wide">설명<input class="vin" id="fe_desc" value="' + esc(e.desc || '') + '" placeholder="예) Order 전일"></label>'
+    + '<label class="wide">메모 <small>어느 작업이 값을 넣는지, 주의할 점 등</small><textarea class="vin" id="fe_note" rows="2">' + esc(e.note || '') + '</textarea></label>'
+    + '</div><div class="vprev" id="fe_prev"></div>'
+    + '<div class="mfoot">' + (e.orig ? '<button class="sbtn" id="fe_del" style="color:var(--bad)">삭제</button>' : '') + '<span class="spacer"></span><button class="sbtn" id="fe_cancel">취소</button><button class="pbtn" id="fe_save">저장</button></div></div>';
+}
+function formVal(){ return { name: $('fe_name').value.trim().replace(/^%%/, '').toUpperCase(), kind: $('fe_kind').value, calc: $('fe_calc').value.trim(), example: $('fe_example').value.trim(), fmt: $('fe_fmt').value.trim(), desc: $('fe_desc').value.trim(), note: $('fe_note').value.trim() }; }
+function updateEditPreview(){
+  if (!$('fe_prev')) return;
+  const f = formVal(); let h = '';
+  if (f.name && !/^[$\\]*[A-Z0-9_#@]+$/.test(f.name)) h += '<div class="msg bad">이름에는 영문 대문자·숫자·밑줄(_)만 쓰세요</div>';
+  if (SYSSET[f.name] || FUNCSET[f.name]) h += '<div class="msg bad">%%' + esc(f.name) + ' 은(는) Control-M 기본 ' + (SYSSET[f.name] ? '변수' : '함수') + ' 이름이라 쓸 수 없습니다</div>';
+  if (f.calc){
+    const r = calcWith(f);
+    h += '<div>미리보기 (ODATE ' + esc(ymdDash(ctxOf().o)) + '): <code class="big">' + esc(r.value) + '</code></div>' + warnHtml(r);
+  } else if (f.example) h += '<div>미리보기: 예시값 <code class="big">' + esc(f.example) + '</code></div>';
+  else if (autoGlobal(f.name, ctxOf()) !== undefined) h += '<div>미리보기 (사내 규칙): <code class="big">' + esc(autoGlobal(f.name, ctxOf())) + '</code></div>';
+  $('fe_prev').innerHTML = h;
+}
+function calcWith(f){ // 편집 중인 정의로 임시 계산
+  const saved = DB.vars, tmp = DB.vars.filter(function(v){ return v.name !== f.name && v.name !== (vEdit && vEdit.orig); });
+  tmp.push({ name: f.name || '_TMP_', kind: f.kind, calc: f.calc, example: f.example });
+  DB.vars = tmp; try { return calcExpr('%%' + (f.name || '_TMP_')); } finally { DB.vars = saved; }
+}
+function warnHtml(r){
+  let h = '';
+  Object.keys(r.unknown).forEach(function(n){ h += '<div class="msg warn">%%' + esc(n) + ' 은(는) 모르는 변수입니다' + (r.unknown[n] ? ' — ' + esc(r.unknown[n]) : ' — 변수 목록에 등록하면 값을 계산합니다') + '</div>'; });
+  r.warn.filter(function(w, i, a){ return a.indexOf(w) === i; }).forEach(function(w){ h += '<div class="msg ' + (/⚠/.test(w) ? 'warn' : 'bad') + '">' + esc(w) + '</div>'; });
+  return h;
+}
+function saveEdit(){
+  const f = formVal();
+  if (!f.name || !/^[$\\]*[A-Z0-9_#@]+$/.test(f.name) || SYSSET[f.name] || FUNCSET[f.name]){ updateEditPreview(); toast('이름을 확인해 주세요'); return; }
+  const exist = userVar(f.name);
+  if (exist && f.name !== vEdit.orig && !confirm('%%' + f.name + ' 이(가) 이미 있습니다. 덮어쓸까요?')) return;
+  const old = vEdit.orig ? userVar(vEdit.orig) : null;
+  const rec = { name: f.name, kind: f.kind, calc: f.calc, example: f.example, fmt: f.fmt, desc: f.desc, note: f.note };
+  if (old && old.auto && f.name === old.name) rec.auto = true;
+  DB.vars = DB.vars.filter(function(v){ return v.name !== f.name && v.name !== vEdit.orig; });
+  DB.vars.push(rec);
+  DB.vars.sort(function(a, b){ return a.name < b.name ? -1 : 1; });
+  vEdit = null; dirty = true; renderSaveState(); renderAll(); renderVars();
+  toast('%%' + f.name + ' 을(를) 저장했습니다 — 💾 파일로 저장해야 남습니다');
+}
+function renderVarUse(){
+  if (!DB.jobs.length){ $('vUse').innerHTML = '<p class="vempty">배치 목록을 불러오면, 입력변수·작업수행명령·파일명·경로·조건에 실제로 쓰인 %%변수를 모아 보여 줍니다.</p>'; return; }
+  const names = Object.keys(USE).sort(function(a, b){ const ka = varKind(a) === 'unknown' ? 0 : 1, kb = varKind(b) === 'unknown' ? 0 : 1; return ka - kb || USE[b].length - USE[a].length || (a < b ? -1 : 1); });
+  const unk = names.filter(function(n){ return varKind(n) === 'unknown'; }).length;
+  let h = '<div class="line" style="margin-bottom:8px"><span class="tag">쓰인 변수 <b>' + names.length + '</b>종</span>' + (unk ? '<span class="tag warn">미등록 ' + unk + '종 — 등록하면 미리보기가 됩니다</span>' : '<span class="tag ok">모두 알고 있는 변수</span>') + '</div>';
+  if (!names.length) h += '<p class="vempty">%% 변수를 쓰는 작업이 없습니다.</p>';
+  else h += '<div class="vtw"><table class="vt"><thead><tr><th>변수</th><th>구분</th><th>미리보기</th><th>작업</th><th>쓰는 작업</th><th></th></tr></thead><tbody>' + names.map(function(n){
+    const k = varKind(n), ids = USE[n];
+    return '<tr><td><button class="vname" data-vcopy="' + esc(n) + '">%%' + esc(n) + '</button></td><td>' + kindTag(k) + '</td><td>' + (k === 'func' ? '—' : previewVal(n)) + '</td><td>' + ids.length + '건</td><td class="vjl">'
+      + ids.slice(0, 4).map(function(id){ return '<button class="mini" data-vgo="' + esc(id) + '">' + esc(id) + '</button>'; }).join(' ') + (ids.length > 4 ? ' <span style="color:var(--mute)">외 ' + (ids.length - 4) + '건</span>' : '') + '</td>'
+      + '<td style="white-space:nowrap"><button class="mini" data-vjobs="' + esc(n) + '">목록에서 보기</button>' + (k === 'unknown' ? ' <button class="mini" data-vreg="' + esc(n) + '" style="color:var(--warn);border-color:var(--warn)">등록</button>' : '') + '</td></tr>';
+  }).join('') + '</tbody></table></div>';
+  $('vUse').innerHTML = h;
+}
+const CALC_EX = [
+  ['Order 전일', '%%$CALCDATE %%$ODATE -1'], ['Order 익일', '%%$CALCDATE %%$ODATE +1'], ['이전 실행일', '%%$PREV'], ['Order 년월', '%%SUBSTR %%$ODATE 1 6'],
+  ['당월 1일', '%%$OYEAR.%%OMONTH.01'], ['당월 말일', '%%OMONTH_L'], ['전월 1일', '%%LASTMONTH.01'], ['전월 말일', '%%$CALCDATE %%$ODATE -%%ODAY'],
+  ['전전월', '%%2B_LASTMONTH'], ['전년 동월', '%%LASTYEAR.%%OMONTH'], ['파일명', 'FILE_%%$ODATE..txt'], ['로그 파일', '/app/batch/log/%%JOBNAME._%%$ODATE..log'],
+  ['명령 한 줄', 'sh /app/batch/nb/shell/nbd_close.sh %%$ODATE %%LASTMONTH'], ['❌ 흔한 실수', '%%$ODATE_BAK']
+];
+function renderCalc(){
+  if (!$('cx')){
+    $('vCalc').innerHTML = '<p class="sub" style="margin:0 0 8px">Control-M 수식이나 작업수행명령을 넣으면 위의 기준 ODATE 로 값을 계산해 보여 줍니다. 등록한 변수도 함께 풀어 줍니다.</p>'
+      + '<textarea class="vin mono" id="cx" rows="2" spellcheck="false" placeholder="예) %%$CALCDATE %%$ODATE -1     또는     sh job.sh %%$ODATE %%LASTMONTH.01"></textarea>'
+      + '<div class="chips">' + CALC_EX.map(function(x){ return '<button class="mini" data-cx="' + esc(x[1]) + '" title="' + esc(x[1]) + '">' + esc(x[0]) + '</button>'; }).join('') + '</div>'
+      + '<div id="cxOut"></div>';
+  }
+  const ex = $('cx').value;
+  if (!ex.trim()){ $('cxOut').innerHTML = ''; return; }
+  const r = calcExpr(ex);
+  let h = '<div class="cres"><span class="cap">결과</span><code class="big">' + esc(r.value) + '</code><button class="mini" data-copyv="' + esc(r.value) + '">복사</button><button class="mini" id="cxReg" title="이 수식을 이름을 붙여 변수 목록에 등록">변수로 등록</button></div>';
+  h += warnHtml(r);
+  if (r.steps.length) h += '<table class="vt" style="margin-top:8px"><thead><tr><th>풀이 순서</th><th>값</th><th>어디서</th></tr></thead><tbody>' + r.steps.map(function(s){
+    return '<tr><td><code>' + esc(s.expr || '%%' + s.name) + '</code></td><td><code>' + esc(s.val) + '</code></td><td>' + (HOW[s.how] || s.how) + '</td></tr>';
+  }).join('') + '</tbody></table>';
+  h += '<p class="vfoot">⚠ Control-M 규칙을 흉내 낸 미리보기입니다. %%$PREV/%%$NEXT 는 위의 "스케줄" 선택(매일/평일)으로 계산하고 공휴일은 모릅니다. 실제 값은 실행 로그로 확인하세요.</p>';
+  $('cxOut').innerHTML = h;
+}
+function resolvedHtml(text, job){
+  const r = calcExpr(text, job);
+  let v = esc(r.value).replace(/‹([^›]+)›/g, '<span class="rt" title="실행 때 정해지는 값">‹$1›</span>');
+  Object.keys(r.unknown).forEach(function(n){ v = v.split(esc('%%' + n)).join('<span class="unk" title="모르는 변수">' + esc('%%' + n) + '</span>'); });
+  return { html: v, r: r };
+}
+$('btnVars').onclick = $('eVars').onclick = function(){ openVars(); };
+$('mVars').addEventListener('click', function(e){
+  const t = e.target;
+  const vt = t.closest('[data-vt]'); if (vt){ vTab = vt.dataset.vt; renderVars(); return; }
+  const cp = t.closest('[data-vcopy]'); if (cp){ copyText('%%' + cp.dataset.vcopy, '%%' + cp.dataset.vcopy + ' 을(를) 복사'); return; }
+  const cv = t.closest('[data-copyv]'); if (cv){ copyText(cv.dataset.copyv, '결과를 복사'); return; }
+  const ed = t.closest('[data-vedit]'); if (ed){ const v = userVar(ed.dataset.vedit); vEdit = Object.assign({ orig: v.name }, v); renderVarList(); $('vList').scrollIntoView ? $('mVars').scrollTop = 0 : 0; return; }
+  const rg = t.closest('[data-vreg]'); if (rg){ vTab = 'list'; vEdit = { name: rg.dataset.vreg, kind: 'global' }; renderVars(); $('mVars').scrollTop = 0; return; }
+  const jb = t.closest('[data-vjobs]'); if (jb){ varF = jb.dataset.vjobs; $('mVars').hidden = true; ui.tab = 'all'; hourF = null; refresh(); toast('%%' + varF + ' 을(를) 쓰는 작업만 보여 줍니다'); return; }
+  const go = t.closest('[data-vgo]'); if (go){ $('mVars').hidden = true; goJob(go.dataset.vgo); return; }
+  const cx = t.closest('[data-cx]'); if (cx){ $('cx').value = cx.dataset.cx; renderCalc(); return; }
+  if (t.id === 'vAdd'){ vEdit = { kind: 'job' }; renderVarList(); setTimeout(function(){ $('fe_name') && $('fe_name').focus(); }, 0); return; }
+  if (t.id === 'vSeed'){ let n = 0; seedVars().forEach(function(s){ if (!userVar(s.name)){ DB.vars.push(s); n++; } }); DB.vars.sort(function(a, b){ return a.name < b.name ? -1 : 1; }); if (n){ dirty = true; renderSaveState(); } renderVarList(); toast(n ? n + '개를 다시 넣었습니다' : '빠진 기본값이 없습니다'); return; }
+  if (t.id === 'fe_cancel'){ vEdit = null; renderVarList(); return; }
+  if (t.id === 'fe_save'){ saveEdit(); return; }
+  if (t.id === 'fe_del'){ if (confirm('%%' + vEdit.orig + ' 을(를) 지울까요?')){ DB.vars = DB.vars.filter(function(v){ return v.name !== vEdit.orig; }); vEdit = null; dirty = true; renderSaveState(); renderAll(); renderVars(); } return; }
+  if (t.id === 'cxReg'){ vTab = 'list'; vEdit = { kind: 'job', calc: $('cx').value.trim() }; renderVars(); $('mVars').scrollTop = 0; setTimeout(function(){ $('fe_name') && $('fe_name').focus(); }, 0); return; }
+});
+$('mVars').addEventListener('input', function(e){
+  const id = e.target.id;
+  if (id === 'vq'){ clearTimeout(this.qt); this.qt = setTimeout(renderVarList, 150); }
+  else if (/^fe_/.test(id)) updateEditPreview();
+  else if (id === 'cx') renderCalc();
+});
+$('mVars').addEventListener('change', function(e){
+  if (e.target.id === 'vOdate'){ vOdate = e.target.value; renderVars(); renderDetail(); }
+  if (e.target.id === 'vMode'){ ui.vmode = e.target.value; saveUi(); renderVars(); renderDetail(); }
+});
 
 /* 예시 (가상의 작업) */
 const SAMPLE = (function(){
   const H = COLS.map(function(c){ return c[1]; });
   const rows = [
     // title, name, desc, type, server, path, file, cmd, account, time, limit, startCrit, endCrit, runCrit, params, repYn, rep, repBase, repCycle, spec, tol, repCnt, inCond, outCond, maxWait, monthDays, monthCal, andOr, weekDays, weekCal, runDay, owner, sub1, sub2, alarm, onError, confirm, qres, cres, critical, priority, status, kind
-    ['일마감 계약 집계', 'NBD_CLOSE_01', '전일 신계약·해지 건을 집계해 일마감 테이블에 적재', 'Command', 'BATCH01', '/app/batch/nb/shell', 'nbd_close_01.sh', 'sh /app/batch/nb/shell/nbd_close_01.sh %%ODATE', 'batchusr', '0130', '0400', '0140', '0330', '60', 'ODATE=%%ODATE', 'N', '', '', '', '', '', '', '', 'NBD_CLOSE_01-OK ODAT +', '3', 'ALL', '', 'OR', '', '', '매일', '김민준', '이서연', '', 'Y', '로그 확인 후 재실행.\n데이터 오류면 담당자 호출', 'N', 'BATCH_SLOT 1', '', 'Y', 'AA', '사용', '정기'],
-    ['일마감 수수료 계산', 'NBD_CLOSE_02', '집계된 계약 기준 모집 수수료 계산', 'Command', 'BATCH01', '/app/batch/nb/shell', 'nbd_close_02.sh', 'sh /app/batch/nb/shell/nbd_close_02.sh %%ODATE', 'batchusr', '0200', '0500', '', '0430', '90', 'ODATE=%%ODATE', 'N', '', '', '', '', '', '', 'NBD_CLOSE_01-OK ODAT', 'NBD_CLOSE_02-OK ODAT +\nNBD_CLOSE_01-OK ODAT -', '3', 'ALL', '', 'OR', '', '', '매일', '김민준', '박지훈', '', 'Y', '선행(NBD_CLOSE_01) 정상 종료 확인 후 재실행', 'N', 'BATCH_SLOT 1', '', 'Y', 'AA', '사용', '정기'],
-    ['수수료 지급 파일 생성', 'NBD_COMM_SEND', '수수료 지급 파일 생성 후 은행 전송 디렉터리로 이동', 'Command', 'BATCH02', '/app/batch/cm/shell', 'comm_send.sh', 'sh /app/batch/cm/shell/comm_send.sh %%ODATE', 'batchusr', '0530', '0700', '', '', '30', '', 'N', '', '', '', '', '', '', 'NBD_CLOSE_02-OK ODAT', 'NBD_COMM_SEND-OK ODAT +', '1', '', '', 'OR', '1,2,3,4,5', '', '영업일', '박지훈', '최유진', '', 'Y', '전송 실패 시 은행 담당자 연락 후 수기 전송(NBM_COMM_RESEND)', 'Y', '', 'BANK_LINE E', 'Y', 'A1', '사용', '정기'],
-    ['보험료 자동이체 청구', 'PMD_AUTO_BILL', '자동이체 청구 대상 추출 및 청구 파일 생성', 'Command', 'BATCH02', '/app/batch/pm/shell', 'auto_bill.sh', 'sh /app/batch/pm/shell/auto_bill.sh', 'batchusr', '0600', '0800', '', '', '45', '', 'N', '', '', '', '', '', '', '', 'PMD_AUTO_BILL-OK ODAT +', '1', '05,15,25', 'PM_CAL', 'AND', '', '', '청구일', '최유진', '김민준', '', 'Y', '', 'N', '', '', 'N', '', '사용', '정기'],
+    ['일마감 계약 집계', 'NBD_CLOSE_01', '전일 신계약·해지 건을 집계해 일마감 테이블에 적재', 'Command', 'BATCH01', '/app/batch/nb/shell', 'nbd_close_01.sh', 'sh /app/batch/nb/shell/nbd_close_01.sh %%$ODATE', 'batchusr', '0130', '0400', '0140', '0330', '60', 'ODATE=%%$ODATE', 'N', '', '', '', '', '', '', '', 'NBD_CLOSE_01-OK ODAT +', '3', 'ALL', '', 'OR', '', '', '매일', '김민준', '이서연', '', 'Y', '로그 확인 후 재실행.\n데이터 오류면 담당자 호출', 'N', 'BATCH_SLOT 1', '', 'Y', 'AA', '사용', '정기'],
+    ['일마감 수수료 계산', 'NBD_CLOSE_02', '집계된 계약 기준 모집 수수료 계산', 'Command', 'BATCH01', '/app/batch/nb/shell', 'nbd_close_02.sh', 'sh /app/batch/nb/shell/nbd_close_02.sh %%$ODATE %%LASTMONTH.01', 'batchusr', '0200', '0500', '', '0430', '90', 'ODATE=%%$ODATE STDT=%%LASTMONTH.01 EDDT=%%LASTMONTHDAY', 'N', '', '', '', '', '', '', 'NBD_CLOSE_01-OK ODAT', 'NBD_CLOSE_02-OK ODAT +\nNBD_CLOSE_01-OK ODAT -', '3', 'ALL', '', 'OR', '', '', '매일', '김민준', '박지훈', '', 'Y', '선행(NBD_CLOSE_01) 정상 종료 확인 후 재실행', 'N', 'BATCH_SLOT 1', '', 'Y', 'AA', '사용', '정기'],
+    ['수수료 지급 파일 생성', 'NBD_COMM_SEND', '수수료 지급 파일 생성 후 은행 전송 디렉터리로 이동', 'Command', 'BATCH02', '/app/batch/cm/shell', 'comm_send.sh', 'sh /app/batch/cm/shell/comm_send.sh %%$ODATE /data/send/COMM_%%$ODATE..dat', 'batchusr', '0530', '0700', '', '', '30', 'SENDFILE=COMM_%%$ODATE..dat', 'N', '', '', '', '', '', '', 'NBD_CLOSE_02-OK ODAT', 'NBD_COMM_SEND-OK ODAT +', '1', '', '', 'OR', '1,2,3,4,5', '', '영업일', '박지훈', '최유진', '', 'Y', '전송 실패 시 은행 담당자 연락 후 수기 전송(NBM_COMM_RESEND)', 'Y', '', 'BANK_LINE E', 'Y', 'A1', '사용', '정기'],
+    ['보험료 자동이체 청구', 'PMD_AUTO_BILL', '자동이체 청구 대상 추출 및 청구 파일 생성', 'Command', 'BATCH02', '/app/batch/pm/shell', 'auto_bill.sh', 'sh /app/batch/pm/shell/auto_bill.sh %%BILL_DT', 'batchusr', '0600', '0800', '', '', '45', 'BILL_DT=%%$CALCDATE %%$ODATE -1', 'N', '', '', '', '', '', '', '', 'PMD_AUTO_BILL-OK ODAT +', '1', '05,15,25', 'PM_CAL', 'AND', '', '', '청구일', '최유진', '김민준', '', 'Y', '', 'N', '', '', 'N', '', '사용', '정기'],
     ['실시간 상태 동기화', 'CMR_STATUS_SYNC', '계약 상태를 10분마다 동기화', 'Command', 'BATCH01', '/app/batch/cm/shell', 'status_sync.sh', 'sh /app/batch/cm/shell/status_sync.sh', 'batchusr', '0700', '2000', '', '', '5', '', 'Y', 'Y', 'Start', '10분', '', '2', '0', '', '', '0', 'ALL', '', 'OR', '', '', '매일', '이서연', '', '', 'N', '연속 3회 실패 시 확인', 'N', '', '', 'N', '', '사용', '정기'],
-    ['월마감 책임준비금 산출', 'ACM_RESERVE_01', '월말 책임준비금 산출 (계리)', 'Command', 'BATCH03', '/app/batch/ac/shell', 'reserve_01.sh', 'sh /app/batch/ac/shell/reserve_01.sh %%ODATE', 'acusr', '2200', '0600', '', '', '240', '', 'N', '', '', '', '', '', '', '', 'ACM_RESERVE_01-OK ODAT +', '1', 'L1', '', 'OR', '', '', '말일', '정하늘', '이서연', '', 'Y', '계리팀 확인 필수', 'Y', '', 'ACDB E', 'Y', 'AA', '사용', '정기'],
-    ['구 수금 집계(미사용)', 'PMD_OLD_SUM', '2024년 이관 후 미사용', 'Command', 'BATCH02', '/app/batch/pm/shell', 'old_sum.sh', 'sh /app/batch/pm/shell/old_sum.sh', 'batchusr', '0300', '', '', '', '', '', 'N', '', '', '', '', '', '', '', '', '', 'ALL', '', 'OR', '', '', '매일', '최유진', '', '', 'N', '', 'N', '', '', 'N', '', '미사용', '정기'],
+    ['월마감 책임준비금 산출', 'ACM_RESERVE_01', '월말 책임준비금 산출 (계리)', 'Command', 'BATCH03', '/app/batch/ac/shell', 'reserve_01.sh', 'sh /app/batch/ac/shell/reserve_01.sh %%OMONTH_L %%2B_LASTMONTH', 'acusr', '2200', '0600', '', '', '240', 'BASE_YM=%%SUBSTR %%$ODATE 1 6', 'N', '', '', '', '', '', '', '', 'ACM_RESERVE_01-OK ODAT +', '1', 'L1', '', 'OR', '', '', '말일', '정하늘', '이서연', '', 'Y', '계리팀 확인 필수', 'Y', '', 'ACDB E', 'Y', 'AA', '사용', '정기'],
+    ['구 수금 집계(미사용)', 'PMD_OLD_SUM', '2024년 이관 후 미사용', 'Command', 'BATCH02', '/app/batch/pm/shell', 'old_sum.sh', 'sh /app/batch/pm/shell/old_sum.sh %%$ODATE_BAK', 'batchusr', '0300', '', '', '', '', '', 'N', '', '', '', '', '', '', '', '', '', 'ALL', '', 'OR', '', '', '매일', '최유진', '', '', 'N', '', 'N', '', '', 'N', '', '미사용', '정기'],
     ['수수료 파일 재전송', 'NBM_COMM_RESEND', 'NBD_COMM_SEND 실패 시 수동 재전송', 'Command', 'BATCH02', '/app/batch/cm/shell', 'comm_resend.sh', 'sh /app/batch/cm/shell/comm_resend.sh <기준일자>', 'batchusr', '', '', '', '', '', '기준일자(YYYYMMDD)', 'N', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '요청 시', '박지훈', '최유진', '', 'Y', '은행 담당자와 통화 후 실행', 'Y', '', 'BANK_LINE E', 'N', '', '사용', '수기'],
     ['계약 일괄 재계산', 'NBM_RECALC', '상품 요율 변경 시 대상 계약 보험료 재계산', 'Command', 'BATCH03', '/app/batch/nb/shell', 'recalc.sh', 'sh /app/batch/nb/shell/recalc.sh <상품코드> <적용일자>', 'batchusr', '', '', '', '', '', '상품코드, 적용일자', 'N', '', '', '', '', '', '', '', 'NBM_RECALC-OK ODAT +', '', '', '', '', '', '', '요청 시', '김민준', '', '', 'Y', '운영 DB 부하 확인 후 야간 실행 권장', 'Y', '', '', 'N', '', '사용', '수기'],
     ['재계산 결과 검증', 'NBM_RECALC_CHK', '재계산 전후 보험료 비교 리포트', 'Command', 'BATCH03', '/app/batch/nb/shell', 'recalc_chk.sh', 'sh /app/batch/nb/shell/recalc_chk.sh', 'batchusr', '', '', '', '', '', '', 'N', '', '', '', '', '', '', 'NBM_RECALC-OK ODAT', '', '', '', '', '', '', '', '요청 시', '김민준', '정하늘', '', 'N', '', 'N', '', '', 'N', '', '사용', '수기']

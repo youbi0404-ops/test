@@ -272,6 +272,8 @@ python3 dev-dictionary/build.py     # → dev-dictionary.html 재생성
 - 길이 단위(EUC-KR / UTF-8 / 글자), 앞 헤더 건너뛰기, 줄바꿈 자동 처리, 길이 일치 여부, 한글 잘림 표시
 - 전문을 항목별 색으로 칠한 "전문 보기", 숫자 항목 해석(`@Scale`), 표 복사(엑셀), 자리 표시 전문 만들기
 
+개발 사전에는 **Control-M** 분류(변수 기본 규칙, ODATE와 DATE 차이, System·사내 Global 변수, 함수, 마침표 붙여 쓰기, 자주 쓰는 수식 모음)를 추가했습니다.
+
 # JS 검사기
 
 `js-check.html` — 자바스크립트는 컴파일 단계가 없어 실행해 봐야 오류를 알 수 있으므로, 파일을 올리거나 코드를 붙여 넣으면 **실행하지 않고 읽어서** 오류가 날 곳을 찾아 줍니다. 코드는 저장·전송되지 않습니다.
@@ -293,5 +295,10 @@ python3 dev-dictionary/build.py     # → dev-dictionary.html 재생성
 - 관리: 다시 붙여 넣으면 지금 목록과 비교해 추가·삭제·변경(항목별 전/후)을 보여 주고 반영하면 **변경 이력**에 남김. "전체 바꾸기"와 "합치기" 선택
 - 저장: 💾 파일로 저장(Ctrl+S) → 다음에 파일 열기·끌어다 놓기. 파일이 DRM에 걸리면 📄 저장 내용 복사 → 메모장 보관 → 📋 붙여넣기로 복원. 📤 엑셀로 복사(보이는 작업만, 메모 포함)
 - 저장하지 않고 창을 닫으려 하면 경고
+- 🧮 **Control-M 변수**: System 변수·함수 목록, 사내 Global(`%%LASTMONTH`, `%%2B_LASTMONTH`, `%%OMONTH_L` 등) 기본 등록, **직접 추가·수정·삭제**(계산식·예시값·설명·메모, 저장 파일에 함께 보관)
+  - 사용 현황: 입력변수·명령·파일명·경로·조건에 실제로 쓰인 `%%변수`를 모아 작업 수·작업 목록·미등록 여부 표시
+  - 수식 계산기: 기준 ODATE를 골라 `%%$CALCDATE`, `%%SUBSTR`, 마침표 붙여 쓰기(`%%LASTMONTH.01`, `%%$ODATE..txt`) 등을 계산하고 풀이 순서를 보여 줌. `%%$ODATE_BAK`처럼 이름이 붙어 버린 실수도 알려 줌
+  - 작업 상세에 명령·입력변수의 **변수 풀이**(입력변수 칸의 `이름=값` 정의도 반영)
+  - ⚠ Control-M 규칙을 흉내 낸 미리보기이며, 공휴일·영업일 달력은 모릅니다
 
 아홉 HTML 파일(`dev-dictionary.html`, `request-flow.html`, `insurance-cycle.html`, `in-clause.html`, `age-calc.html`, `privacy-blur.html`, `msg-mapper.html`, `js-check.html`, `batch-list.html`)을 **같은 폴더**에 두면 상단 버튼으로 서로 이동합니다.
