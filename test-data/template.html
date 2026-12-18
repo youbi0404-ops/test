@@ -207,9 +207,10 @@ table.dt{border-collapse:collapse;font-size:12.5px;min-width:100%}
       </div>
     </div>
     <div class="card">
-      <h3>📋 내용 붙여넣기</h3>
-      <textarea class="paste" id="paste" placeholder="사업방법서 내용을 복사해 붙여넣으세요. 전체가 아니어도 됩니다 — 가입나이·보험기간·납입기간 표, 납입주기, 가입금액, 특약 부분만 있어도 됩니다." spellcheck="false"></textarea>
-      <div class="row" style="margin-top:8px"><button class="pbtn" id="readPaste">붙여넣은 내용 읽기</button><span class="foot" style="margin:0">붙여넣은 글은 이 화면에만 있고 따로 저장되지 않습니다.</span></div>
+      <h3>📋 전체 복사해서 붙여넣기 <small>파일이 DRM 이거나 일부만 쓸 때</small></h3>
+      <p class="sub">문서를 열어 <b>Ctrl+A</b>(전체 선택) → <b>Ctrl+C</b> → 이 화면에서 <b>Ctrl+V</b> 하면 바로 읽습니다. 칸을 따로 누를 필요 없습니다. 한글·워드에서 복사한 표는 칸을 나눠 받고, PDF 를 복사해 칸이 한 줄씩 나뉘어도 행으로 다시 합쳐 읽습니다.</p>
+      <textarea class="paste" id="paste" placeholder="여기에 붙여넣기 (Ctrl+V) — 전체가 아니어도 됩니다. 가입나이·보험기간·납입기간 표, 납입주기, 가입금액, 특약 부분만 있어도 됩니다." spellcheck="false"></textarea>
+      <div class="row" style="margin-top:8px"><button class="pbtn" id="readPaste">다시 읽기</button><button class="sbtn" id="clearPaste">지우기</button><span class="foot" style="margin:0">붙여넣은 글을 고쳤다면 "다시 읽기"를 누르세요. 붙여넣은 글은 이 화면에만 있고 따로 저장되지 않습니다.</span></div>
     </div>
     <div class="card" id="readSum" hidden></div>
   </section>
@@ -701,10 +702,42 @@ const RE_HEAD = /^\s*(?:\d{1,2}\.|[가-하]\.|\d{1,2}\)|\(\d{1,2}\)|[①-⑳]|�
 const RE_OTHER = /보험\s*나이|납입\s*주기|가입\s*금액|보험료|해약|책임\s*준비금|보험금|명칭|심사|갱신|부활|환급|지급/;
 const RE_AGECTX = /가입\s*나이|피보험자\s*(?:의\s*)?(?:가입\s*)?나이/;
 
+/* 복사·붙여넣기로 표의 칸이 한 줄에 하나씩 나뉜 경우(PDF 보기 프로그램 등) 행으로 다시 합침 */
+const FR_TERM = /^(?:\d{1,3}\s*(?:세|년)\s*만기|종신)$/, FR_PAY = /^(?:\d{1,3}\s*(?:년|세)\s*납|전기\s*납|일시\s*납)$/;
+const FR_HEAD = /^(?:보험\s*기간|납입\s*기간|가입\s*나이\s*(?:\(\s*(?:남|여)\s*(?:자|성)?\s*\))?|(?:남|여)\s*(?:자|성)?|구\s*분|성\s*별)$/;
+function fragType(s){
+  s = s.trim(); if (!s || s.length > 24) return null;
+  if (FR_TERM.test(s)) return 'term'; if (FR_PAY.test(s)) return 'pay'; if (FR_HEAD.test(s)) return 'head';
+  const a = agesIn(s); if (a.length === 1 && s.replace(/\s/g, '').length - s.slice(a[0].i, a[0].end).replace(/\s/g, '').length <= 2) return 'age';
+  return null;
+}
+function mergeFrags(L){
+  const out = [], NO = []; let i = 0, merged = 0;
+  while (i < L.length){
+    if (!fragType(L[i])){ out.push(L[i]); NO.push(i + 1); i++; continue; }
+    const run = []; let j = i;
+    while (j < L.length){ if (!L[j].trim()){ j++; continue; } const t = fragType(L[j]); if (!t) break; run.push({ t: t, s: L[j].trim(), n: j + 1 }); j++; }
+    if (run.length < 2){ out.push(L[i]); NO.push(i + 1); i++; continue; }
+    let row = null;
+    const emit = function(){ if (row){ out.push(row.parts.join('\t')); NO.push(row.n); if (row.parts.length > 1) merged++; row = null; } };
+    run.forEach(function(f){
+      if (f.t === 'head'){ if (row && row.kind !== 'head') emit(); if (!row) row = { kind: 'head', parts: [], n: f.n }; row.parts.push(f.s); return; }
+      if (row && row.kind === 'head') emit();
+      if ((f.t === 'term' || f.t === 'pay') && row && row.age) emit();
+      if (f.t === 'term' && row && row.pay) emit();
+      if (!row) row = { kind: 'data', parts: [], n: f.n };
+      row.parts.push(f.s); if (f.t === 'age') row.age = 1; if (f.t === 'pay') row.pay = 1;
+    });
+    emit(); i = j;
+  }
+  return { L: out, NO: NO, merged: merged };
+}
 function parseDoc(rawLines){
-  const L = rawLines.map(function(l){ return norm(l).replace(/\n/g, ' ').trim(); });
+  const M = mergeFrags(rawLines.map(function(l){ return norm(l).replace(/\n/g, ' ').trim(); }));
+  const L = M.L, NO = M.NO;
   const P = blankProduct(), ev = P.ev, notes = [];
-  const evAdd = function(k, i){ (ev[k] = ev[k] || []); if (ev[k].indexOf(i + 1) < 0) ev[k].push(i + 1); };
+  if (M.merged) notes.push('칸이 한 줄에 하나씩 나뉜 표를 ' + M.merged + '개 행으로 합쳐 읽었습니다 (복사·붙여넣기한 PDF 등) — 규칙을 원문과 대조하세요');
+  const evAdd = function(k, i){ const n = NO[i]; (ev[k] = ev[k] || []); if (ev[k].indexOf(n) < 0) ev[k].push(n); };
   // 종 구분
   const kmap = {};
   L.forEach(function(l, i){ let m; const re = /(\d{1,2})\s*종\s*\(([^()\n]{1,30})\)/g; while ((m = re.exec(l))){ if (!kmap[m[1]]){ kmap[m[1]] = m[1] + '종(' + m[2].trim() + ')'; evAdd('kinds', i); } } });
@@ -724,28 +757,31 @@ function parseDoc(rawLines){
   L.forEach(function(l, i){ if (/6\s*개월\s*미만의?\s*끝수|6\s*개월\s*이상의?\s*끝수/.test(l)){ P.ageKind = 'ins'; evAdd('ageKind', i); } });
   if (!ev.ageKind) L.forEach(function(l, i){ if (/보험\s*나이/.test(l)){ P.ageKind = 'ins'; if (!ev.ageKind || ev.ageKind.length < 3) evAdd('ageKind', i); } else if (!ev.ageKind && (/만\s*나이/.test(l) && /기준|계산|으로|로\s*합/.test(l) || /만\s*나이|만\s*\d{1,3}\s*세/.test(l) && /가입/.test(l))){ P.ageKind = 'man'; evAdd('ageKind', i); } });
   // 가입나이 규칙 (줄 단위 + 표 문맥)
-  let inAge = false, rider = false, ctx = { kind: '*', terms: null, gcols: false };
+  let inAge = false, rider = false, ctx = { kind: '*', terms: null, gcols: false, pend: [] };
   const rules = [], riderAges = [];
+  const fill = function(ts){ if (ctx.pend.length && ts.length === 1){ ctx.pend.forEach(function(k){ rules[k].term = ts[0]; }); notes.push('보험기간이 표의 가운데 행에만 적혀 있어(병합 칸) 위의 ' + ctx.pend.length + '개 규칙에도 ' + ts[0] + ' 을(를) 넣었습니다 — 확인하세요'); } ctx.pend = []; };
   L.forEach(function(l, i){
-    if (RE_TOP.test(l)){ rider = /특약/.test(l) && !/주계약/.test(l); inAge = RE_AGECTX.test(l); ctx = { kind: '*', terms: null, gcols: false }; }
+    if (RE_TOP.test(l)){ rider = /특약/.test(l) && !/주계약/.test(l); inAge = RE_AGECTX.test(l); ctx = { kind: '*', terms: null, gcols: false, pend: [] }; }
     const km = /^\s*(?:[\d가-하]{1,2}[.)]\s*|[(\[<]\s*)?(\d{1,2})\s*종/.exec(l);
     if (!RE_TOP.test(l) && RE_HEAD.test(l) && !RE_AGECTX.test(l) && !(km && kmap[km[1]]) && RE_OTHER.test(l.replace(/\([^)]*\)/g, ''))) inAge = false;
-    if (!rider && RE_AGECTX.test(l) && !inAge){ inAge = true; ctx = { kind: '*', terms: null, gcols: false }; }
-    if (km && kmap[km[1]] && inAge){ ctx.kind = kmap[km[1]]; ctx.terms = null; ctx.gcols = false; }
+    if (!rider && RE_AGECTX.test(l) && !inAge){ inAge = true; ctx = { kind: '*', terms: null, gcols: false, pend: [] }; }
+    if (km && kmap[km[1]] && inAge){ ctx.kind = kmap[km[1]]; ctx.terms = null; ctx.gcols = false; ctx.pend = []; }
     const ages = agesIn(l);
     if (!ages.length){
       if (inAge && !rider){
-        const ts = termsIn(l, /보험\s*기간/.test(l)); if (ts.length) ctx.terms = ts;
+        const ts = termsIn(l, /보험\s*기간/.test(l)); if (ts.length){ fill(ts); ctx.terms = ts; }
         if (hasMF(l)) ctx.gcols = true; else if (/가입\s*나이/.test(l)) ctx.gcols = false;
+        if (/보험\s*기간|납입\s*기간/.test(l) && !ts.length) ctx.pend = [];
       }
       return;
     }
-    if (rider){ riderAges.push(i); evAdd('rider', i); return; }
+    if (rider){ riderAges.push(NO[i]); evAdd('rider', i); return; }
     if (!inAge) return;
-    const ts = termsIn(l, false); if (ts.length) ctx.terms = ts;
+    const ts = termsIn(l, false); if (ts.length){ fill(ts); ctx.terms = ts; }
+    const fromNone = !ts.length && !ctx.terms;
     const terms = ts.length ? ts : (ctx.terms || ['*']);
     const ps = paysIn(l, false), pays = ps.length ? ps : ['*'];
-    const add = function(term, pay, sex, a){ rules.push({ kind: ctx.kind, term: term, pay: pay, sex: sex, min: a.min, max: a.max, line: i + 1 }); };
+    const add = function(term, pay, sex, a){ rules.push({ kind: ctx.kind, term: term, pay: pay, sex: sex, min: a.min, max: a.max, line: NO[i] }); if (fromNone) ctx.pend.push(rules.length - 1); };
     const gs = ages.map(function(a){ return genderAt(l, a.i); });
     if (ages.length >= 2 && gs.every(Boolean) && uniq(gs).length > 1){
       ages.forEach(function(a, k){ terms.forEach(function(t){ pays.forEach(function(p){ add(t, p, gs[k], a); }); }); });
@@ -757,7 +793,7 @@ function parseDoc(rawLines){
       ages.forEach(function(a, k){ pays.forEach(function(p){ add(terms[k], p, '*', a); }); });
     } else {
       terms.forEach(function(t){ pays.forEach(function(p){ add(t, p, '*', ages[0]); }); });
-      if (ages.length > 1) notes.push((i + 1) + '줄에 나이 범위가 ' + ages.length + '개 있어 첫 번째만 썼습니다 — 확인하세요');
+      if (ages.length > 1) notes.push(NO[i] + '줄에 나이 범위가 ' + ages.length + '개 있어 첫 번째만 썼습니다 — 확인하세요');
     }
     evAdd('age', i); if (ts.length) evAdd('terms', i); if (ps.length) evAdd('pays', i);
   });
@@ -765,7 +801,7 @@ function parseDoc(rawLines){
     let rd = false;
     for (let i = 0; i < L.length; i++){
       if (RE_TOP.test(L[i])) rd = /특약/.test(L[i]) && !/주계약/.test(L[i]);
-      const a = agesIn(L[i]); if (!rd && a.length){ rules.push({ kind: '*', term: '*', pay: '*', sex: '*', min: a[0].min, max: a[0].max, line: i + 1 }); evAdd('age', i); notes.push('가입나이 표를 찾지 못해 ' + (i + 1) + '줄의 나이 범위를 전체에 적용했습니다 — 확인하세요'); break; }
+      const a = agesIn(L[i]); if (!rd && a.length){ rules.push({ kind: '*', term: '*', pay: '*', sex: '*', min: a[0].min, max: a[0].max, line: NO[i] }); evAdd('age', i); notes.push('가입나이 표를 찾지 못해 ' + NO[i] + '줄의 나이 범위를 전체에 적용했습니다 — 확인하세요'); break; }
     }
   }
   const seen = {};
@@ -886,7 +922,7 @@ async function takeFile(f){
 function takeText(lines, name, kind){
   if (dirty && P && !confirm('지금 고친 상품 조건이 저장되지 않았습니다. 새 문서로 바꿀까요?')) return;
   SRC = { name: name, kind: kind, lines: lines };
-  P = parseDoc(lines); dirty = true;
+  P = parseDoc(lines); dirty = false; // 원문에서 다시 만들 수 있으므로 고치기 전까지는 경고하지 않음
   readMsg('', '');
   renderReadSum();
   setStep('cond');
@@ -907,7 +943,50 @@ const drop = $('drop');
 drop.addEventListener('drop', function(e){ const f = e.dataTransfer.files[0]; if (f) takeFile(f); });
 document.addEventListener('dragover', function(e){ e.preventDefault(); });
 document.addEventListener('drop', function(e){ if (!e.target.closest('#drop')){ e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f){ setStep('read'); takeFile(f); } } });
-$('readPaste').onclick = function(){ const t = $('paste').value; if (!t.trim()){ toast('붙여넣은 내용이 없습니다'); return; } takeText(t.split(/\r\n?|\n/), '붙여넣은 내용', 'TEXT'); };
+$('readPaste').onclick = function(){ readPasted(); };
+function readPasted(){ const t = $('paste').value; if (!t.trim()){ toast('붙여넣은 내용이 없습니다'); return; } takeText(t.split(/\r\n?|\n/), '붙여넣은 내용', $('paste').dataset.kind || 'TEXT'); }
+/* 클립보드에 표(HTML)가 있으면 칸을 탭으로 나눠 받음 — 한글·워드·웹에서 복사한 표 */
+function htmlLines(html){
+  const doc = new DOMParser().parseFromString(html, 'text/html'), out = []; let cur = '';
+  const BLOCK = /^(P|DIV|LI|H[1-6]|SECTION|ARTICLE|UL|OL|BLOCKQUOTE|PRE|CENTER|DL|DT|DD|TITLE)$/;
+  function flush(arr){ const t = cur.replace(/[ \u00A0]+/g, ' ').trim(); if (t) arr.push(t); cur = ''; }
+  function walk(n, arr){
+    for (let c = n.firstChild; c; c = c.nextSibling){
+      if (c.nodeType === 3){ cur += c.data.replace(/\s+/g, ' '); continue; }
+      if (c.nodeType !== 1) continue;
+      const t = c.tagName;
+      if (t === 'SCRIPT' || t === 'STYLE' || t === 'HEAD' || t === 'TITLE') continue;
+      if (t === 'BR'){ flush(arr); continue; }
+      if (t === 'TABLE'){ flush(arr); rowsOf(c).forEach(function(tr){ const cells = Array.prototype.map.call(tr.cells, function(td){ const sub = [], save = cur; cur = ''; walk(td, sub); flush(sub); cur = save; return sub.join(' ').replace(/\t/g, ' '); }); if (cells.some(function(x){ return x; })) arr.push(cells.join('\t')); }); continue; }
+      const blk = BLOCK.test(t); if (blk) flush(arr); walk(c, arr); if (blk) flush(arr);
+    }
+  }
+  function rowsOf(tb){ const r = []; (function rec(n){ for (let c = n.firstElementChild; c; c = c.nextElementSibling){ if (c.tagName === 'TR') r.push(c); else if (/^(TBODY|THEAD|TFOOT)$/.test(c.tagName)) rec(c); } })(tb); return r; }
+  walk(doc.body, out); flush(out);
+  return out;
+}
+function onPaste(e, intoBox){
+  const cd = e.clipboardData; if (!cd) return;
+  const html = cd.getData('text/html'), plain = cd.getData('text/plain');
+  const ta = $('paste');
+  let text = null, kind = 'TEXT';
+  if (html && /<table[\s>]/i.test(html)){ const ls = htmlLines(html); if (ls.join('').replace(/\s/g, '').length > 3){ text = ls.join('\n'); kind = '표 포함'; } }
+  if (text === null && !intoBox) text = plain;
+  if (text !== null){
+    e.preventDefault();
+    if (intoBox){ const a = ta.selectionStart, b = ta.selectionEnd; ta.value = ta.value.slice(0, a) + text + ta.value.slice(b); }
+    else ta.value = text;
+  }
+  ta.dataset.kind = kind;
+  setTimeout(function(){ if (ta.value.trim()){ toast(kind === '표 포함' ? '복사한 표를 칸 단위로 받았습니다 — 읽는 중' : '붙여넣은 내용을 읽는 중'); readPasted(); } }, 0);
+}
+$('paste').addEventListener('paste', function(e){ onPaste(e, true); });
+document.addEventListener('paste', function(e){
+  const tg = e.target && e.target.closest ? e.target : null;
+  if (ui.step !== 'read' || (tg && tg.closest('input, textarea, select, [contenteditable]'))) return;
+  onPaste(e, false);
+});
+$('clearPaste').onclick = function(){ $('paste').value = ''; $('paste').dataset.kind = ''; $('paste').focus(); };
 $('sample').onclick = function(){ takeText(SAMPLE.split('\n'), '예시 사업방법서 (가상 상품)', 'TEXT'); };
 $('blank').onclick = function(){ SRC = null; P = blankProduct(); P.rules = [{ kind: '*', term: '*', pay: '*', sex: '*', min: 15, max: 60, line: 0 }]; dirty = true; renderCond(); };
 
