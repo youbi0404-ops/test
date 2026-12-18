@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 외부 통신 차단: 읽은 사업방법서와 만든 데이터는 이 브라우저 밖으로 나가지 않습니다 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>보험 테스트데이터 생성기 · 사업방법서 → 테스트 케이스</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f5f6f8; --panel:#fff; --panel2:#f9fafb; --line:#e1e5ea; --text:#1d2530; --mute:#677284; --faint:#98a2b0;
+  --accent:#2f62c9; --accent-bg:#e7eefc; --ok:#0d8a5f; --ok-bg:#e2f5ec; --warn:#9a6700; --warn-bg:#fff6dc; --bad:#c2304a; --bad-bg:#fbe9ec;
+  --code-bg:#f6f8fa; --hl:#fff2b3;
+  --c-age:#0f7c8c; --c-term:#6a4fc2; --c-pay:#b8541a; --c-cyc:#2f62c9; --c-amt:#0d8a5f; --c-rider:#a0407a; --c-misc:#677284;
+  --mono:"D2Coding",Consolas,"JetBrains Mono","Menlo","Courier New",monospace;
+  --sans:"Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Segoe UI",system-ui,sans-serif;
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#12151a; --panel:#1a1e25; --panel2:#1f242c; --line:#2d343e; --text:#e4e8ee; --mute:#8f99a7; --faint:#6a7482;
+  --accent:#7ea6f5; --accent-bg:#1c2a45; --ok:#4fcf9d; --ok-bg:#163126; --warn:#e5c07b; --warn-bg:#2f2814; --bad:#f27f95; --bad-bg:#3a1f26;
+  --code-bg:#151920; --hl:#4a3f12;
+  --c-age:#4cc3d3; --c-term:#a995f0; --c-pay:#f08f5a; --c-cyc:#7ea6f5; --c-amt:#4fcf9d; --c-rider:#e48cc0; --c-misc:#8f99a7;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#12151a; --panel:#1a1e25; --panel2:#1f242c; --line:#2d343e; --text:#e4e8ee; --mute:#8f99a7; --faint:#6a7482;
+    --accent:#7ea6f5; --accent-bg:#1c2a45; --ok:#4fcf9d; --ok-bg:#163126; --warn:#e5c07b; --warn-bg:#2f2814; --bad:#f27f95; --bad-bg:#3a1f26;
+    --code-bg:#151920; --hl:#4a3f12;
+    --c-age:#4cc3d3; --c-term:#a995f0; --c-pay:#f08f5a; --c-cyc:#7ea6f5; --c-amt:#4fcf9d; --c-rider:#e48cc0; --c-misc:#8f99a7;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14.5px/1.6 var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+.top{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:16px;white-space:nowrap}
+.top .desc{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.spacer{flex:1}
+.links{display:flex;gap:6px}
+.tbtn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;color:var(--mute);text-decoration:none;white-space:nowrap;font-size:13px}
+.tbtn:hover{background:var(--panel2);color:var(--text)}
+.wrap{max-width:1360px;margin:0 auto;padding:16px 20px 60px}
+@media (max-width:900px){ .top .desc{display:none} }
+@media (max-width:560px){ .top{flex-wrap:wrap;padding:10px 12px} .links{order:3;width:100%;overflow-x:auto} .wrap{padding:12px 10px 50px} }
+
+.steps{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel);max-width:100%;overflow-x:auto;margin-bottom:14px}
+.steps button{border:0;background:none;padding:9px 16px;font-weight:700;color:var(--mute);white-space:nowrap;flex:1 1 auto}
+.steps button.on{background:var(--accent);color:#fff}
+:root[data-theme="dark"] .steps button.on{color:#10141b}
+.steps .cnt{font-weight:400;font-size:12px;opacity:.85}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h3 small{font-weight:400;color:var(--mute);font-size:12.5px}
+.sub{color:var(--mute);font-size:13px;margin:0 0 10px}
+.pbtn{border:0;background:var(--accent);color:#fff;border-radius:9px;padding:7px 14px;font-weight:700;white-space:nowrap}
+:root[data-theme="dark"] .pbtn{color:#10141b}
+.pbtn:disabled{opacity:.45;cursor:default}
+.sbtn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 11px;font-size:13px;color:var(--mute);white-space:nowrap}
+.sbtn:hover{color:var(--text);border-color:var(--accent)}
+.mini{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:0 7px;font-size:12px;color:var(--mute);white-space:nowrap;line-height:1.7}
+.mini:hover{color:var(--text);border-color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tag{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:1px 10px;font-size:12.5px;border:1px solid var(--line);background:var(--panel2);white-space:nowrap}
+.tag.ok{background:var(--ok-bg);color:var(--ok);border-color:transparent;font-weight:700}
+.tag.bad{background:var(--bad-bg);color:var(--bad);border-color:transparent;font-weight:700}
+.tag.warn{background:var(--warn-bg);color:var(--warn);border-color:transparent;font-weight:700}
+.msg{border-radius:10px;padding:8px 12px;font-size:13.5px;margin:8px 0}
+.msg.ok{background:var(--ok-bg);color:var(--ok)}
+.msg.warn{background:var(--warn-bg);color:var(--warn)}
+.msg.bad{background:var(--bad-bg);color:var(--bad)}
+.msg.info{background:var(--accent-bg);color:var(--accent)}
+.msg b{font-weight:800}
+code{font-family:var(--mono);font-size:12.5px;background:var(--code-bg);border-radius:4px;padding:0 4px}
+
+/* ① 읽기 */
+.drop{border:2px dashed var(--line);border-radius:14px;padding:26px 16px;text-align:center;background:var(--panel2);transition:.15s}
+.drop.over{border-color:var(--accent);background:var(--accent-bg)}
+.drop .big{font-size:16px;font-weight:800;margin-bottom:4px}
+.drop .fmt{color:var(--mute);font-size:12.5px;margin-top:6px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-top:12px}
+.note{border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px;background:var(--panel2)}
+.note b{display:block;margin-bottom:2px}
+textarea.paste{width:100%;min-height:150px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:10px;font-family:var(--mono);font-size:12.5px;resize:vertical}
+.sumgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0}
+.sumgrid div{border:1px solid var(--line);border-radius:10px;padding:7px 11px;background:var(--panel2);font-size:13px}
+.sumgrid b{display:block;font-size:12px;color:var(--mute);font-weight:700}
+
+/* ② 조건 */
+.cgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:1000px){ .cgrid{grid-template-columns:minmax(0,1fr)} }
+.srcpane{position:sticky;top:10px}
+.fld{margin:0 0 14px}
+.fld > label,.fld > .lbl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:800;font-size:13px;margin-bottom:4px}
+.fld .hint{font-weight:400;color:var(--mute);font-size:12px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px}
+.in{min-width:0;width:100%;border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:5px 9px;font-size:13.5px}
+.in:focus,.paste:focus,.rt input:focus,.rt select:focus{outline:2px solid color-mix(in srgb, var(--accent) 45%, transparent);outline-offset:0}
+textarea.in{font-family:var(--mono);font-size:12.5px;resize:vertical;min-height:62px}
+.ev{border:0;background:var(--panel2);border-radius:99px;padding:0 7px;font-size:11.5px;color:var(--mute);font-weight:400;border:1px solid var(--line)}
+.ev:hover{color:var(--accent);border-color:var(--accent)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:2px}
+.chk{display:inline-flex;align-items:center;gap:5px;font-weight:400;font-size:13.5px;margin-right:12px;white-space:nowrap}
+.rtw{overflow:auto;border:1px solid var(--line);border-radius:10px}
+table.rt{border-collapse:collapse;width:100%;font-size:13px}
+.rt th{background:var(--panel2);text-align:left;font-size:12px;color:var(--mute);padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.rt td{padding:3px 4px;border-bottom:1px solid var(--line)}
+.rt tr:last-child td{border-bottom:0}
+.rt input,.rt select{border:1px solid transparent;background:transparent;border-radius:6px;padding:2px 4px;width:100%;font-size:13px}
+.rt input:hover,.rt select:hover{border-color:var(--line);background:var(--panel2)}
+.rt input.n{width:58px;font-family:var(--mono)}
+.rt tr.bad td{background:var(--bad-bg)}
+.src{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.src .sh{display:flex;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--panel2);flex-wrap:wrap}
+.src .sh b{font-size:13px}
+.src .body{max-height:76vh;overflow:auto;font-family:var(--mono);font-size:12px;line-height:1.55;padding:4px 0}
+.ln{display:flex;gap:8px;padding:0 10px 0 0;white-space:pre-wrap;word-break:break-all;border-left:3px solid transparent}
+.ln .no{flex:0 0 42px;text-align:right;color:var(--faint);user-select:none}
+.ln.e{background:color-mix(in srgb, var(--accent) 7%, transparent)}
+.ln.e-age{border-left-color:var(--c-age)} .ln.e-term{border-left-color:var(--c-term)} .ln.e-pay{border-left-color:var(--c-pay)}
+.ln.e-cyc{border-left-color:var(--c-cyc)} .ln.e-amt{border-left-color:var(--c-amt)} .ln.e-rider{border-left-color:var(--c-rider)} .ln.e-misc{border-left-color:var(--c-misc)}
+.ln.flash{animation:fl 1.6s}
+@keyframes fl{0%,40%{background:var(--hl)}100%{background:transparent}}
+.ln mark{background:var(--hl);color:inherit}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--mute);padding:6px 10px;border-top:1px solid var(--line)}
+.empty{color:var(--mute);font-size:13.5px;padding:18px;text-align:center}
+
+/* ③ 생성 */
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 18px}
+.opts .grp{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--panel2)}
+.opts .grp > b{display:block;font-size:12.5px;color:var(--mute);margin-bottom:4px}
+.opts label{display:flex;gap:6px;align-items:flex-start;font-size:13.5px;margin:2px 0}
+.opts label input[type=checkbox]{margin-top:5px}
+.opts small{color:var(--mute)}
+.gres{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel);max-height:72vh}
+table.dt{border-collapse:collapse;font-size:12.5px;min-width:100%}
+.dt th{position:sticky;top:0;background:var(--panel2);text-align:left;color:var(--mute);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+.dt td{padding:5px 8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
+.dt td.m{font-family:var(--mono)}
+.dt td.w{white-space:normal;min-width:220px}
+.dt tr:hover td{background:var(--panel2)}
+.res{display:inline-block;border-radius:6px;padding:0 7px;font-weight:800;font-size:12px}
+.res.ok{background:var(--ok-bg);color:var(--ok)} .res.ng{background:var(--bad-bg);color:var(--bad)}
+.more{text-align:center;padding:10px}
+
+/* ④ 가이드 */
+.gbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.gbar label{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:700;color:var(--mute)}
+.gbar input,.gbar select{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:4px 8px;font-size:13.5px}
+.gbar input.n{width:70px;font-family:var(--mono)}
+.formula{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel2);font-size:13.5px;margin:12px 0}
+.formula .ex{font-family:var(--mono);font-size:13px;margin-top:6px;line-height:1.8}
+.cl{margin:0;padding-left:20px;font-size:13.5px}
+.cl li{margin:5px 0}
+.cl b{font-weight:800}
+.foot{font-size:12px;color:var(--mute);margin:8px 0 0}
+.copyright{margin:28px 0 0;text-align:center;font-size:11.5px;color:var(--mute);opacity:.8;letter-spacing:.02em}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#1d2530;color:#fff;padding:9px 16px;border-radius:10px;font-size:13.5px;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:92vw}
+.toast.show{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">🧪 보험 테스트데이터</span>
+  <span class="desc">사업방법서를 읽어 가입 조건을 정리하고, 경계값 테스트 케이스와 생년월일을 만듭니다 · 문서는 이 브라우저 밖으로 나가지 않습니다</span>
+  <span class="spacer"></span>
+  <span class="links">
+    <a class="tbtn" href="dev-dictionary.html">📖 사전</a>
+    <a class="tbtn" href="age-calc.html">🎂 보험나이</a>
+    <a class="tbtn" href="insurance-cycle.html">🔄 보험 한 바퀴</a>
+    <a class="tbtn" href="in-clause.html">🧰 IN절</a>
+  </span>
+  <button class="tbtn" id="theme" title="라이트/다크 전환">◐</button>
+</header>
+
+<main class="wrap">
+  <nav class="steps" id="steps">
+    <button data-step="read">① 사업방법서 읽기</button>
+    <button data-step="cond">② 상품 조건 <span class="cnt" id="condCnt"></span></button>
+    <button data-step="gen">③ 테스트데이터 <span class="cnt" id="genCnt"></span></button>
+    <button data-step="guide">④ 나이 → 생년월일 가이드</button>
+  </nav>
+
+  <!-- ① 읽기 -->
+  <section id="s-read">
+    <div class="card">
+      <h3>📄 사업방법서 넣기 <small>PDF · HWP · HWPX · DOCX · TXT, 또는 저장해 둔 상품 조건(.json)</small></h3>
+      <div class="drop" id="drop">
+        <div class="big">여기에 파일을 끌어다 놓으세요</div>
+        <div>또는 <button class="pbtn" id="pick">파일 고르기</button> <button class="sbtn" id="sample">예시 사업방법서로 해 보기</button></div>
+        <div class="fmt">파일은 이 PC 안에서만 읽습니다. 서버로 보내지 않습니다.</div>
+        <input type="file" id="file" accept=".pdf,.hwp,.hwpx,.docx,.txt,.json,.csv,.tsv" hidden>
+      </div>
+      <div id="readMsg"></div>
+      <div class="notes">
+        <div class="note"><b>📁 파일 경로로 읽기는 안 됩니다</b>브라우저는 보안상 웹페이지가 PC의 경로(예: <code>D:\상품\사업방법서.pdf</code>)를 직접 열지 못하게 막습니다. "파일 고르기" 창에서 그 경로로 가서 고르면 됩니다.</div>
+        <div class="note"><b>💾 다음에는 저장한 파일 하나로</b>② 상품 조건에서 정리한 내용을 <b>상품 조건 파일(.json)</b>로 저장해 두면, 다음에 그 파일만 열면 바로 ③으로 갈 수 있습니다. 신상품마다 파일 하나씩 두세요.</div>
+        <div class="note"><b>🔒 DRM 문서라 안 읽히면</b>문서를 열어 전체 선택(Ctrl+A) → 복사(Ctrl+C) → 아래 칸에 붙여넣기 하세요. 한글(HWP)의 표는 붙여넣어도 칸이 탭으로 나뉘어 잘 읽힙니다.</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>📋 내용 붙여넣기</h3>
+      <textarea class="paste" id="paste" placeholder="사업방법서 내용을 복사해 붙여넣으세요. 전체가 아니어도 됩니다 — 가입나이·보험기간·납입기간 표, 납입주기, 가입금액, 특약 부분만 있어도 됩니다." spellcheck="false"></textarea>
+      <div class="row" style="margin-top:8px"><button class="pbtn" id="readPaste">붙여넣은 내용 읽기</button><span class="foot" style="margin:0">붙여넣은 글은 이 화면에만 있고 따로 저장되지 않습니다.</span></div>
+    </div>
+    <div class="card" id="readSum" hidden></div>
+  </section>
+
+  <!-- ② 상품 조건 -->
+  <section id="s-cond" hidden>
+    <div id="condEmpty" class="card"><div class="empty">먼저 ① 에서 사업방법서를 읽거나, 저장해 둔 상품 조건 파일을 여세요.<br><button class="sbtn" data-go="read" style="margin-top:8px">① 사업방법서 읽기로</button> <button class="sbtn" id="blank">빈 양식으로 직접 입력</button></div></div>
+    <div id="condBody" hidden>
+      <div class="row" style="margin-bottom:10px">
+        <span class="spacer"></span>
+        <button class="sbtn" id="reparse" title="원문에서 다시 자동 추출 (고친 내용은 사라짐)">↻ 원문에서 다시 추출</button>
+        <button class="sbtn" id="saveCond">💾 상품 조건 저장</button>
+        <button class="pbtn" data-go="gen">③ 테스트데이터 만들기 →</button>
+      </div>
+      <div id="condWarn"></div>
+      <div class="cgrid">
+        <div>
+          <div class="card">
+            <h3>📌 기본 정보</h3>
+            <div class="fgrid">
+              <div class="fld"><label for="c_name">상품명 <span class="evs" data-ev="name"></span></label><input class="in" id="c_name" spellcheck="false"></div>
+              <div class="fld"><label for="c_ageKind">나이 기준 <span class="evs" data-ev="ageKind"></span></label>
+                <select class="in" id="c_ageKind"><option value="ins">보험나이 (6개월 이상 끝수 1세)</option><option value="man">만나이</option></select></div>
+            </div>
+            <div class="fgrid">
+              <div class="fld"><label for="c_kinds">종(형) 구분 <span class="hint">한 줄에 하나 · 없으면 비움</span> <span class="evs" data-ev="kinds"></span></label><textarea class="in" id="c_kinds" rows="3" spellcheck="false"></textarea></div>
+              <div class="fld"><label for="c_terms">보험기간 <span class="hint">예) 종신, 80세만기, 20년만기</span> <span class="evs" data-ev="terms"></span></label><textarea class="in" id="c_terms" rows="3" spellcheck="false"></textarea></div>
+              <div class="fld"><label for="c_pays">납입기간 <span class="hint">예) 10년납, 전기납, 일시납</span> <span class="evs" data-ev="pays"></span></label><textarea class="in" id="c_pays" rows="3" spellcheck="false"></textarea></div>
+              <div class="fld"><label for="c_cycles">납입주기 <span class="hint">월납, 3월납, 6월납, 연납, 일시납</span> <span class="evs" data-ev="cycles"></span></label><textarea class="in" id="c_cycles" rows="3" spellcheck="false"></textarea></div>
+            </div>
+            <div class="fld"><span class="lbl">성별</span><label class="chk"><input type="checkbox" id="c_sexM" checked> 남</label><label class="chk"><input type="checkbox" id="c_sexF" checked> 여</label></div>
+          </div>
+          <div class="card">
+            <h3>🎯 가입나이 규칙 <small>종·보험기간·납입기간·성별마다 최저~최고 가입나이. "전체"는 모든 값에 적용 · 더 구체적인 행이 우선</small></h3>
+            <div class="rtw"><table class="rt"><thead><tr><th>종</th><th>보험기간</th><th>납입기간</th><th>성별</th><th>최저</th><th>최고</th><th>원문</th><th></th></tr></thead><tbody id="rules"></tbody></table></div>
+            <div class="row" style="margin-top:8px"><button class="sbtn" id="addRule">＋ 행 추가</button><span class="foot" style="margin:0">보험기간·납입기간 목록에 값을 넣으면 여기 고르기에 나옵니다.</span></div>
+          </div>
+          <div class="card">
+            <h3>💰 가입금액 · 기타 제한</h3>
+            <div class="fgrid">
+              <div class="fld"><label for="c_amtMin">최저 가입금액 (만원) <span class="evs" data-ev="amt"></span></label><input class="in" id="c_amtMin" inputmode="decimal"></div>
+              <div class="fld"><label for="c_amtMax">최고 가입금액 (만원)</label><input class="in" id="c_amtMax" inputmode="decimal"></div>
+              <div class="fld"><label for="c_amtUnit">가입 단위 (만원)</label><input class="in" id="c_amtUnit" inputmode="decimal" placeholder="예) 100"></div>
+              <div class="fld"><label for="c_payEnd">납입만기 최대 나이 <span class="evs" data-ev="payEnd"></span></label><input class="in" id="c_payEnd" inputmode="numeric" placeholder="예) 80 (없으면 비움)"></div>
+            </div>
+            <div class="fld"><label for="c_riders">특약 <span class="hint">한 줄에 하나</span> <span class="evs" data-ev="riders"></span></label><textarea class="in" id="c_riders" rows="4" spellcheck="false"></textarea></div>
+            <div class="fld"><label for="c_memo">메모 <span class="hint">갱신형 여부, 확인할 점 등 (저장 파일에 함께 저장)</span> <span class="evs" data-ev="misc"></span></label><textarea class="in" id="c_memo" rows="2"></textarea></div>
+          </div>
+        </div>
+        <div class="srcpane">
+          <div class="src">
+            <div class="sh"><b>📜 원문</b><span id="srcName" class="foot" style="margin:0"></span><span class="spacer"></span><input class="in" id="srcQ" placeholder="원문에서 찾기" style="width:150px;padding:2px 8px"><button class="mini" id="srcNext">다음</button></div>
+            <div class="body" id="srcBody"></div>
+            <div class="legend"><span><i class="dot" style="background:var(--c-age)"></i>가입나이</span><span><i class="dot" style="background:var(--c-term)"></i>보험기간</span><span><i class="dot" style="background:var(--c-pay)"></i>납입기간</span><span><i class="dot" style="background:var(--c-cyc)"></i>납입주기</span><span><i class="dot" style="background:var(--c-amt)"></i>가입금액</span><span><i class="dot" style="background:var(--c-rider)"></i>특약</span><span><i class="dot" style="background:var(--c-misc)"></i>기타</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ 테스트데이터 -->
+  <section id="s-gen" hidden>
+    <div id="genEmpty" class="card"><div class="empty">② 상품 조건이 있어야 만들 수 있습니다.</div></div>
+    <div id="genBody" hidden>
+      <div class="card">
+        <h3>⚙️ 만드는 방법</h3>
+        <div class="opts">
+          <div class="grp"><b>기준</b>
+            <label style="align-items:center">계약일 <input type="date" id="g_cdate" class="in" style="width:auto"></label>
+            <label style="align-items:center">기본 가입금액(만원) <input id="g_amt" class="in" style="width:110px" inputmode="decimal" placeholder="최저 금액"></label>
+            <label style="align-items:center">생년월일 고르기 <select id="g_pick" class="in" style="width:auto"><option value="mid">같은 나이 구간의 가운데</option><option value="from">구간 첫날 (가장 나이 많은 쪽)</option><option value="to">구간 끝날 (가장 어린 쪽)</option><option value="rand">구간 안에서 무작위</option></select></label>
+          </div>
+          <div class="grp"><b>테스트 관점</b>
+            <label><input type="checkbox" data-v="bnd"> <span>가입나이 경계 <small>최저·최고 (정상) / 최저−1·최고+1 (불가)</small></span></label>
+            <label><input type="checkbox" data-v="jump"> <span>나이가 바뀌는 날 <small>상령일 전날·당일 계약 (정상/불가 경계)</small></span></label>
+            <label><input type="checkbox" data-v="mid"> <span>대표 나이 <small>최저~최고 가운데</small></span></label>
+            <label><input type="checkbox" data-v="inner"> <span>경계 바로 안쪽 <small>최저+1·최고−1</small></span></label>
+          </div>
+          <div class="grp"><b>추가 케이스</b>
+            <label><input type="checkbox" data-v="cyc"> <span>납입주기별 1건씩</span></label>
+            <label><input type="checkbox" data-v="amt"> <span>가입금액 경계 <small>최저·최고 / 단위만큼 벗어남</small></span></label>
+            <label><input type="checkbox" data-v="bday"> <span>특이 생년월일 <small>2월 29일생·31일생</small></span></label>
+            <label><input type="checkbox" data-v="rider"> <span>특약별 1건씩</span></label>
+            <label><input type="checkbox" data-v="bad"> <span>사업방법서에 없는 조합 <small>(불가 확인)</small></span></label>
+          </div>
+          <div class="grp"><b>조합</b>
+            <label style="align-items:center">납입주기 <select id="g_cycMode" class="in" style="width:auto"><option value="one">대표 주기 1개 (+ 주기별 1건)</option><option value="all">모든 주기 × 모든 케이스</option></select></label>
+            <label style="align-items:center">성별 <select id="g_sexMode" class="in" style="width:auto"><option value="all">남·여 모두</option><option value="alt">조합마다 번갈아</option></select></label>
+            <label><input type="checkbox" id="g_generic"> <span>일반 규칙도 적용 <small>납입기간 ≤ 보험기간, 가입나이+납입기간 ≤ 만기나이 ⚠ 상품마다 확인</small></span></label>
+          </div>
+        </div>
+      </div>
+      <div id="genWarn"></div>
+      <div class="gres" id="gres"></div>
+      <div class="tw" id="gtable"></div>
+      <p class="foot">⚠ 기대 결과는 ②의 조건으로 계산한 값입니다. 만기일·납입만기일은 계약일의 해당일로 단순 계산했으니(해당일이 없으면 그 달 말일) 회사 기준과 다르면 그 기준을 따르세요. 주민번호는 앞 7자리(생년월일+성별)만 만듭니다 — 뒷자리는 테스트 환경의 테스트용 번호 규칙을 쓰세요.</p>
+    </div>
+  </section>
+
+  <!-- ④ 가이드 -->
+  <section id="s-guide" hidden>
+    <div class="card">
+      <h3>🎂 보험나이 → 생년월일 구간</h3>
+      <div class="gbar">
+        <label>계약일 <input type="date" id="q_cdate"></label>
+        <label>나이 기준 <select id="q_kind"><option value="ins">보험나이</option><option value="man">만나이</option></select></label>
+        <label>나이 <input class="n" id="q_from" inputmode="numeric"> ~ <input class="n" id="q_to" inputmode="numeric"> 세</label>
+        <button class="sbtn" id="q_prod" title="② 상품 조건의 가입나이 범위 −1 ~ +1">상품 가입나이로</button>
+        <span class="spacer"></span>
+        <button class="sbtn" id="q_copy">표 복사 (엑셀)</button>
+      </div>
+      <div class="formula" id="q_formula"></div>
+      <div class="tw" id="q_table" style="max-height:60vh"></div>
+      <p class="foot">같은 줄의 생년월일 구간 안에서 아무 날이나 고르면 그 계약일에 그 나이입니다. 경계 테스트는 구간의 <b>첫날</b>(다음 날이면 한 살 많아짐)과 <b>끝날</b>(다음 날이면 한 살 적어짐)을 쓰세요. 더 자세한 계산은 🎂 보험나이 계산기에서 할 수 있습니다.</p>
+    </div>
+    <div class="card">
+      <h3>✅ 생명보험 신상품 테스트 관점 <small>테스트데이터를 만들 때 빠뜨리기 쉬운 것 · 회사·상품 기준을 함께 확인하세요</small></h3>
+      <ol class="cl">
+        <li><b>가입나이 경계</b> — 최저·최고와 그 바깥 1세. 종·보험기간·납입기간·성별마다 다를 수 있으니 조합마다 따로 확인합니다.</li>
+        <li><b>상령일(보험나이가 바뀌는 날)</b> — 보험나이는 생일에서 6개월이 지난 날 한 살 올라갑니다. 상령일 <b>전날</b>과 <b>당일</b> 계약을 모두 넣습니다. 최고 가입나이는 전날 정상·당일 불가, 최저 가입나이는 당일 정상·전날 불가.</li>
+        <li><b>청약일과 계약일</b> — 나이 기준일은 보통 계약일입니다. 청약한 뒤 상령일이 지나서 계약이 성립하면 나이·보험료가 바뀌는지 확인합니다 ⚠ 회사 기준.</li>
+        <li><b>납입기간과 만기</b> — 가입나이 + 납입기간이 만기나이나 납입만기 최대 나이를 넘지 않는지. 납입기간이 보험기간보다 길 수 없음.</li>
+        <li><b>납입주기</b> — 월납·3월납·6월납·연납 보험료 차이와 반올림, 일시납은 일시납 기간에만.</li>
+        <li><b>가입금액</b> — 최저·최고, 가입 단위가 아닌 금액(예: 100만원 단위인데 150만원), 다른 계약과 합산 한도.</li>
+        <li><b>성별·주민번호</b> — 남녀 보험료가 다름. 주민번호 7번째 자리: 1900년대 남1·여2, 2000년대 남3·여4, 외국인 5~8.</li>
+        <li><b>특이 생년월일</b> — 2월 29일생(평년의 상령일·생일), 31일생(30일까지인 달), 1999년↔2000년생(세기 코드).</li>
+        <li><b>특이 계약일</b> — 월말(31일) 계약의 월 해당일, 2월 말 계약, 연말·연초, 휴일.</li>
+        <li><b>종(형) 구분</b> — 해약환급금 미지급형·저해지형은 납입 중 해약환급금이 다름 → 납입 중·납입 완료 후 해약 케이스.</li>
+        <li><b>특약</b> — 특약마다 가입나이·보험기간이 주계약과 다를 수 있음. 특약 보험기간이 주계약보다 길면 안 됨.</li>
+        <li><b>갱신형</b> — 갱신 때 나이(최대 갱신 나이)와 보험료 변경, 갱신 거절 조건.</li>
+        <li><b>계약 관계자</b> — 계약자 ≠ 피보험자, 수익자 지정, 태아(0세)·고령 가입.</li>
+      </ol>
+    </div>
+  </section>
+
+  <p class="copyright">© 2026 BYS · v1.0</p>
+</main>
+<div class="toast" id="toast"></div>
+
+<script type="text/x-vendor" id="v-pdf">@@PDFJS@@</script>
+<script type="text/x-vendor" id="v-pdfw">@@PDFJS_WORKER@@</script>
+<script type="application/json" id="v-cmaps">@@CMAPS@@</script>
+<script>
+/* fflate @@FFLATE_VERSION@@ (MIT) — 압축 풀기 (DOCX·HWPX·HWP) */
+@@FFLATE@@
+</script>
+<script>
+(function(){
+'use strict';
+const $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(function(){ t.classList.remove('show'); }, 2000); }
+function copyText(text, msg){
+  function ok(){ toast(msg || '복사했습니다'); }
+  function fallback(){
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); ok(); } catch (_) { toast('복사 실패: 직접 선택해 복사하세요'); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, fallback); else fallback();
+}
+function uniq(a){ return a.filter(function(x, i){ return a.indexOf(x) === i; }); }
+
+/* ============ 날짜 (보험나이 계산기와 같은 규칙) ============ */
+const DOW = ['일','월','화','수','목','금','토'];
+function dn(y, m, d){
+  y -= m <= 2 ? 1 : 0;
+  const era = Math.floor(y / 400), yoe = y - era * 400;
+  const doy = Math.floor((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5) + d - 1;
+  const doe = yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;
+  return era * 146097 + doe - 719468;
+}
+function fromDn(z){
+  z += 719468;
+  const era = Math.floor(z / 146097), doe = z - era * 146097;
+  const yoe = Math.floor((doe - Math.floor(doe / 1460) + Math.floor(doe / 36524) - Math.floor(doe / 146096)) / 365);
+  const doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100));
+  const mp = Math.floor((5 * doy + 2) / 153);
+  const d = doy - Math.floor((153 * mp + 2) / 5) + 1, m = mp + (mp < 10 ? 3 : -9);
+  return { y: era * 400 + yoe + (m <= 2 ? 1 : 0), m: m, d: d };
+}
+function dim(y, m){ return [31, (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]; }
+function D(y, m, d){ return { y: y, m: m, d: d, n: dn(y, m, d) }; }
+function DN(n){ const o = fromDn(n); o.n = n; return o; }
+function p2(x){ return (x < 10 ? '0' : '') + x; }
+function fmt(o){ return o.y + '-' + p2(o.m) + '-' + p2(o.d); }
+function dow(o){ return DOW[((o.n % 7) + 7 + 4) % 7]; }
+function monthsElapsed(b, t){ return (t.y - b.y) * 12 + (t.m - b.m) - (t.d < b.d ? 1 : 0); }
+function completeDate(b, k){
+  const mm = b.m - 1 + k, y = b.y + Math.floor(mm / 12), m = ((mm % 12) + 12) % 12 + 1;
+  if (b.d <= dim(y, m)) return D(y, m, b.d);
+  return m === 12 ? D(y + 1, 1, 1) : D(y, m + 1, 1);
+}
+function ageOf(kind, b, t){
+  if (b.n > t.n) return -1;
+  const me = monthsElapsed(b, t);
+  return kind === 'man' ? Math.floor(me / 12) : Math.floor((me + 6) / 12);
+}
+function firstBirthWithAgeAtMost(kind, t, N){
+  let lo = t.n - (N + 3) * 366, hi = t.n + 1;
+  while (hi - lo > 1){ const mid = Math.floor((lo + hi) / 2); if (ageOf(kind, DN(mid), t) <= N) hi = mid; else lo = mid; }
+  return hi;
+}
+function birthRange(kind, t, N){ // 계약일 t 에 나이 N 인 생년월일 범위
+  const from = firstBirthWithAgeAtMost(kind, t, N);
+  const to = N <= 0 ? t.n : firstBirthWithAgeAtMost(kind, t, N - 1) - 1;
+  return { from: DN(from), to: DN(to) };
+}
+function nextChange(kind, b, t){ const a = ageOf(kind, b, t); return completeDate(b, kind === 'man' ? 12 * (a + 1) : 12 * (a + 1) - 6); }
+function addYears(o, n){ const y = o.y + n; return D(y, o.m, Math.min(o.d, dim(y, o.m))); }
+function parseISO(s){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); if (!m) return null; const y = +m[1], mo = +m[2], d = +m[3]; return mo >= 1 && mo <= 12 && d >= 1 && d <= dim(y, mo) ? D(y, mo, d) : null; }
+function todayD(){ const n = new Date(); return D(n.getFullYear(), n.getMonth() + 1, n.getDate()); }
+function rrn7(b, sex){
+  const yy = p2(b.y % 100) + p2(b.m) + p2(b.d), male = sex !== '여';
+  const g = b.y >= 2000 ? (male ? 3 : 4) : b.y >= 1900 ? (male ? 1 : 2) : (male ? 9 : 0);
+  return yy + '-' + g;
+}
+function kname(k){ return k === 'man' ? '만나이' : '보험나이'; }
+function jname(k){ return k === 'man' ? '생일' : '상령일'; }
+
+/* ============ 파일 읽기 ============ */
+function u8eq(u, off, arr){ for (let i = 0; i < arr.length; i++) if (u[off + i] !== arr[i]) return false; return true; }
+function looksBinary(u){ let bad = 0; const n = Math.min(u.length, 4000); for (let i = 0; i < n; i++){ const c = u[i]; if (c === 0 || (c < 9) || (c > 13 && c < 32)) bad++; } return bad > n * 0.05; }
+function decodeText(u){
+  if (u[0] === 0xEF && u[1] === 0xBB && u[2] === 0xBF) u = u.subarray(3);
+  if (u[0] === 0xFF && u[1] === 0xFE) return new TextDecoder('utf-16le').decode(u.subarray(2));
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(u); } catch (_) {}
+  try { return new TextDecoder('euc-kr').decode(u); } catch (_) { return new TextDecoder('utf-8').decode(u); }
+}
+async function readFileAny(file){
+  const u = new Uint8Array(await file.arrayBuffer());
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (u8eq(u, 0, [0x25, 0x50, 0x44, 0x46])) return { kind: 'PDF', lines: await readPdf(u) };
+  if (u8eq(u, 0, [0x50, 0x4B, 0x03, 0x04])){
+    const z = fflate.unzipSync(u, { filter: function(f){ return /^(word\/document\.xml|Contents\/section\d+\.xml|xl\/|mimetype)/.test(f.name); } });
+    if (z['word/document.xml']) return { kind: 'DOCX', lines: xmlLines([z['word/document.xml']]) };
+    const secs = Object.keys(z).filter(function(k){ return /^Contents\/section\d+\.xml$/.test(k); }).sort(function(a, b){ return +a.match(/\d+/)[0] - +b.match(/\d+/)[0]; });
+    if (secs.length) return { kind: 'HWPX', lines: xmlLines(secs.map(function(k){ return z[k]; })) };
+    if (Object.keys(z).some(function(k){ return /^xl\//.test(k); })) throw new Error('엑셀 파일은 직접 읽지 않습니다. 시트를 복사해 붙여넣기 칸에 넣어 주세요.');
+    throw new Error('ZIP 형식이지만 DOCX·HWPX 가 아닙니다.');
+  }
+  if (u8eq(u, 0, [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1])){
+    const cfb = parseCfb(u);
+    if (cfb.get('FileHeader')) return { kind: 'HWP', lines: readHwp(cfb) };
+    if (cfb.get('WordDocument')) throw new Error('예전 워드(.doc) 형식은 읽지 못합니다. DOCX 나 PDF 로 저장한 뒤 넣어 주세요.');
+    throw new Error('알 수 없는 문서 형식입니다 (OLE).');
+  }
+  if (looksBinary(u)) throw new Error('DRM 으로 보호되었거나 읽을 수 없는 파일입니다. 문서를 열어 내용을 복사해 붙여넣기 칸에 넣어 주세요.');
+  const text = decodeText(u);
+  if (ext === 'json' || /^\s*\{/.test(text)){
+    let o = null; try { o = JSON.parse(text); } catch (_) {}
+    if (o && o.app === 'bys-test-data') return { kind: 'JSON', json: o };
+    if (o) throw new Error('이 페이지에서 저장한 상품 조건 파일이 아닙니다.');
+  }
+  return { kind: 'TXT', lines: text.split(/\r\n?|\n/) };
+}
+
+/* PDF (pdf.js, 처음 쓸 때 불러옴) */
+function loadPdfJs(){
+  if (window.pdfjsLib && window.pdfjsWorker) return;
+  ['v-pdf', 'v-pdfw'].forEach(function(id){ const s = document.createElement('script'); s.textContent = $(id).textContent; document.head.appendChild(s); });
+  if (!window.pdfjsLib || !window.pdfjsWorker) throw new Error('PDF 읽기 모듈을 불러오지 못했습니다.');
+}
+let CMAPS = null;
+function b64bytes(b){ const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+class InlineCMapFactory {
+  constructor(){}
+  async fetch(o){
+    if (!CMAPS) CMAPS = JSON.parse($('v-cmaps').textContent);
+    const b = CMAPS[o.name]; if (!b) throw new Error('CMap 없음: ' + o.name);
+    return { cMapData: b64bytes(b), compressionType: 1 };
+  }
+}
+async function readPdf(u){
+  loadPdfJs();
+  const doc = await window.pdfjsLib.getDocument({ data: u, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, useWorkerFetch: false,
+    CMapReaderFactory: InlineCMapFactory, cMapUrl: 'inline/', cMapPacked: true, verbosity: 0 }).promise;
+  const out = [];
+  for (let pn = 1; pn <= doc.numPages; pn++){
+    const page = await doc.getPage(pn), tc = await page.getTextContent();
+    const items = tc.items.filter(function(it){ return it.str && it.str.trim() !== '' || (it.str === ' '); }).map(function(it){
+      const t = it.transform, size = Math.hypot(t[2], t[3]) || it.height || 10;
+      return { s: it.str, x: t[4], y: t[5], w: it.width, size: size };
+    });
+    items.sort(function(a, b){ return Math.abs(a.y - b.y) > Math.min(a.size, b.size) * 0.45 ? b.y - a.y : a.x - b.x; });
+    const rows = [];
+    items.forEach(function(it){
+      const r = rows.length ? rows[rows.length - 1] : null;
+      if (r && Math.abs(r.y - it.y) <= Math.max(2, Math.min(r.size, it.size) * 0.45)) r.items.push(it);
+      else rows.push({ y: it.y, size: it.size, items: [it] });
+    });
+    if (pn > 1) out.push('');
+    rows.forEach(function(r){
+      r.items.sort(function(a, b){ return a.x - b.x; });
+      let s = '', end = null;
+      r.items.forEach(function(it){
+        if (end !== null){ const gap = it.x - end; s += gap > it.size * 1.6 ? '\t' : gap > it.size * 0.2 ? ' ' : ''; }
+        s += it.s; end = it.x + it.w;
+      });
+      out.push(s.replace(/[ ]+\t/g, '\t').replace(/\t[ ]+/g, '\t').trimEnd());
+    });
+  }
+  return out;
+}
+
+/* DOCX · HWPX (XML) */
+function xmlLines(parts){
+  const out = [];
+  parts.forEach(function(u){
+    const doc = new DOMParser().parseFromString(new TextDecoder('utf-8').decode(u), 'application/xml');
+    walkX(doc.documentElement, out);
+  });
+  return out;
+}
+function inl(n){ // 문단 안 글자 (표는 건너뜀)
+  let s = '';
+  for (let c = n.firstChild; c; c = c.nextSibling){
+    if (c.nodeType === 3){ if (c.parentNode.localName === 't') s += c.data; continue; }
+    if (c.nodeType !== 1) continue;
+    const ln = c.localName;
+    if (ln === 'tbl') continue;
+    if (ln === 'tab') s += '\t';
+    else if (ln === 'br' || ln === 'cr' || ln === 'lineBreak') s += ' ';
+    else if (ln === 'delText' || ln === 'instrText') continue;
+    else s += inl(c);
+  }
+  return s;
+}
+function allText(n){ const ps = []; (function rec(x){ for (let c = x.firstElementChild; c; c = c.nextElementSibling){ if (c.localName === 'p'){ const t = inl(c).trim(); if (t) ps.push(t); findTbl(c, function(tb){ rec(tb); }); } else rec(c); } })(n); return ps.join(' '); }
+function findTbl(n, cb){ for (let c = n.firstElementChild; c; c = c.nextElementSibling){ if (c.localName === 'tbl') cb(c); else findTbl(c, cb); } }
+function tblLines(tb, out){
+  function rowsOf(t){ const r = []; for (let c = t.firstElementChild; c; c = c.nextElementSibling){ if (c.localName === 'tr') r.push(c); else if (c.localName !== 'tbl') rowsOf(c).forEach(function(x){ r.push(x); }); } return r; }
+  rowsOf(tb).forEach(function(tr){
+    const cells = []; for (let c = tr.firstElementChild; c; c = c.nextElementSibling) if (c.localName === 'tc') cells.push(allText(c).replace(/\t/g, ' '));
+    if (cells.some(function(x){ return x; })) out.push(cells.join('\t'));
+  });
+}
+function walkX(n, out){
+  for (let c = n.firstElementChild; c; c = c.nextElementSibling){
+    const ln = c.localName;
+    if (ln === 'tbl') tblLines(c, out);
+    else if (ln === 'p'){ const t = inl(c); if (t.trim()) out.push(t); findTbl(c, function(tb){ tblLines(tb, out); }); }
+    else walkX(c, out);
+  }
+}
+
+/* HWP 5.0 (OLE 복합 문서 + 레코드) */
+function parseCfb(u){
+  const dv = new DataView(u.buffer, u.byteOffset, u.byteLength), END = 0xFFFFFFFA;
+  const ss = 1 << dv.getUint16(30, true), mss = 1 << dv.getUint16(32, true);
+  const nFat = dv.getUint32(44, true), dirStart = dv.getUint32(48, true), cutoff = dv.getUint32(56, true);
+  const mfStart = dv.getUint32(60, true), difStart = dv.getUint32(68, true), nDif = dv.getUint32(72, true);
+  const off = function(s){ return (s + 1) * ss; };
+  const difat = [];
+  for (let k = 0; k < 109; k++){ const v = dv.getUint32(76 + k * 4, true); if (v < END) difat.push(v); }
+  let d = difStart;
+  for (let n = 0; n < nDif && d < END; n++){ const o = off(d); for (let k = 0; k < ss / 4 - 1; k++){ const v = dv.getUint32(o + k * 4, true); if (v < END) difat.push(v); } d = dv.getUint32(o + ss - 4, true); }
+  const fat = [];
+  difat.slice(0, nFat).forEach(function(s){ const o = off(s); for (let k = 0; k < ss / 4; k++) fat.push(o + k * 4 + 4 <= u.length ? dv.getUint32(o + k * 4, true) : 0xFFFFFFFE); });
+  function chain(st, tbl){ const r = []; let s = st, g = 0; while (s < END && g++ < 1e7){ r.push(s); s = tbl[s]; if (s === undefined) break; } return r; }
+  function read(st, size){ const c = chain(st, fat), b = new Uint8Array(c.length * ss); c.forEach(function(s, i){ b.set(u.subarray(off(s), off(s) + ss), i * ss); }); return size == null ? b : b.subarray(0, size); }
+  const dir = read(dirStart), ents = [];
+  const ddv = new DataView(dir.buffer, dir.byteOffset, dir.byteLength);
+  for (let o = 0; o + 128 <= dir.length; o += 128){
+    const nl = ddv.getUint16(o + 64, true); let name = '';
+    for (let i = 0; i + 1 < nl - 1 && i < 64; i += 2) name += String.fromCharCode(ddv.getUint16(o + i, true));
+    ents.push({ name: name, type: dir[o + 66], left: ddv.getUint32(o + 68, true), right: ddv.getUint32(o + 72, true), child: ddv.getUint32(o + 76, true), start: ddv.getUint32(o + 116, true), size: ddv.getUint32(o + 120, true) });
+  }
+  const root = ents[0], ministream = root ? read(root.start, root.size) : new Uint8Array(0);
+  const mfRaw = mfStart < END ? read(mfStart) : new Uint8Array(0), mdv = new DataView(mfRaw.buffer, mfRaw.byteOffset, mfRaw.byteLength), minifat = [];
+  for (let o = 0; o + 4 <= mfRaw.length; o += 4) minifat.push(mdv.getUint32(o, true));
+  function readMini(st, size){ const c = chain(st, minifat), b = new Uint8Array(c.length * mss); c.forEach(function(s, i){ b.set(ministream.subarray(s * mss, s * mss + mss), i * mss); }); return b.subarray(0, size); }
+  const paths = {}, seen = {};
+  (function visit(id, prefix){
+    if (id >= END || id >= ents.length || seen[id]) return; seen[id] = 1;
+    const e = ents[id]; visit(e.left, prefix); visit(e.right, prefix);
+    const p = prefix + e.name; paths[p] = e;
+    if (e.type === 1) visit(e.child, p + '/');
+  })(root ? root.child : END, '');
+  return {
+    names: Object.keys(paths),
+    get: function(p){ const e = paths[p]; if (!e || e.type !== 2) return null; return e.size < cutoff ? readMini(e.start, e.size) : read(e.start, e.size); }
+  };
+}
+function readHwp(cfb){
+  const fh = cfb.get('FileHeader');
+  if (!fh || String.fromCharCode.apply(null, fh.subarray(0, 17)) !== 'HWP Document File') throw new Error('HWP 5.0 형식이 아닙니다 (예전 HWP 3.0 이하는 읽지 못합니다).');
+  const props = new DataView(fh.buffer, fh.byteOffset, fh.byteLength).getUint32(36, true);
+  if (props & 2) throw new Error('암호가 걸린 HWP 입니다. 암호를 풀고 저장한 뒤 넣거나, 내용을 복사해 붙여넣어 주세요.');
+  if (props & 4) throw new Error('배포용 HWP 문서(복사·저장 제한)라 읽을 수 없습니다. 한글에서 PDF 로 저장하거나 내용을 복사해 붙여넣어 주세요.');
+  const secs = cfb.names.filter(function(n){ return /^BodyText\/Section\d+$/.test(n); }).sort(function(a, b){ return +a.match(/\d+$/)[0] - +b.match(/\d+$/)[0]; });
+  if (!secs.length) throw new Error('HWP 본문(BodyText)을 찾지 못했습니다.');
+  const out = [];
+  secs.forEach(function(n){ let d = cfb.get(n); if (props & 1) d = fflate.inflateSync(d); hwpRecords(d, out); });
+  return out;
+}
+function paraText(d){
+  let s = '';
+  for (let i = 0; i + 1 < d.length; i += 2){
+    const c = d[i] | (d[i + 1] << 8);
+    if (c >= 32){ s += String.fromCharCode(c); continue; }
+    if (c === 9){ s += '\t'; i += 14; continue; }
+    if (c === 10){ s += ' '; continue; }
+    if (c === 13 || c === 0 || (c >= 25 && c <= 29)) continue;
+    if (c === 24){ s += '-'; continue; }
+    if (c === 30 || c === 31){ s += ' '; continue; }
+    i += 14; // 확장·인라인 컨트롤: 8글자 크기
+  }
+  return s;
+}
+function hwpRecords(u, out){
+  const dv = new DataView(u.buffer, u.byteOffset, u.byteLength), stack = [];
+  function flush(t){
+    const rows = {}; t.cells.forEach(function(c){ (rows[c.row] = rows[c.row] || []).push(c); });
+    const lines = Object.keys(rows).sort(function(a, b){ return a - b; }).map(function(r){ return rows[r].sort(function(a, b){ return a.col - b.col; }).map(function(c){ return c.text.join(' ').replace(/\t/g, ' ').trim(); }).join('\t'); }).filter(function(l){ return l.replace(/\t/g, '').trim(); });
+    const top = stack[stack.length - 1];
+    if (top && top.cur) top.cur.text.push(lines.join(' / ')); else lines.forEach(function(l){ out.push(l); });
+  }
+  let p = 0;
+  while (p + 4 <= u.length){
+    const h = dv.getUint32(p, true); p += 4;
+    const tag = h & 0x3FF, lvl = (h >>> 10) & 0x3FF; let size = h >>> 20;
+    if (size === 0xFFF){ if (p + 4 > u.length) break; size = dv.getUint32(p, true); p += 4; }
+    const data = u.subarray(p, p + size); p += size;
+    while (stack.length && lvl < stack[stack.length - 1].lvl) flush(stack.pop());
+    const top = stack[stack.length - 1];
+    if (tag === 77) stack.push({ lvl: lvl, cells: [], cur: null });                       // 표
+    else if (tag === 72 && top && lvl === top.lvl && size >= 12){                         // 셀
+      const ddv = new DataView(data.buffer, data.byteOffset, data.byteLength);
+      top.cur = { col: ddv.getUint16(8, true), row: ddv.getUint16(10, true), text: [] }; top.cells.push(top.cur);
+    } else if (tag === 67){                                                                 // 문단 글자
+      const t = paraText(data);
+      if (top && top.cur && lvl > top.lvl){ if (t.trim()) top.cur.text.push(t.trim()); }
+      else out.push(t);
+    }
+  }
+  while (stack.length) flush(stack.pop());
+}
+
+/* ============ 사업방법서 해석 ============ */
+function norm(t){
+  return String(t || '').replace(/\r\n?/g, '\n')
+    .replace(/[\uFF01-\uFF5E]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+    .replace(/[～∼〜〰]/g, '~').replace(/[‐‑‒–—―−]/g, '-')
+    .replace(/[\u00A0\u2002-\u200B\u3000]/g, ' ').replace(/[ ]{2,}/g, ' ');
+}
+const RE_AGE1 = /(?:만\s*)?(\d{1,3})\s*세?\s*[~\-]\s*(?:만\s*)?(\d{1,3})\s*세(?!\s*만기)/g;
+const RE_AGE2 = /(\d{1,3})\s*세\s*이상\s*,?\s*(\d{1,3})\s*세\s*이하/g;
+const RE_AGE3 = /최저\s*(?:가입\s*나이)?\s*:?\s*(\d{1,3})\s*세[^\d]{0,20}?최고\s*(?:가입\s*나이)?\s*:?\s*(\d{1,3})\s*세/g;
+function agesIn(s){
+  const r = [];
+  [RE_AGE1, RE_AGE2, RE_AGE3].forEach(function(re){ re.lastIndex = 0; let m; while ((m = re.exec(s))){ const a = +m[1], b = +m[2]; if (a <= b && b <= 120 && !r.some(function(x){ return m.index < x.end && x.i < m.index + m[0].length; })) r.push({ min: a, max: b, i: m.index, end: m.index + m[0].length }); } });
+  return r.sort(function(a, b){ return a.i - b.i; });
+}
+function tokens(s, re, f){ const r = []; re.lastIndex = 0; let m; while ((m = re.exec(s))){ const v = f(m); if (v) r.push({ v: v, i: m.index }); } return r; }
+function termsIn(s, bare){
+  let r = tokens(s, /(\d{1,3})\s*(세|년)\s*만기|종신/g, function(m){ return m[1] ? m[1] + m[2] + '만기' : '종신'; });
+  if (bare) r = r.concat(tokens(s, /(\d{1,3})\s*(세|년)(?!\s*(?:만기|납|이상|이하|까지|미만|초과|~|-|\d))/g, function(m){ return m[1] + m[2] + '만기'; }));
+  return uniq(r.sort(function(a, b){ return a.i - b.i; }).map(function(x){ return x.v; }));
+}
+function paysIn(s, bare){
+  let r = tokens(s, /(\d{1,3})\s*(년|세)\s*납|전기\s*납|일시\s*납/g, function(m){ return m[1] ? m[1] + m[2] + '납' : /전기/.test(m[0]) ? '전기납' : '일시납'; });
+  if (bare) r = r.concat(tokens(s, /(\d{1,2})\s*년(?!\s*(?:만기|납|이상|이하|~|-|\d))/g, function(m){ return m[1] + '년납'; }));
+  return uniq(r.sort(function(a, b){ return a.i - b.i; }).map(function(x){ return x.v; }));
+}
+function cyclesIn(s){
+  return uniq(tokens(s, /(\d{1,2})\s*개?\s*월\s*납|(?:^|[^\d가-힣])(월\s*납|연\s*납|일시\s*납)/g, function(m){
+    if (m[1]){ const n = +m[1]; return n === 1 ? '월납' : n === 12 ? '연납' : n + '월납'; }
+    return m[2].replace(/\s/g, '');
+  }).map(function(x){ return x.v; }));
+}
+const AMT_F = { '억': 10000, '천만': 1000, '백만': 100, '십만': 10, '만': 1, '천': 0.1, '': 0.0001 };
+function amtsIn(s){
+  const r = [];
+  s = s.replace(/(\d+)\s*억\s*(\d[\d,]*)\s*(천만|백만|만)\s*원/g, function(_, a, b, u){ return (+a * 10000 + +b.replace(/,/g, '') * AMT_F[u]) + '만원'; });
+  const re = /(\d[\d,]*(?:\.\d+)?)\s*(억|천만|백만|십만|만|천)?\s*원/g; let m;
+  while ((m = re.exec(s))) r.push({ v: Math.round(+m[1].replace(/,/g, '') * AMT_F[m[2] || ''] * 10000) / 10000, i: m.index, end: m.index + m[0].length });
+  return r;
+}
+function genderAt(s, pos){ // pos 앞에서 가장 가까운 남/여
+  const sub = s.slice(0, pos); let best = null, bi = -1, m; const re = /(남|여)\s*(?:자|성)|(?:^|[\s(\[:|\t/])(남|여)(?=\s*[:)\]\t\s\d]|$)/g;
+  while ((m = re.exec(sub))){ if (m.index >= bi){ bi = m.index; best = (m[1] || m[2]); } }
+  return best;
+}
+function hasMF(s){ return /남\s*(?:자|성)|(?:^|[\s(\t])남(?=[\s:)\t])/.test(s) && /여\s*(?:자|성)|(?:^|[\s(\t])여(?=[\s:)\t])/.test(s); }
+const RE_TOP = /^\s*(?:\d{1,2}\.\s|제\s*\d+\s*[조장])/;
+const RE_HEAD = /^\s*(?:\d{1,2}\.|[가-하]\.|\d{1,2}\)|\(\d{1,2}\)|[①-⑳]|제\s*\d+\s*[조장절])\s*/;
+const RE_OTHER = /보험\s*나이|납입\s*주기|가입\s*금액|보험료|해약|책임\s*준비금|보험금|명칭|심사|갱신|부활|환급|지급/;
+const RE_AGECTX = /가입\s*나이|피보험자\s*(?:의\s*)?(?:가입\s*)?나이/;
+
+function parseDoc(rawLines){
+  const L = rawLines.map(function(l){ return norm(l).replace(/\n/g, ' ').trim(); });
+  const P = blankProduct(), ev = P.ev, notes = [];
+  const evAdd = function(k, i){ (ev[k] = ev[k] || []); if (ev[k].indexOf(i + 1) < 0) ev[k].push(i + 1); };
+  // 종 구분
+  const kmap = {};
+  L.forEach(function(l, i){ let m; const re = /(\d{1,2})\s*종\s*\(([^()\n]{1,30})\)/g; while ((m = re.exec(l))){ if (!kmap[m[1]]){ kmap[m[1]] = m[1] + '종(' + m[2].trim() + ')'; evAdd('kinds', i); } } });
+  L.forEach(function(l, i){ const m = /^\s*(?:[\d가-하]{1,2}[.)]\s*|[(\[<]\s*)?(\d{1,2})\s*종(?:\s*[:\])>]|\s|$)/.exec(l); if (m && !kmap[m[1]]){ kmap[m[1]] = m[1] + '종'; evAdd('kinds', i); } });
+  P.kinds = Object.keys(kmap).sort(function(a, b){ return a - b; }).map(function(k){ return kmap[k]; });
+  // 상품명
+  for (let i = 0; i < L.length && !P.name; i++){
+    if (/보험\s*종목의?\s*명칭|상품\s*명/.test(L[i])){
+      const after = L[i].split(/[:：]/).slice(1).join(':').trim();
+      if (/보험/.test(after)){ P.name = after; evAdd('name', i); break; }
+      for (let j = i + 1; j < Math.min(L.length, i + 4); j++) if (/보험/.test(L[j]) && L[j].length <= 70){ P.name = L[j]; evAdd('name', j); break; }
+    }
+  }
+  if (!P.name) for (let i = 0; i < Math.min(L.length, 40); i++){ if (/보험/.test(L[i]) && /\(무\)|\(유\)|무배당|유배당/.test(L[i]) && L[i].length <= 80){ P.name = L[i]; evAdd('name', i); break; } }
+  P.name = P.name.replace(/사업\s*방법서|\(예시\)|^\s*[\d가-하]{1,2}[.)]\s*/g, '').replace(/[:：]\s*$/, '').split('\t')[0].trim();
+  // 나이 기준
+  L.forEach(function(l, i){ if (/6\s*개월\s*미만의?\s*끝수|6\s*개월\s*이상의?\s*끝수/.test(l)){ P.ageKind = 'ins'; evAdd('ageKind', i); } });
+  if (!ev.ageKind) L.forEach(function(l, i){ if (/보험\s*나이/.test(l)){ P.ageKind = 'ins'; if (!ev.ageKind || ev.ageKind.length < 3) evAdd('ageKind', i); } else if (!ev.ageKind && (/만\s*나이/.test(l) && /기준|계산|으로|로\s*합/.test(l) || /만\s*나이|만\s*\d{1,3}\s*세/.test(l) && /가입/.test(l))){ P.ageKind = 'man'; evAdd('ageKind', i); } });
+  // 가입나이 규칙 (줄 단위 + 표 문맥)
+  let inAge = false, rider = false, ctx = { kind: '*', terms: null, gcols: false };
+  const rules = [], riderAges = [];
+  L.forEach(function(l, i){
+    if (RE_TOP.test(l)){ rider = /특약/.test(l) && !/주계약/.test(l); inAge = RE_AGECTX.test(l); ctx = { kind: '*', terms: null, gcols: false }; }
+    const km = /^\s*(?:[\d가-하]{1,2}[.)]\s*|[(\[<]\s*)?(\d{1,2})\s*종/.exec(l);
+    if (!RE_TOP.test(l) && RE_HEAD.test(l) && !RE_AGECTX.test(l) && !(km && kmap[km[1]]) && RE_OTHER.test(l.replace(/\([^)]*\)/g, ''))) inAge = false;
+    if (!rider && RE_AGECTX.test(l) && !inAge){ inAge = true; ctx = { kind: '*', terms: null, gcols: false }; }
+    if (km && kmap[km[1]] && inAge){ ctx.kind = kmap[km[1]]; ctx.terms = null; ctx.gcols = false; }
+    const ages = agesIn(l);
+    if (!ages.length){
+      if (inAge && !rider){
+        const ts = termsIn(l, /보험\s*기간/.test(l)); if (ts.length) ctx.terms = ts;
+        if (hasMF(l)) ctx.gcols = true; else if (/가입\s*나이/.test(l)) ctx.gcols = false;
+      }
+      return;
+    }
+    if (rider){ riderAges.push(i); evAdd('rider', i); return; }
+    if (!inAge) return;
+    const ts = termsIn(l, false); if (ts.length) ctx.terms = ts;
+    const terms = ts.length ? ts : (ctx.terms || ['*']);
+    const ps = paysIn(l, false), pays = ps.length ? ps : ['*'];
+    const add = function(term, pay, sex, a){ rules.push({ kind: ctx.kind, term: term, pay: pay, sex: sex, min: a.min, max: a.max, line: i + 1 }); };
+    const gs = ages.map(function(a){ return genderAt(l, a.i); });
+    if (ages.length >= 2 && gs.every(Boolean) && uniq(gs).length > 1){
+      ages.forEach(function(a, k){ terms.forEach(function(t){ pays.forEach(function(p){ add(t, p, gs[k], a); }); }); });
+    } else if (ages.length === 2 && ctx.gcols){
+      terms.forEach(function(t){ pays.forEach(function(p){ add(t, p, '남', ages[0]); add(t, p, '여', ages[1]); }); });
+    } else if (ages.length > 1 && ages.length === pays.length){
+      ages.forEach(function(a, k){ terms.forEach(function(t){ add(t, pays[k], '*', a); }); });
+    } else if (ages.length > 1 && ages.length === terms.length){
+      ages.forEach(function(a, k){ pays.forEach(function(p){ add(terms[k], p, '*', a); }); });
+    } else {
+      terms.forEach(function(t){ pays.forEach(function(p){ add(t, p, '*', ages[0]); }); });
+      if (ages.length > 1) notes.push((i + 1) + '줄에 나이 범위가 ' + ages.length + '개 있어 첫 번째만 썼습니다 — 확인하세요');
+    }
+    evAdd('age', i); if (ts.length) evAdd('terms', i); if (ps.length) evAdd('pays', i);
+  });
+  if (!rules.length){ // 표 문맥을 못 찾으면 특약이 아닌 곳의 첫 나이 범위
+    let rd = false;
+    for (let i = 0; i < L.length; i++){
+      if (RE_TOP.test(L[i])) rd = /특약/.test(L[i]) && !/주계약/.test(L[i]);
+      const a = agesIn(L[i]); if (!rd && a.length){ rules.push({ kind: '*', term: '*', pay: '*', sex: '*', min: a[0].min, max: a[0].max, line: i + 1 }); evAdd('age', i); notes.push('가입나이 표를 찾지 못해 ' + (i + 1) + '줄의 나이 범위를 전체에 적용했습니다 — 확인하세요'); break; }
+    }
+  }
+  const seen = {};
+  P.rules = rules.filter(function(r){ const k = [r.kind, r.term, r.pay, r.sex].join('|'); if (seen[k]){ if (seen[k].min !== r.min || seen[k].max !== r.max) notes.push(r.line + '줄: ' + k.replace(/\|/g, ' · ') + ' 조합이 ' + seen[k].line + '줄과 겹쳐 앞의 값을 썼습니다'); return false; } seen[k] = r; return true; });
+  // 보험기간·납입기간 목록
+  let T = [], Pp = [], rd2 = false;
+  P.rules.forEach(function(r){ if (r.term !== '*') T.push(r.term); if (r.pay !== '*') Pp.push(r.pay); });
+  L.forEach(function(l, i){
+    if (RE_TOP.test(l)) rd2 = /특약/.test(l) && !/주계약/.test(l);
+    if (rd2) return;
+    const noAge = !agesIn(l).length;
+    if (/보험\s*기간/.test(l)){ const t = termsIn(l, noAge); if (t.length){ T = T.concat(t); evAdd('terms', i); } }
+    if (/납입\s*기간/.test(l)){ const p = paysIn(l, noAge && !/보험\s*기간/.test(l)); if (p.length){ Pp = Pp.concat(p); evAdd('pays', i); } }
+  });
+  P.terms = sortTerms(uniq(T)); P.pays = sortPays(uniq(Pp));
+  // 납입주기
+  let C = [];
+  L.forEach(function(l, i){ if (/납입\s*(?:주기|방법)/.test(l)){ for (let j = i; j < Math.min(L.length, i + 3); j++){ const c = cyclesIn(L[j]); if (c.length){ C = C.concat(c); evAdd('cycles', j); } } } });
+  if (!C.length) L.forEach(function(l, i){ const c = cyclesIn(l).filter(function(x){ return x !== '일시납'; }); if (c.length){ C = C.concat(c); evAdd('cycles', i); } });
+  P.cycles = sortCycles(uniq(C));
+  if (P.pays.indexOf('일시납') >= 0 && P.cycles.indexOf('일시납') < 0) P.cycles.push('일시납');
+  // 가입금액
+  for (let i = 0; i < L.length; i++){
+    if (!/가입\s*금액|가입\s*한도/.test(L[i])) continue;
+    const seg = L.slice(i, Math.min(L.length, i + 3)).join(' '), am = amtsIn(seg);
+    if (!am.length) continue;
+    const um = /(\d[\d,]*\s*(?:억|천만|백만|십만|만)?\s*원)\s*단위/.exec(seg);
+    const unit = um ? amtsIn(um[1])[0] : null;
+    const am2 = am.filter(function(a){ return !unit || !um || a.i !== seg.indexOf(um[1]); });
+    const lo = seg.search(/최저|최소/), hi = seg.search(/최고|최대/);
+    const after = function(pos){ for (let k = 0; k < am2.length; k++) if (am2[k].i > pos) return am2[k].v; return null; };
+    if (lo >= 0) P.amtMin = after(lo); if (hi >= 0) P.amtMax = after(hi);
+    if (lo < 0 && hi < 0){ if (am2.length >= 2){ P.amtMin = am2[0].v; P.amtMax = am2[1].v; } else if (am2.length === 1){ if (/이상/.test(seg)) P.amtMin = am2[0].v; else P.amtMax = am2[0].v; } }
+    if (unit) P.amtUnit = unit.v;
+    evAdd('amt', i); break;
+  }
+  // 납입만기 최대 나이
+  L.forEach(function(l, i){ const m = /납입\s*만기\s*(?:나이|시\s*나이|시점)?[^\d]{0,20}?(\d{2,3})\s*세\s*(?:이하|까지|이내)/.exec(l); if (m && P.payEnd === ''){ P.payEnd = +m[1]; evAdd('payEnd', i); } });
+  // 특약
+  let R = [], rd3 = false;
+  L.forEach(function(l, i){
+    if (RE_TOP.test(l)) rd3 = /특약/.test(l) && !/주계약/.test(l);
+    if (!/특약/.test(l)) return;
+    l.split(/[,\t;|•ㆍ※]|\s{2,}|(?:^|\s)[-·]\s/).forEach(function(seg){
+      const re = /(\((?:무|유)\)\s*|무배당\s*)?([가-힣A-Za-z0-9ⅠⅡⅢⅣ·]+(?:\s[가-힣A-Za-z0-9ⅠⅡⅢⅣ·]+){0,3}?)\s*특약((?:\s*[ⅠⅡⅢⅣ])|(?:\s*\((?:갱신형|비갱신형|[^()]{1,8}형)\))|(?:\s*[0-9]+형))?/g; let m;
+      while ((m = re.exec(seg))){
+        const pre = (m[1] || '').trim(), core = m[2].trim();
+        if (!pre && !rd3) continue;
+        if (/(^|\s)(이|그|각|본|동|위|해당|모든|다른|주계약|및|또는|등|의무|선택|부가|제도성|이하|아래|다음|위의|이\s?보험)(\s|$)/.test(core)) continue;
+        if (/[은는을를이가의에로와과도]\s/.test(core + ' ') && !pre) continue;
+        if (core.replace(/[^가-힣]/g, '').length < 2) continue;
+        R.push((pre ? pre.replace(/\s+/g, '') : '') + core + '특약' + (m[3] || '').trim()); evAdd('riders', i);
+      }
+    });
+  });
+  P.riders = uniq(R).slice(0, 80);
+  // 기타 정보
+  const misc = [];
+  L.forEach(function(l, i){
+    if (/비갱신형/.test(l) && misc.indexOf('비갱신형') < 0){ misc.push('비갱신형'); evAdd('misc', i); }
+    else if (/갱신형/.test(l) && !/비갱신형/.test(l) && misc.indexOf('갱신형') < 0){ misc.push('갱신형'); evAdd('misc', i); }
+    if (/해약\s*환급금\s*미지급|무해지|저해지|해약\s*환급금\s*\d+\s*%/.test(l) && misc.indexOf('해약환급금 미지급·저해지형 있음') < 0){ misc.push('해약환급금 미지급·저해지형 있음'); evAdd('misc', i); }
+  });
+  if (misc.length) P.memo = '자동 확인: ' + misc.join(', ');
+  if (riderAges.length) notes.push('특약 부분의 나이 범위(' + riderAges.slice(0, 5).join(', ') + '줄' + (riderAges.length > 5 ? ' 외' : '') + ')는 주계약 규칙에 넣지 않았습니다');
+  P.notes = notes;
+  return P;
+}
+function termKey(t){ const i = termInfo(t); return !i ? 9e9 : i.life ? 8e9 : i.y ? i.y : 1e6 + i.a; }
+function payKey(p){ const i = payInfo(p); return !i ? 9e9 : i.single ? 0 : i.y ? i.y : i.a ? 1e6 + i.a : 8e9; }
+function sortTerms(a){ return a.slice().sort(function(x, y){ return termKey(x) - termKey(y); }); }
+function sortPays(a){ return a.slice().sort(function(x, y){ return payKey(x) - payKey(y); }); }
+const CYC_ORDER = ['월납', '2월납', '3월납', '6월납', '연납', '일시납'];
+function sortCycles(a){ return a.slice().sort(function(x, y){ const i = CYC_ORDER.indexOf(x), j = CYC_ORDER.indexOf(y); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); }); }
+function termInfo(t){ let m; if (!t || t === '*') return null; if (/종신/.test(t)) return { life: 1 }; if ((m = /(\d+)\s*세/.exec(t))) return { a: +m[1] }; if ((m = /(\d+)\s*년/.exec(t))) return { y: +m[1] }; return null; }
+function payInfo(p){ let m; if (!p || p === '*') return null; if (/일시/.test(p)) return { single: 1 }; if (/전기/.test(p)) return { full: 1 }; if ((m = /(\d+)\s*세/.exec(p))) return { a: +m[1] }; if ((m = /(\d+)\s*년/.exec(p))) return { y: +m[1] }; return null; }
+function blankProduct(){ return { name: '', ageKind: 'ins', kinds: [], terms: [], pays: [], cycles: [], sexes: ['남', '여'], rules: [], amtMin: '', amtMax: '', amtUnit: '', payEnd: '', riders: [], memo: '', ev: {}, notes: [] }; }
+
+/* ============ 상태 ============ */
+const KEY = 'devdict.testdata'; // 화면 설정만 저장 (문서·상품 조건은 저장하지 않음)
+let ui = { step: 'read', views: { bnd: 1, jump: 1, mid: 1, inner: 0, cyc: 1, amt: 1, bday: 1, rider: 0, bad: 0 }, pick: 'mid', cycMode: 'one', sexMode: 'all', generic: 1 };
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) ui = Object.assign(ui, s, { views: Object.assign(ui.views, s.views || {}) }); } catch (_) {}
+function saveUi(){ try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch (_) {} }
+let SRC = null;    // { name, kind, lines }
+let P = null;      // 상품 조건
+let dirty = false;
+let CDATE = todayD();
+let ROWS = [], shown = 300;
+
+/* ============ 화면: 단계 ============ */
+function setStep(s){
+  ui.step = s; saveUi();
+  document.querySelectorAll('#steps button').forEach(function(b){ b.classList.toggle('on', b.dataset.step === s); });
+  ['read', 'cond', 'gen', 'guide'].forEach(function(k){ $('s-' + k).hidden = k !== s; });
+  if (s === 'cond') renderCond();
+  if (s === 'gen') renderGen();
+  if (s === 'guide') renderGuide();
+  window.scrollTo(0, 0);
+}
+$('steps').addEventListener('click', function(e){ const b = e.target.closest('[data-step]'); if (b) setStep(b.dataset.step); });
+document.addEventListener('click', function(e){ const g = e.target.closest('[data-go]'); if (g) setStep(g.dataset.go); });
+
+/* ============ ① 읽기 ============ */
+function readMsg(cls, html){ $('readMsg').innerHTML = html ? '<div class="msg ' + cls + '">' + html + '</div>' : ''; }
+async function takeFile(f){
+  readMsg('info', '⏳ <b>' + esc(f.name) + '</b> 읽는 중…');
+  try {
+    const r = await readFileAny(f);
+    if (r.kind === 'JSON'){ loadSaved(r.json, f.name); return; }
+    const lines = r.lines.map(function(l){ return String(l).replace(/\s+$/, ''); });
+    const chars = lines.join('').replace(/\s/g, '').length;
+    if (chars < 5) throw new Error(r.kind === 'PDF' ? '글자를 거의 찾지 못했습니다. 스캔한 그림 PDF 이거나 DRM 일 수 있습니다. 내용을 복사해 붙여넣어 주세요.' : '읽은 글자가 거의 없습니다.');
+    takeText(lines, f.name, r.kind);
+  } catch (err){
+    readMsg('bad', '❌ <b>' + esc(f.name) + '</b> — ' + esc(err && err.message || err));
+  }
+}
+function takeText(lines, name, kind){
+  if (dirty && P && !confirm('지금 고친 상품 조건이 저장되지 않았습니다. 새 문서로 바꿀까요?')) return;
+  SRC = { name: name, kind: kind, lines: lines };
+  P = parseDoc(lines); dirty = true;
+  readMsg('', '');
+  renderReadSum();
+  setStep('cond');
+}
+function renderReadSum(){
+  if (!SRC || !P){ $('readSum').hidden = true; return; }
+  const cnt = function(a){ return a && a.length ? a.length + '개' : '<span style="color:var(--bad)">못 찾음</span>'; };
+  $('readSum').hidden = false;
+  $('readSum').innerHTML = '<h3>✅ 읽었습니다 <small>' + esc(SRC.name) + ' · ' + esc(SRC.kind) + ' · ' + SRC.lines.length.toLocaleString() + '줄</small></h3>'
+    + '<div class="sumgrid"><div><b>상품명</b>' + (esc(P.name) || '—') + '</div><div><b>가입나이 규칙</b>' + cnt(P.rules) + '</div><div><b>보험기간</b>' + (P.terms.join(', ') || cnt(P.terms)) + '</div><div><b>납입기간</b>' + (P.pays.join(', ') || cnt(P.pays)) + '</div><div><b>납입주기</b>' + (P.cycles.join(', ') || cnt(P.cycles)) + '</div><div><b>특약</b>' + cnt(P.riders) + '</div></div>'
+    + '<div class="row"><button class="pbtn" data-go="cond">② 상품 조건 확인하기 →</button><span class="foot" style="margin:0">자동으로 찾은 값이라 틀릴 수 있습니다. ②에서 원문과 나란히 보며 고치세요.</span></div>';
+}
+$('pick').onclick = function(){ $('file').value = ''; $('file').click(); };
+$('file').onchange = function(){ if (this.files[0]) takeFile(this.files[0]); };
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(function(t){ drop.addEventListener(t, function(e){ e.preventDefault(); drop.classList.add('over'); }); });
+['dragleave', 'drop'].forEach(function(t){ drop.addEventListener(t, function(e){ e.preventDefault(); drop.classList.remove('over'); }); });
+drop.addEventListener('drop', function(e){ const f = e.dataTransfer.files[0]; if (f) takeFile(f); });
+document.addEventListener('dragover', function(e){ e.preventDefault(); });
+document.addEventListener('drop', function(e){ if (!e.target.closest('#drop')){ e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f){ setStep('read'); takeFile(f); } } });
+$('readPaste').onclick = function(){ const t = $('paste').value; if (!t.trim()){ toast('붙여넣은 내용이 없습니다'); return; } takeText(t.split(/\r\n?|\n/), '붙여넣은 내용', 'TEXT'); };
+$('sample').onclick = function(){ takeText(SAMPLE.split('\n'), '예시 사업방법서 (가상 상품)', 'TEXT'); };
+$('blank').onclick = function(){ SRC = null; P = blankProduct(); P.rules = [{ kind: '*', term: '*', pay: '*', sex: '*', min: 15, max: 60, line: 0 }]; dirty = true; renderCond(); };
+
+/* ============ ② 상품 조건 ============ */
+const EVC = { name: 'misc', ageKind: 'misc', kinds: 'misc', terms: 'term', pays: 'pay', cycles: 'cyc', amt: 'amt', payEnd: 'misc', riders: 'rider', misc: 'misc', age: 'age', rider: 'rider' };
+function renderCond(){
+  $('condEmpty').hidden = !!P; $('condBody').hidden = !P;
+  updateCounts();
+  if (!P) return;
+  $('c_name').value = P.name; $('c_ageKind').value = P.ageKind;
+  $('c_kinds').value = P.kinds.join('\n'); $('c_terms').value = P.terms.join('\n'); $('c_pays').value = P.pays.join('\n'); $('c_cycles').value = P.cycles.join('\n');
+  $('c_sexM').checked = P.sexes.indexOf('남') >= 0; $('c_sexF').checked = P.sexes.indexOf('여') >= 0;
+  $('c_amtMin').value = P.amtMin; $('c_amtMax').value = P.amtMax; $('c_amtUnit').value = P.amtUnit; $('c_payEnd').value = P.payEnd;
+  $('c_riders').value = P.riders.join('\n'); $('c_memo').value = P.memo || '';
+  document.querySelectorAll('.evs').forEach(function(s){ s.innerHTML = evBtns(P.ev[s.dataset.ev]); });
+  $('reparse').hidden = !SRC;
+  renderRules(); renderCondWarn(); renderSrc();
+}
+function evBtns(arr){ if (!arr || !arr.length || !SRC) return ''; return arr.slice(0, 4).map(function(n){ return '<button class="ev" data-line="' + n + '" title="원문 ' + n + '줄 보기">' + n + '줄</button>'; }).join(' ') + (arr.length > 4 ? ' <span class="hint">외 ' + (arr.length - 4) + '</span>' : ''); }
+function opts(list, cur, allLabel){
+  const vals = ['*'].concat(list); if (cur && vals.indexOf(cur) < 0) vals.push(cur);
+  return vals.map(function(v){ return '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + (v === '*' ? allLabel : esc(v)) + (list.indexOf(v) < 0 && v !== '*' ? ' ⚠' : '') + '</option>'; }).join('');
+}
+function renderRules(){
+  if (!P.rules.length){ $('rules').innerHTML = '<tr><td colspan="8" class="empty">가입나이 규칙이 없습니다. ＋ 행 추가로 넣어 주세요.</td></tr>'; return; }
+  $('rules').innerHTML = P.rules.map(function(r, i){
+    const bad = !(r.min !== '' && r.max !== '' && +r.min <= +r.max);
+    return '<tr' + (bad ? ' class="bad"' : '') + '><td><select data-r="' + i + '" data-f="kind">' + opts(P.kinds, r.kind, '전체') + '</select></td>'
+      + '<td><select data-r="' + i + '" data-f="term">' + opts(P.terms, r.term, '전체') + '</select></td>'
+      + '<td><select data-r="' + i + '" data-f="pay">' + opts(P.pays, r.pay, '전체') + '</select></td>'
+      + '<td><select data-r="' + i + '" data-f="sex">' + ['*', '남', '여'].map(function(v){ return '<option value="' + v + '"' + (r.sex === v ? ' selected' : '') + '>' + (v === '*' ? '전체' : v) + '</option>'; }).join('') + '</select></td>'
+      + '<td><input class="n" data-r="' + i + '" data-f="min" value="' + esc(r.min) + '" inputmode="numeric"></td><td><input class="n" data-r="' + i + '" data-f="max" value="' + esc(r.max) + '" inputmode="numeric"></td>'
+      + '<td>' + (r.line && SRC ? '<button class="ev" data-line="' + r.line + '">' + r.line + '줄</button>' : '') + '</td>'
+      + '<td><button class="mini" data-del="' + i + '" title="이 행 지우기">✕</button></td></tr>';
+  }).join('');
+}
+function condProblems(){
+  const w = [];
+  if (!P.rules.length) w.push(['bad', '가입나이 규칙이 없습니다 — 테스트데이터를 만들 수 없습니다.']);
+  P.rules.forEach(function(r, i){ if (!(r.min !== '' && r.max !== '' && +r.min <= +r.max)) w.push(['bad', (i + 1) + '번째 규칙의 최저·최고 나이를 확인하세요.']); });
+  if (!P.terms.length) w.push(['warn', '보험기간을 찾지 못했습니다 — 넣으면 만기일과 납입 조건을 계산합니다.']);
+  if (!P.pays.length) w.push(['warn', '납입기간을 찾지 못했습니다.']);
+  if (!P.cycles.length) w.push(['warn', '납입주기를 찾지 못했습니다 — 비워 두면 "월납"으로 만듭니다.']);
+  if (!P.sexes.length) w.push(['bad', '성별을 하나 이상 고르세요.']);
+  const T = P.terms, Pp = P.pays, K = P.kinds;
+  P.rules.forEach(function(r){ if ((r.term !== '*' && T.indexOf(r.term) < 0) || (r.pay !== '*' && Pp.indexOf(r.pay) < 0) || (r.kind !== '*' && K.indexOf(r.kind) < 0)){ if (!w.some(function(x){ return /목록에 없는/.test(x[1]); })) w.push(['warn', '규칙에 목록에 없는 값(⚠ 표시)이 있습니다. 위 목록에 넣거나 규칙을 고치세요.']); } });
+  return w;
+}
+function renderCondWarn(){
+  const w = condProblems().map(function(x){ return '<div class="msg ' + x[0] + '">' + esc(x[1]) + '</div>'; });
+  (P.notes || []).forEach(function(n){ w.push('<div class="msg info">ℹ️ ' + esc(n) + '</div>'); });
+  if (SRC) w.unshift('<div class="msg info">🔍 원문에서 자동으로 찾은 값입니다. 오른쪽 원문의 색 표시와 <b>n줄</b> 단추로 근거를 확인하고 틀린 곳을 고치세요. 다 고쳤으면 <b>💾 상품 조건 저장</b>으로 남겨 두세요.</div>');
+  $('condWarn').innerHTML = w.join('');
+}
+function renderSrc(){
+  $('srcName').textContent = SRC ? SRC.name + ' · ' + SRC.lines.length.toLocaleString() + '줄' : '';
+  if (!SRC){ $('srcBody').innerHTML = '<div class="empty">원문이 없습니다' + (P && P.fromFile ? ' (원문 없이 저장된 상품 조건 파일)' : '') + '.</div>'; return; }
+  const mark = {};
+  Object.keys(P.ev).forEach(function(k){ (P.ev[k] || []).forEach(function(n){ if (!mark[n]) mark[n] = EVC[k] || 'misc'; }); });
+  P.rules.forEach(function(r){ if (r.line) mark[r.line] = 'age'; });
+  const q = $('srcQ').value.trim();
+  const re = q ? new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi') : null;
+  $('srcBody').innerHTML = SRC.lines.map(function(l, i){
+    const n = i + 1, c = mark[n];
+    let t = esc(l.replace(/\t/g, '  ⇥ '));
+    if (re) t = t.replace(re, '<mark>$1</mark>');
+    return '<div class="ln' + (c ? ' e e-' + c : '') + '" id="L' + n + '"><span class="no">' + n + '</span><span>' + (t || ' ') + '</span></div>';
+  }).join('');
+}
+function gotoLine(n){
+  const el = $('L' + n); if (!el) return;
+  const body = $('srcBody'); body.scrollTop = el.offsetTop - body.offsetTop - body.clientHeight / 3;
+  if (window.innerWidth <= 1000) el.scrollIntoView({ block: 'center' });
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+}
+let srcHit = 0;
+$('srcQ').addEventListener('input', function(){ clearTimeout(this.t); this.t = setTimeout(function(){ srcHit = 0; renderSrc(); const m = $('srcBody').querySelector('mark'); if (m) gotoLine(+m.closest('.ln').id.slice(1)); }, 200); });
+$('srcNext').onclick = function(){ const ms = $('srcBody').querySelectorAll('mark'); if (!ms.length) return; srcHit = (srcHit + 1) % ms.length; gotoLine(+ms[srcHit].closest('.ln').id.slice(1)); };
+$('s-cond').addEventListener('click', function(e){
+  const l = e.target.closest('[data-line]'); if (l){ gotoLine(+l.dataset.line); return; }
+  const d = e.target.closest('[data-del]'); if (d){ P.rules.splice(+d.dataset.del, 1); changed(); renderRules(); return; }
+});
+$('addRule').onclick = function(){ const last = P.rules[P.rules.length - 1]; P.rules.push(last ? Object.assign({}, last, { line: 0 }) : { kind: '*', term: '*', pay: '*', sex: '*', min: 15, max: 60, line: 0 }); changed(); renderRules(); };
+const lines = function(v){ return uniq(v.split(/\n|,/).map(function(s){ return s.trim(); }).filter(Boolean)); };
+const num = function(v){ v = String(v).replace(/,/g, '').trim(); return v === '' || !isFinite(+v) ? '' : +v; };
+$('s-cond').addEventListener('input', function(e){
+  const t = e.target, id = t.id;
+  if (t.dataset.r !== undefined){ const r = P.rules[+t.dataset.r], f = t.dataset.f; r[f] = f === 'min' || f === 'max' ? num(t.value) : t.value; t.closest('tr').classList.toggle('bad', !(r.min !== '' && r.max !== '' && +r.min <= +r.max)); changed(); return; }
+  if (id === 'c_name') P.name = t.value.trim();
+  else if (id === 'c_kinds'){ P.kinds = lines(t.value); }
+  else if (id === 'c_terms'){ P.terms = lines(t.value); }
+  else if (id === 'c_pays'){ P.pays = lines(t.value); }
+  else if (id === 'c_cycles'){ P.cycles = lines(t.value); }
+  else if (id === 'c_amtMin') P.amtMin = num(t.value);
+  else if (id === 'c_amtMax') P.amtMax = num(t.value);
+  else if (id === 'c_amtUnit') P.amtUnit = num(t.value);
+  else if (id === 'c_payEnd') P.payEnd = num(t.value);
+  else if (id === 'c_riders') P.riders = lines(t.value);
+  else if (id === 'c_memo') P.memo = t.value;
+  else return;
+  changed();
+  if (/c_(kinds|terms|pays)/.test(id)){ clearTimeout(this.rt); this.rt = setTimeout(renderRules, 400); }
+});
+$('s-cond').addEventListener('change', function(e){
+  const id = e.target.id;
+  if (id === 'c_ageKind'){ P.ageKind = e.target.value; changed(); }
+  else if (id === 'c_sexM' || id === 'c_sexF'){ P.sexes = [$('c_sexM').checked ? '남' : '', $('c_sexF').checked ? '여' : ''].filter(Boolean); changed(); }
+  else if (e.target.dataset.r !== undefined) renderRules();
+});
+function changed(){ dirty = true; updateCounts(); clearTimeout(changed.t); changed.t = setTimeout(renderCondWarn, 300); }
+function updateCounts(){ $('condCnt').textContent = P ? '· 규칙 ' + P.rules.length : ''; }
+$('reparse').onclick = function(){ if (!SRC) return; if (!confirm('원문에서 다시 추출합니다. 고친 내용은 사라집니다. 계속할까요?')) return; P = parseDoc(SRC.lines); dirty = true; renderCond(); toast('다시 추출했습니다'); };
+
+/* 저장·열기 */
+function stamp(){ const d = new Date(); return d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()); }
+$('saveCond').onclick = function(){
+  const withSrc = SRC ? confirm('원문도 함께 저장할까요?\n\n[확인] 원문 포함 — 다음에 열어도 근거 줄을 볼 수 있음\n[취소] 상품 조건만 저장') : false;
+  const o = { app: 'bys-test-data', ver: 1, savedAt: new Date().toISOString(), product: P, source: withSrc ? { name: SRC.name, kind: SRC.kind, lines: SRC.lines } : null };
+  const name = '상품조건_' + ((P.name || '이름없음').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40)) + '_' + stamp() + '.json';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  dirty = false; toast(name + ' 으로 저장했습니다');
+};
+function loadSaved(o, fname){
+  if (dirty && P && !confirm('지금 고친 상품 조건이 저장되지 않았습니다. 파일의 내용으로 바꿀까요?')) { readMsg('', ''); return; }
+  const p = Object.assign(blankProduct(), o.product || {}); p.ev = p.ev || {}; p.notes = []; p.fromFile = true;
+  P = p; SRC = o.source && o.source.lines ? { name: o.source.name, kind: o.source.kind, lines: o.source.lines } : null; dirty = false;
+  readMsg('ok', '✅ 상품 조건 파일 <b>' + esc(fname) + '</b> 을(를) 열었습니다' + (SRC ? ' (원문 포함)' : '') + '.');
+  renderReadSum(); setStep('gen');
+}
+window.addEventListener('beforeunload', function(e){ if (dirty && P){ e.preventDefault(); e.returnValue = ''; } });
+
+/* ============ ③ 테스트데이터 ============ */
+function kindKey(x){ const m = /(\d+)\s*종/.exec(x || ''); return m ? m[1] + '종' : x; }
+function findRule(k, t, p, s){
+  let best = null, bs = -1;
+  P.rules.forEach(function(r){
+    if (r.min === '' || r.max === '' || +r.min > +r.max) return;
+    const okK = r.kind === '*' || !k || kindKey(r.kind) === kindKey(k), okT = r.term === '*' || !t || r.term === t, okP = r.pay === '*' || !p || r.pay === p, okS = r.sex === '*' || r.sex === s;
+    if (!(okK && okT && okP && okS)) return;
+    const sc = (r.kind !== '*') + (r.term !== '*') + (r.pay !== '*') + (r.sex !== '*');
+    if (sc > bs){ bs = sc; best = r; }
+  });
+  return best;
+}
+function cyclesFor(p){
+  const pi = payInfo(p), cs = P.cycles.length ? P.cycles : ['월납'];
+  if (pi && pi.single) return ['일시납'];
+  const r = cs.filter(function(c){ return c !== '일시납'; });
+  return r.length ? r : ['월납'];
+}
+function check(cb, a, amt){ // 비어 있으면 정상
+  const why = [], r = cb.rule, T = termInfo(cb.term), Pi = payInfo(cb.pay);
+  if (!r) return ['사업방법서에 없는 조합'];
+  if (a < 0) return ['계약일에 아직 태어나지 않음'];
+  if (a < +r.min) why.push('가입나이 미달 (최저 ' + r.min + '세)');
+  if (a > +r.max) why.push('가입나이 초과 (최고 ' + r.max + '세)');
+  if (ui.generic){
+    if (T && T.a && a >= T.a) why.push('만기 나이(' + T.a + '세) 이상');
+    if (Pi && Pi.y && T && T.y && Pi.y > T.y) why.push('납입기간이 보험기간보다 김');
+    if (Pi && Pi.y && T && T.a && a + Pi.y > T.a) why.push('납입 끝 나이 ' + (a + Pi.y) + '세 > 만기 ' + T.a + '세');
+    if (Pi && Pi.a && a >= Pi.a) why.push('이미 납입 만기 나이(' + Pi.a + '세)');
+    if (Pi && Pi.a && T && T.a && Pi.a > T.a) why.push('납입 만기 나이 > 보험 만기 나이');
+    if (Pi && Pi.a && T && T.y && Pi.a > a + T.y) why.push('납입 만기 나이(' + Pi.a + '세)가 보험 만기(' + (a + T.y) + '세) 뒤');
+  }
+  if (P.payEnd !== ''){
+    const end = Pi ? (Pi.y ? a + Pi.y : Pi.a ? Pi.a : Pi.full ? (T && T.a ? T.a : T && T.y ? a + T.y : null) : Pi.single ? a : null) : null;
+    if (end !== null && end > +P.payEnd) why.push('납입만기 나이 ' + end + '세 > 한도 ' + P.payEnd + '세');
+  }
+  if (amt !== '' && amt != null){
+    if (P.amtMin !== '' && amt < +P.amtMin) why.push('가입금액 최저 미만');
+    if (P.amtMax !== '' && amt > +P.amtMax) why.push('가입금액 최고 초과');
+    if (P.amtUnit !== '' && +P.amtUnit > 0 && Math.abs(amt / +P.amtUnit - Math.round(amt / +P.amtUnit)) > 1e-9) why.push('가입 단위(' + P.amtUnit + '만원) 아님');
+  }
+  return uniq(why);
+}
+function generate(){
+  const C = CDATE, kind = P.ageKind, V = ui.views, out = [], warn = [];
+  const kinds = P.kinds.length ? P.kinds : [''], terms = P.terms.length ? P.terms : [''], pays = P.pays.length ? P.pays : [''];
+  const sexes = P.sexes.length ? P.sexes : ['남', '여'];
+  const baseAmt = $('g_amt').value.trim() !== '' ? num($('g_amt').value) : (P.amtMin !== '' ? +P.amtMin : '');
+  const combos = [], bad = [];
+  let alt = 0;
+  kinds.forEach(function(k){ terms.forEach(function(t){ pays.forEach(function(p){
+    const ss = ui.sexMode === 'alt' && sexes.length > 1 ? [sexes[alt++ % sexes.length]] : sexes;
+    ss.forEach(function(s){
+      const r = findRule(k, t, p, s);
+      if (!r){ bad.push({ kind: k, term: t, pay: p, sex: s, rule: null }); return; }
+      const cb = { kind: k, term: t, pay: p, sex: s, rule: r };
+      let lo = null, hi = null;
+      for (let a = +r.min; a <= +r.max; a++) if (!check(cb, a, '').length){ if (lo === null) lo = a; hi = a; }
+      cb.lo = lo; cb.hi = hi;
+      combos.push(cb);
+    });
+  }); }); });
+  if (!combos.length && !bad.length) return { rows: [], warn: ['만들 조합이 없습니다.'] };
+  function birthFor(a){ const r = birthRange(kind, C, a); const f = r.from.n, t = r.to.n; return ui.pick === 'from' ? f : ui.pick === 'to' ? t : ui.pick === 'rand' ? f + Math.floor(Math.random() * (t - f + 1)) : Math.floor((f + t) / 2); }
+  function add(view, cb, age, birthN, cyc, extra){
+    extra = extra || {};
+    if (age !== null && age < 0) return;
+    const bn = birthN != null ? birthN : birthFor(age), b = DN(bn);
+    if (b.n > C.n) return;
+    const a = ageOf(kind, b, C), amt = extra.amt !== undefined ? extra.amt : baseAmt;
+    const why = check(cb, a, amt);
+    if (extra.why) why.unshift(extra.why);
+    const rg = birthRange(kind, C, a), T = termInfo(cb.term), Pi = payInfo(cb.pay);
+    const mat = !T ? '' : T.life ? '종신' : T.y ? fmt(addYears(C, T.y)) : fmt(addYears(C, T.a - a));
+    const pend = !Pi ? '' : Pi.single ? fmt(C) : Pi.full ? mat : Pi.y ? fmt(addYears(C, Pi.y)) : fmt(addYears(C, Pi.a - a));
+    out.push({ ok: !why.length, view: view, kind: cb.kind, term: cb.term, pay: cb.pay, cyc: cyc, sex: cb.sex, cdate: fmt(C), age: a, birth: fmt(b), rrn: rrn7(b, cb.sex),
+      range: fmt(rg.from) + ' ~ ' + fmt(rg.to), next: fmt(nextChange(kind, b, C)), amt: amt === '' ? '' : amt, rider: extra.rider || '', mat: mat, pend: pend, why: why.join(' · ') });
+  }
+  const J = jname(kind);
+  combos.forEach(function(cb){
+    const cycs = cyclesFor(cb.pay), cycList = ui.cycMode === 'all' ? cycs : [cycs[0]];
+    const r = cb.rule;
+    if (cb.lo === null){ cycList.forEach(function(c){ add('조합 자체가 불가', cb, +r.min, null, c); }); return; }
+    const lo = cb.lo, hi = cb.hi, cut = function(a, b){ return a !== b ? ' (규칙 ' + b + '세 → 조건상 ' + a + '세)' : ''; };
+    const mid = Math.round((lo + hi) / 2);
+    cycList.forEach(function(c){
+      if (V.bnd){ add('최저 가입나이' + cut(lo, +r.min), cb, lo, null, c); add('최고 가입나이' + cut(hi, +r.max), cb, hi, null, c); if (lo - 1 >= 0) add('최저 −1세', cb, lo - 1, null, c); add('최고 +1세', cb, hi + 1, null, c); }
+      if (V.inner){ if (lo + 1 < hi) add('최저 +1세', cb, lo + 1, null, c); if (hi - 1 > lo) add('최고 −1세', cb, hi - 1, null, c); }
+      if (V.mid && mid !== lo && mid !== hi) add('대표 나이', cb, mid, null, c);
+      if (V.jump){
+        const rh = birthRange(kind, C, hi), rl = birthRange(kind, C, lo);
+        add('최고나이 · 계약일이 ' + J + ' 전날', cb, null, rh.from.n, c);
+        add('최고나이 · 계약일이 ' + J + ' 당일 (한 살 많아짐)', cb, null, rh.from.n - 1, c);
+        add('최저나이 · 계약일이 ' + J + ' 당일', cb, null, rl.to.n, c);
+        if (rl.to.n + 1 <= C.n) add('최저나이 · 계약일이 ' + J + ' 전날 (한 살 적음)', cb, null, rl.to.n + 1, c);
+      }
+    });
+    if (V.cyc && ui.cycMode !== 'all') cycs.slice(1).forEach(function(c){ add('납입주기 ' + c, cb, mid, null, c); });
+  });
+  const okc = combos.filter(function(c){ return c.lo !== null; });
+  if (okc.length){
+    const cb = okc[0], mid = Math.round((cb.lo + cb.hi) / 2), c0 = cyclesFor(cb.pay)[0];
+    if (V.amt){
+      if (P.amtMin === '' && P.amtMax === '') warn.push('가입금액 최저·최고가 없어 가입금액 경계 케이스를 만들지 않았습니다.');
+      const u = P.amtUnit !== '' && +P.amtUnit > 0 ? +P.amtUnit : 1;
+      if (P.amtMin !== ''){ add('가입금액 최저', cb, mid, null, c0, { amt: +P.amtMin }); add('가입금액 최저 − ' + u + '만원', cb, mid, null, c0, { amt: Math.round((+P.amtMin - u) * 1e4) / 1e4 }); }
+      if (P.amtMax !== ''){ add('가입금액 최고', cb, mid, null, c0, { amt: +P.amtMax }); add('가입금액 최고 + ' + u + '만원', cb, mid, null, c0, { amt: Math.round((+P.amtMax + u) * 1e4) / 1e4 }); }
+      if (P.amtUnit !== '' && +P.amtUnit > 1 && P.amtMin !== '') add('가입 단위가 아닌 금액', cb, mid, null, c0, { amt: +P.amtMin + +P.amtUnit / 2 });
+    }
+    if (V.bday){
+      let found29 = null, found31 = null;
+      for (let a = cb.lo; a <= cb.hi && (!found29 || !found31); a++){
+        const r = birthRange(kind, C, a);
+        for (let n = r.from.n; n <= r.to.n; n++){ const d = DN(n); if (!found29 && d.m === 2 && d.d === 29) found29 = n; if (!found31 && d.d === 31) found31 = n; }
+      }
+      if (found29 !== null) add('2월 29일생', cb, null, found29, c0); else warn.push('가입나이 안에 2월 29일생이 없어 그 케이스는 뺐습니다.');
+      if (found31 !== null) add('31일생', cb, null, found31, c0);
+    }
+    if (V.rider){ if (!P.riders.length) warn.push('특약 목록이 비어 있습니다.'); P.riders.forEach(function(rd){ add('특약 부가', cb, mid, null, c0, { rider: rd }); }); }
+  }
+  if (V.bad){
+    if (!bad.length) warn.push('사업방법서에 없는 조합이 없습니다 (모든 조합에 규칙이 있음).');
+    const all = P.rules.filter(function(r){ return r.min !== '' && r.max !== ''; }), mid = all.length ? Math.round((Math.min.apply(null, all.map(function(r){ return +r.min; })) + Math.max.apply(null, all.map(function(r){ return +r.max; }))) / 2) : 40;
+    bad.slice(0, 200).forEach(function(cb){ add('사업방법서에 없는 조합', cb, mid, null, cyclesFor(cb.pay)[0]); });
+  }
+  if (!okc.length && combos.length) warn.push('정상 가입이 되는 조합이 없습니다. ② 의 규칙을 확인하세요.');
+  return { rows: out, warn: warn, combos: combos.length, bad: bad.length };
+}
+const COLS = [['no', 'No'], ['res', '결과'], ['view', '테스트 관점'], ['kind', '종'], ['term', '보험기간'], ['pay', '납입기간'], ['cyc', '납입주기'], ['sex', '성별'], ['cdate', '계약일'], ['age', '나이'], ['birth', '생년월일'], ['rrn', '주민번호 앞 7자리'], ['range', '같은 나이 생년월일 구간'], ['next', '나이 바뀌는 날'], ['amt', '가입금액(만원)'], ['rider', '특약'], ['mat', '만기일'], ['pend', '납입만기일'], ['why', '기대 결과·사유']];
+function cell(r, k, i){
+  if (k === 'no') return 'TC-' + String(i + 1).padStart(4, '0');
+  if (k === 'res') return r.ok ? '정상' : '불가';
+  if (k === 'why') return r.ok ? '가입 가능' : '가입 불가: ' + r.why;
+  if (k === 'amt') return r.amt === '' ? '' : String(r.amt);
+  return r[k] == null ? '' : String(r[k]);
+}
+let GF = { res: '', view: '', q: '' };
+function filteredRows(){
+  const q = GF.q.toLowerCase();
+  return ROWS.map(function(r, i){ r.i = i; return r; }).filter(function(r){
+    if (GF.res === 'ok' && !r.ok) return false; if (GF.res === 'ng' && r.ok) return false;
+    if (GF.view && r.view.indexOf(GF.view) !== 0) return false;
+    if (q && [r.kind, r.term, r.pay, r.cyc, r.sex, r.view, r.birth, r.rrn, r.why, r.rider, String(r.age)].join(' ').toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+}
+function renderGen(){
+  const ok = !!P && P.rules.length > 0;
+  $('genEmpty').hidden = ok; $('genBody').hidden = !ok;
+  if (!ok){ $('genCnt').textContent = ''; return; }
+  $('g_cdate').value = fmt(CDATE);
+  document.querySelectorAll('#s-gen [data-v]').forEach(function(c){ c.checked = !!ui.views[c.dataset.v]; });
+  $('g_pick').value = ui.pick; $('g_cycMode').value = ui.cycMode; $('g_sexMode').value = ui.sexMode; $('g_generic').checked = !!ui.generic;
+  if (!$('g_amt').dataset.touched) $('g_amt').value = '';
+  $('g_amt').placeholder = P.amtMin !== '' ? '최저 ' + P.amtMin : '비움';
+  regen();
+}
+function regen(){
+  const probs = condProblems().filter(function(x){ return x[0] === 'bad'; });
+  const g = generate();
+  ROWS = g.rows; shown = 300;
+  const w = probs.map(function(x){ return '<div class="msg bad">' + esc(x[1]) + '</div>'; }).concat((g.warn || []).map(function(x){ return '<div class="msg warn">' + esc(x) + '</div>'; }));
+  w.unshift('<div class="msg info">📌 <b>' + esc(P.name || '상품') + '</b> · ' + kname(P.ageKind) + ' 기준 · 계약일 ' + fmt(CDATE) + ' (' + dow(CDATE) + ') · 조합 ' + (g.combos || 0) + '개' + (g.bad ? ' · 사업방법서에 없는 조합 ' + g.bad + '개는 뺌' : '') + '</div>');
+  $('genWarn').innerHTML = w.join('');
+  $('genCnt').textContent = ROWS.length ? '· ' + ROWS.length.toLocaleString() + '건' : '';
+  renderRows();
+}
+function renderRows(){
+  const rows = filteredRows(), okN = ROWS.filter(function(r){ return r.ok; }).length;
+  const views = uniq(ROWS.map(function(r){ return r.view.replace(/ \(.*$/, '').replace(/ · .*$/, ''); }));
+  $('gres').innerHTML = '<span class="tag">전체 <b>' + ROWS.length.toLocaleString() + '</b>건</span><span class="tag ok">정상 ' + okN + '</span><span class="tag bad">불가 ' + (ROWS.length - okN) + '</span>'
+    + '<select class="in" id="f_res" style="width:auto"><option value="">결과 전체</option><option value="ok"' + (GF.res === 'ok' ? ' selected' : '') + '>정상만</option><option value="ng"' + (GF.res === 'ng' ? ' selected' : '') + '>불가만</option></select>'
+    + '<select class="in" id="f_view" style="width:auto"><option value="">관점 전체</option>' + views.map(function(v){ return '<option' + (GF.view === v ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + '</select>'
+    + '<input class="in" id="f_q" placeholder="찾기 (예: 20년납, 여, 1종)" value="' + esc(GF.q) + '" style="width:200px">'
+    + '<span class="spacer"></span><button class="sbtn" id="g_copy">📋 표 복사 (엑셀 붙여넣기)</button><button class="pbtn" id="g_csv">⬇ CSV 내려받기</button>';
+  const ageH = kname(P.ageKind), jH = jname(P.ageKind);
+  const head = COLS.map(function(c){ return '<th>' + (c[0] === 'age' ? ageH : c[0] === 'next' ? '다음 ' + jH : c[1]) + '</th>'; }).join('');
+  const body = rows.slice(0, shown).map(function(r){
+    return '<tr>' + COLS.map(function(c){
+      const v = cell(r, c[0], r.i);
+      if (c[0] === 'res') return '<td><span class="res ' + (r.ok ? 'ok' : 'ng') + '">' + v + '</span></td>';
+      if (c[0] === 'why') return '<td class="w">' + (r.ok ? '<span style="color:var(--ok)">가입 가능</span>' : '<span style="color:var(--bad)">' + esc(r.why) + '</span>') + '</td>';
+      return '<td' + (/^(no|cdate|birth|rrn|range|next|mat|pend|age|amt)$/.test(c[0]) ? ' class="m"' : '') + '>' + esc(v) + '</td>';
+    }).join('') + '</tr>';
+  }).join('');
+  $('gtable').innerHTML = rows.length ? '<table class="dt"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table>' + (rows.length > shown ? '<div class="more"><button class="sbtn" id="g_more">' + (rows.length - shown).toLocaleString() + '건 더 보기</button></div>' : '') : '<div class="empty">조건에 맞는 케이스가 없습니다.</div>';
+}
+function tsvOf(rows){
+  const h = COLS.map(function(c){ return c[0] === 'age' ? kname(P.ageKind) : c[0] === 'next' ? '다음 ' + jname(P.ageKind) : c[1]; });
+  const q = function(v){ v = String(v); return /[\t\n"]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  return [h.join('\t')].concat(rows.map(function(r){ return COLS.map(function(c){ return q(cell(r, c[0], r.i)); }).join('\t'); })).join('\n');
+}
+function csvOf(rows){
+  const h = COLS.map(function(c){ return c[0] === 'age' ? kname(P.ageKind) : c[0] === 'next' ? '다음 ' + jname(P.ageKind) : c[1]; });
+  const q = function(v){ v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  return '\uFEFF' + [h.map(q).join(',')].concat(rows.map(function(r){ return COLS.map(function(c){ return q(cell(r, c[0], r.i)); }).join(','); })).join('\r\n');
+}
+$('s-gen').addEventListener('click', function(e){
+  const id = e.target.id;
+  if (id === 'g_more'){ shown += 1000; renderRows(); }
+  else if (id === 'g_copy'){ const r = filteredRows(); copyText(tsvOf(r), r.length + '건을 복사했습니다 — 엑셀에 붙여넣으세요'); }
+  else if (id === 'g_csv'){
+    const r = filteredRows(), name = '테스트데이터_' + ((P.name || '상품').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40)) + '_' + fmt(CDATE).replace(/-/g, '') + '.csv';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csvOf(r)], { type: 'text/csv' })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast(name + ' (' + r.length + '건)');
+  }
+});
+$('s-gen').addEventListener('change', function(e){
+  const t = e.target;
+  if (t.dataset.v){ ui.views[t.dataset.v] = t.checked ? 1 : 0; saveUi(); regen(); }
+  else if (t.id === 'g_cdate'){ const d = parseISO(t.value); if (d){ CDATE = d; regen(); } }
+  else if (t.id === 'g_pick'){ ui.pick = t.value; saveUi(); regen(); }
+  else if (t.id === 'g_cycMode'){ ui.cycMode = t.value; saveUi(); regen(); }
+  else if (t.id === 'g_sexMode'){ ui.sexMode = t.value; saveUi(); regen(); }
+  else if (t.id === 'g_generic'){ ui.generic = t.checked ? 1 : 0; saveUi(); regen(); }
+  else if (t.id === 'f_res'){ GF.res = t.value; shown = 300; renderRows(); }
+  else if (t.id === 'f_view'){ GF.view = t.value; shown = 300; renderRows(); }
+});
+$('s-gen').addEventListener('input', function(e){
+  const t = e.target;
+  if (t.id === 'g_amt'){ t.dataset.touched = '1'; clearTimeout(this.at); this.at = setTimeout(regen, 300); }
+  else if (t.id === 'f_q'){ GF.q = t.value; clearTimeout(this.qt); this.qt = setTimeout(function(){ shown = 300; renderRows(); const f = $('f_q'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }, 250); }
+});
+
+/* ============ ④ 가이드 ============ */
+let G = { kind: null, from: '', to: '' };
+function prodRange(){
+  if (!P || !P.rules.length) return null;
+  const ok = P.rules.filter(function(r){ return r.min !== '' && r.max !== ''; }); if (!ok.length) return null;
+  return [Math.max(0, Math.min.apply(null, ok.map(function(r){ return +r.min; })) - 1), Math.max.apply(null, ok.map(function(r){ return +r.max; })) + 1];
+}
+function renderGuide(){
+  $('q_cdate').value = fmt(CDATE);
+  if (!G.kind) G.kind = P ? P.ageKind : 'ins';
+  $('q_kind').value = G.kind;
+  if (G.from === ''){ const r = prodRange() || [0, 100]; G.from = r[0]; G.to = r[1]; }
+  $('q_from').value = G.from; $('q_to').value = G.to;
+  $('q_prod').hidden = !prodRange();
+  const kind = G.kind, C = CDATE, a1 = Math.max(0, Math.min(+G.from, +G.to)), a2 = Math.min(130, Math.max(+G.from, +G.to));
+  const ex = Math.min(Math.max(40, a1), a2), r = birthRange(kind, C, ex);
+  const K = kname(kind), J = jname(kind);
+  $('q_formula').innerHTML = kind === 'ins'
+    ? '<b>보험나이 N세 = 만나이에서 6개월 미만은 버리고 6개월 이상은 1년으로 올린 나이</b><br>그래서 계약일 기준 N세인 생년월일은 <b>계약일에서 N년 6개월을 뺀 날의 다음 날</b>부터 <b>(N−1)년 6개월을 뺀 날</b>까지입니다. 생일에서 6개월 지난 날(<b>상령일</b>)에 한 살 올라갑니다.'
+      + '<div class="ex">예) 계약일 ' + fmt(C) + ', ' + ex + '세 → ' + fmt(r.from) + ' ~ ' + fmt(r.to) + '<br>· ' + fmt(r.from) + ' 생: 내일(' + fmt(DN(C.n + 1)) + ')이면 ' + (ex + 1) + '세 → 최고 가입나이 경계 테스트용<br>· ' + fmt(r.to) + ' 생: 오늘이 상령일, 어제였다면 ' + (ex - 1) + '세 → 최저 가입나이 경계 테스트용</div>'
+    : '<b>만나이 N세 = 생일이 지날 때마다 한 살</b><br>계약일 기준 N세인 생년월일은 <b>계약일에서 (N+1)년을 뺀 날의 다음 날</b>부터 <b>N년을 뺀 날</b>까지입니다.'
+      + '<div class="ex">예) 계약일 ' + fmt(C) + ', ' + ex + '세 → ' + fmt(r.from) + ' ~ ' + fmt(r.to) + '</div>';
+  const prow = prodRange();
+  let h = '<table class="dt"><thead><tr><th>' + K + '</th><th>생년월일 첫날 (가장 많은 쪽)</th><th>생년월일 끝날 (가장 어린 쪽)</th><th>일수</th><th>주민번호 앞 6자리</th><th>첫날 생의 다음 ' + J + '</th>' + (prow ? '<th>상품</th>' : '') + '</tr></thead><tbody>';
+  for (let a = a1; a <= a2; a++){
+    const g = birthRange(kind, C, a), yy = function(d){ return p2(d.y % 100) + p2(d.m) + p2(d.d); };
+    const inP = prow && a > prow[0] && a < prow[1], edge = prow && (a === prow[0] || a === prow[1]);
+    h += '<tr><td class="m"><b>' + a + '세</b></td><td class="m">' + fmt(g.from) + ' (' + dow(g.from) + ')</td><td class="m">' + fmt(g.to) + ' (' + dow(g.to) + ')</td><td class="m">' + (g.to.n - g.from.n + 1) + '</td><td class="m">' + yy(g.from) + ' ~ ' + yy(g.to) + '</td><td class="m">' + fmt(nextChange(kind, g.from, C)) + '</td>'
+      + (prow ? '<td>' + (inP ? '<span class="res ok">가입나이 안</span>' : edge ? '<span class="res ng">바로 바깥</span>' : '') + '</td>' : '') + '</tr>';
+  }
+  $('q_table').innerHTML = h + '</tbody></table>';
+}
+$('s-guide').addEventListener('change', function(e){
+  const t = e.target;
+  if (t.id === 'q_cdate'){ const d = parseISO(t.value); if (d){ CDATE = d; renderGuide(); } }
+  else if (t.id === 'q_kind'){ G.kind = t.value; renderGuide(); }
+});
+$('s-guide').addEventListener('input', function(e){
+  const t = e.target;
+  if (t.id === 'q_from' || t.id === 'q_to'){ const v = t.value.trim(); if (v !== '' && /^\d{1,3}$/.test(v)){ G[t.id === 'q_from' ? 'from' : 'to'] = +v; clearTimeout(this.t); this.t = setTimeout(renderGuide, 300); } }
+});
+$('q_prod').onclick = function(){ const r = prodRange(); if (r){ G.from = r[0]; G.to = r[1]; G.kind = P.ageKind; renderGuide(); } };
+$('q_copy').onclick = function(){
+  const rows = Array.prototype.map.call($('q_table').querySelectorAll('tr'), function(tr){ return Array.prototype.map.call(tr.children, function(td){ return td.textContent; }).join('\t'); });
+  copyText(rows.join('\n'), '표를 복사했습니다');
+};
+
+/* ============ 예시 (가상의 상품) ============ */
+const SAMPLE = [
+  '(무)BYS든든종신보험 사업방법서 (예시)',
+  '※ 화면 시험용으로 만든 가상의 상품입니다. 실제 상품과 관계없습니다.',
+  '',
+  '1. 보험종목의 명칭',
+  '(무)BYS든든종신보험',
+  '1종(해약환급금 미지급형), 2종(표준형), 3종(정기형)',
+  '',
+  '2. 보험계약의 인수',
+  '가. 피보험자의 가입나이, 보험기간 및 보험료 납입기간',
+  '1) 1종(해약환급금 미지급형)',
+  '보험기간\t납입기간\t가입나이(남자)\t가입나이(여자)',
+  '종신\t10년납\t15세~70세\t15세~70세',
+  '\t15년납\t15세~65세\t15세~65세',
+  '\t20년납\t15세~60세\t15세~62세',
+  '2) 2종(표준형)',
+  '보험기간\t납입기간\t가입나이',
+  '종신\t5년납\t15세~70세',
+  '\t10년납\t15세~70세',
+  '\t20년납\t15세~60세',
+  '3) 3종(정기형)',
+  '보험기간\t납입기간\t가입나이',
+  '80세만기\t10년납\t15세~65세',
+  '\t20년납\t15세~60세',
+  '\t전기납\t15세~60세',
+  '90세만기\t20년납\t15세~65세',
+  '\t전기납\t15세~60세',
+  '나. 보험나이 계산',
+  '보험나이는 계약일 현재 피보험자의 실제 만 나이를 기준으로 6개월 미만의 끝수는 버리고 6개월 이상의 끝수는 1년으로 하여 계산합니다.',
+  '다. 보험료 납입주기',
+  '월납, 3월납, 6월납, 연납',
+  '라. 보험가입금액',
+  '최저 1,000만원 ~ 최고 5억원 (100만원 단위)',
+  '마. 피보험자의 납입만기 나이는 90세 이하로 합니다.',
+  '',
+  '3. 부가할 수 있는 특약',
+  '- (무)재해사망특약',
+  '- (무)암진단특약Ⅱ (갱신형)',
+  '- (무)입원일당특약',
+  '특약의 가입나이: 15세~60세 (특약 보험기간은 주계약 보험기간 이내)',
+  '',
+  '4. 보험료 및 책임준비금 산출방법',
+  '보험료 및 책임준비금 산출방법서에 따릅니다.'
+].join('\n');
+
+/* 테마 */
+function getT(){ try { return localStorage.getItem('devdict.theme'); } catch (_) { return null; } }
+(function(t){ if (t){ try { document.documentElement.setAttribute('data-theme', JSON.parse(t)); } catch (_) {} } })(getT());
+$('theme').addEventListener('click', function(){
+  const c = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const nx = c === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', nx);
+  try { localStorage.setItem('devdict.theme', JSON.stringify(nx)); } catch (_) {}
+});
+if (location.hash === '#test') window.__td = { parseDoc: parseDoc, get P(){ return P; }, set P(v){ P = v; }, get ROWS(){ return ROWS; }, readHwp: readHwp, parseCfb: parseCfb, generate: generate, ageOf: ageOf, birthRange: birthRange, D: D, setC: function(s){ CDATE = parseISO(s); } };
+setStep(ui.step === 'guide' ? 'guide' : 'read');
+})();
+</script>
+</body>
+</html>

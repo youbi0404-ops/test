@@ -2,3 +2,5 @@ privacy-blur/node_modules/
 privacy-blur/package-lock.json
 js-check/node_modules/
 js-check/package-lock.json
+test-data/node_modules/
+test-data/package-lock.json
