@@ -261,4 +261,15 @@ python3 dev-dictionary/build.py     # → dev-dictionary.html 재생성
 - 파일 크기 약 10 MB (엔진과 언어 데이터 포함). 최신 Chrome·Edge 권장. 자동 감지가 안 되는 브라우저에서도 직접 가리기는 됩니다
 - 다시 만들기: `cd privacy-blur && npm install && python3 build.py` (엔진·데이터는 npm 패키지 `tesseract.js-core`, `@tesseract.js-data/kor`, `@tesseract.js-data/eng`, Apache License 2.0)
 
-여섯 HTML 파일(`dev-dictionary.html`, `request-flow.html`, `insurance-cycle.html`, `in-clause.html`, `age-calc.html`, `privacy-blur.html`)을 **같은 폴더**에 두면 상단 버튼으로 서로 이동합니다.
+# 전문 매핑기
+
+`msg-mapper.html` — 고정길이 전문을 붙여 넣고 VO(.java) 파일을 올리면 항목별로 나눠 보여 줍니다. 프로젝트 폴더 없이 VO 파일만으로 쓰는 가벼운 버전이며(Java Flow Explorer의 전문 매핑과 같은 규칙), 소스와 전문은 저장·전송되지 않습니다.
+
+- VO 올리기: 파일 여러 개·폴더째 끌어다 놓기, 또는 소스 붙여넣기. UTF-8 / EUC-KR(MS949) 자동 판별
+- 길이: `@Length(n)` → 다른 어노테이션의 `length=n` 등 → 주석의 `(n)`, `n자리`, `길이:n`. 한글명은 `@LocalName`, 없으면 주석
+- 다른 VO를 품은 항목·상위 클래스(`extends`)·내부 static 클래스를 펼침. `@Order`/`@Seq`가 모든 필드에 있으면 그 순서
+- 반복부 건수: `@ArraySize(n)` → 바로 앞 건수 항목 값 → 남은 길이 ÷ 1건 길이 → 직접 입력
+- 길이 단위(EUC-KR / UTF-8 / 글자), 앞 헤더 건너뛰기, 줄바꿈 자동 처리, 길이 일치 여부, 한글 잘림 표시
+- 전문을 항목별 색으로 칠한 "전문 보기", 숫자 항목 해석(`@Scale`), 표 복사(엑셀), 자리 표시 전문 만들기
+
+일곱 HTML 파일(`dev-dictionary.html`, `request-flow.html`, `insurance-cycle.html`, `in-clause.html`, `age-calc.html`, `privacy-blur.html`, `msg-mapper.html`)을 **같은 폴더**에 두면 상단 버튼으로 서로 이동합니다.

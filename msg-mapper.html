@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 외부 통신 차단: 올린 VO 소스와 전문은 이 브라우저 밖으로 나가지 않습니다 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>전문 매핑기 · 고정길이 전문 → VO 항목</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f5f6f8; --panel:#fff; --panel2:#f9fafb; --line:#e1e5ea; --text:#1d2530; --mute:#677284; --faint:#98a2b0;
+  --accent:#b4540a; --accent-bg:#fdf0e3; --ok:#0d8a5f; --ok-bg:#e3f5ee; --warn:#9a6700; --warn-bg:#fff6dc; --bad:#c2304a; --bad-bg:#fbe9ec;
+  --code-bg:#f6f8fa; --mark:#fff1b8;
+  --b1:#dbeafe; --b2:#fde2e4; --b3:#dcfce7; --b4:#fef3c7; --b5:#ede9fe;
+  --mono:"D2Coding",Consolas,"JetBrains Mono","Menlo","Courier New",monospace;
+  --sans:"Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Segoe UI",system-ui,sans-serif;
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#12151a; --panel:#1a1e25; --panel2:#1f242c; --line:#2d343e; --text:#e4e8ee; --mute:#8f99a7; --faint:#6a7482;
+  --accent:#f0a35e; --accent-bg:#3a2a1a; --ok:#4fcf9d; --ok-bg:#14302a; --warn:#e5c07b; --warn-bg:#2f2814; --bad:#f27f95; --bad-bg:#3a1f26;
+  --code-bg:#151920; --mark:#4a3f12;
+  --b1:#1e3352; --b2:#4a2228; --b3:#1b3d29; --b4:#43361a; --b5:#322a4f;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#12151a; --panel:#1a1e25; --panel2:#1f242c; --line:#2d343e; --text:#e4e8ee; --mute:#8f99a7; --faint:#6a7482;
+    --accent:#f0a35e; --accent-bg:#3a2a1a; --ok:#4fcf9d; --ok-bg:#14302a; --warn:#e5c07b; --warn-bg:#2f2814; --bad:#f27f95; --bad-bg:#3a1f26;
+    --code-bg:#151920; --mark:#4a3f12;
+    --b1:#1e3352; --b2:#4a2228; --b3:#1b3d29; --b4:#43361a; --b5:#322a4f;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14.5px/1.6 var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:16px;white-space:nowrap}
+.top .desc{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spacer{flex:1}
+.links{display:flex;gap:6px}
+.tbtn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;color:var(--mute);text-decoration:none;white-space:nowrap;font-size:13px}
+.tbtn:hover{background:var(--panel2);color:var(--text)}
+.wrap{max-width:1400px;margin:0 auto;padding:14px 20px 50px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:14px}
+@media (max-width:980px){ .grid{grid-template-columns:minmax(0,1fr)} }
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card h3{margin:0 0 8px;font-size:15px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.card h3 .r{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.card h3 small{font-weight:400;color:var(--mute);font-size:12.5px}
+.sbtn{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:3px 10px;font-size:12.5px;color:var(--mute);white-space:nowrap}
+.sbtn:hover{color:var(--text);border-color:var(--accent)}
+.pbtn{border:0;background:var(--accent);color:#fff;border-radius:8px;padding:5px 14px;font-weight:800;font-size:13px;white-space:nowrap}
+:root[data-theme="dark"] .pbtn{color:#14171c}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--mute);cursor:pointer;font-size:13.5px}
+.drop b{color:var(--text)}
+.drop.over{border-color:var(--accent);background:var(--accent-bg)}
+.files{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:99px;padding:1px 4px 1px 10px;font-size:12.5px;background:var(--panel2)}
+.chip b{font-family:var(--mono);font-weight:600}
+.chip span{color:var(--mute)}
+.chip button{border:0;background:none;color:var(--faint);padding:0 5px;font-size:14px;line-height:1}
+.chip button:hover{color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;font-size:13px}
+.row label{display:flex;align-items:center;gap:6px;color:var(--mute);font-weight:700;font-size:12.5px}
+select,input.num{border:1px solid var(--line);background:var(--panel2);border-radius:7px;padding:4px 7px;font-size:13px}
+input.num{width:80px;font-family:var(--mono)}
+select.root{font-family:var(--mono);min-width:220px;max-width:100%}
+textarea{width:100%;border:1px solid var(--line);background:var(--code-bg);border-radius:10px;padding:10px 12px;font:13px/1.55 var(--mono);resize:vertical}
+#msg{min-height:120px;word-break:break-all}
+#paste{min-height:140px}
+details.pastebox{margin-top:10px;font-size:13px}
+details.pastebox summary{cursor:pointer;color:var(--mute)}
+.warns{margin-top:8px;display:flex;flex-direction:column;gap:4px}
+.w{font-size:12.5px;border-radius:8px;padding:4px 10px;background:var(--warn-bg);border:1px solid color-mix(in srgb, var(--warn) 35%, var(--line))}
+.w code{font-family:var(--mono)}
+
+.sumbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 10px}
+.tag{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:2px 11px;font-size:13px;border:1px solid var(--line);background:var(--panel)}
+.tag b{font-variant-numeric:tabular-nums}
+.tag.ok{background:var(--ok-bg);color:var(--ok);border-color:color-mix(in srgb, var(--ok) 40%, var(--line));font-weight:700}
+.tag.bad{background:var(--bad-bg);color:var(--bad);border-color:color-mix(in srgb, var(--bad) 40%, var(--line));font-weight:700}
+.tag.warn{background:var(--warn-bg);color:var(--warn);border-color:color-mix(in srgb, var(--warn) 40%, var(--line));font-weight:700}
+
+.band{font:13px/1.9 var(--mono);white-space:pre-wrap;word-break:break-all;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-height:240px;overflow:auto}
+.band span{border-radius:3px;cursor:pointer}
+.band .k0{background:var(--b1)} .band .k1{background:var(--b2)} .band .k2{background:var(--b3)} .band .k3{background:var(--b4)} .band .k4{background:var(--b5)}
+.band .hd{color:var(--faint);background:repeating-linear-gradient(45deg,transparent 0 4px,color-mix(in srgb,var(--faint) 20%,transparent) 4px 8px)}
+.band .rest{background:var(--bad-bg);color:var(--bad);outline:1px dashed var(--bad)}
+.band span.hl{outline:2px solid var(--accent);outline-offset:0;position:relative;z-index:1}
+.legend{font-size:12px;color:var(--mute);margin-top:6px;display:flex;flex-wrap:wrap;gap:12px}
+.legend i{display:inline-block;width:12px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:3px}
+
+.tblwrap{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:70vh}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{position:sticky;top:0;background:var(--panel2);font-size:12.5px;color:var(--mute);z-index:2;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.mono{font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+td.key{font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+td.val{font-family:var(--mono);font-size:13px;white-space:pre-wrap;word-break:break-all;min-width:160px}
+td.val mark{background:var(--mark);color:inherit;padding:0 1px;border-radius:2px}
+td.ko{min-width:120px}
+td.ko small{display:block;color:var(--mute);font-size:12px}
+td.num{font-family:var(--mono);font-size:12.5px;white-space:nowrap;color:var(--mute)}
+tr.grp td{background:var(--panel2);font-weight:700}
+tr.grp td.key{font-weight:700}
+tr.elem td{background:none;font-weight:600;color:var(--accent);font-size:12px;padding-top:3px;padding-bottom:3px}
+tr.hl td{background:var(--accent-bg)}
+tr.unk td.len input{border-color:var(--bad);background:var(--bad-bg)}
+tr.cut td.val mark{outline:1px dashed var(--bad)}
+td.len input{width:62px;text-align:right;border:1px solid var(--line);background:var(--panel2);border-radius:6px;padding:1px 5px;font-family:var(--mono);font-size:12.5px}
+td.len input.ov{border-color:var(--accent);color:var(--accent);font-weight:700}
+.cnt input{width:56px;text-align:right;border:1px solid var(--accent);border-radius:6px;padding:0 5px;font-family:var(--mono);background:var(--panel)}
+.src{font-size:11.5px;font-weight:400;color:var(--mute);margin-left:6px}
+.ind{display:inline-block}
+.empty{color:var(--mute);padding:26px 10px;text-align:center}
+
+.help{margin-top:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.help > div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:13.5px}
+.help h4{margin:0 0 6px;font-size:14.5px}
+.help code,.help pre{font-family:var(--mono);font-size:12px;background:var(--code-bg);border-radius:4px}
+.help code{padding:0 4px}
+.help pre{padding:8px 10px;margin:6px 0;overflow:auto;white-space:pre}
+.help ul{margin:4px 0;padding-left:18px}
+@media (max-width:980px){ .help{grid-template-columns:minmax(0,1fr)} .top .desc{display:none} }
+@media (max-width:620px){ .top{flex-wrap:wrap} .links{order:4;width:100%;overflow-x:auto} }
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:8px 16px;border-radius:9px;font-size:13px;opacity:0;pointer-events:none;transition:.18s;z-index:10}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.copyright{margin:28px 0 0;text-align:center;font-size:11.5px;color:var(--mute);opacity:.8;letter-spacing:.02em}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">🧾 전문 매핑기</span>
+  <span class="desc">고정길이 전문 + VO(.java) → 항목별 값 · 소스와 전문은 저장·전송되지 않습니다</span>
+  <span class="spacer"></span>
+  <span class="links">
+    <a class="tbtn" href="dev-dictionary.html">📖 사전</a>
+    <a class="tbtn" href="request-flow.html">🧭 요청 한 바퀴</a>
+    <a class="tbtn" href="in-clause.html">🧰 IN절 생성기</a>
+    <a class="tbtn" href="privacy-blur.html">🫥 개인정보 가림</a>
+  </span>
+  <button class="tbtn" id="theme" title="라이트/다크 전환">◐</button>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+    <section class="card">
+      <h3>① VO 레이아웃 <small>.java 파일</small><span class="r"><button class="sbtn" id="sample">예시로 해 보기</button><button class="sbtn" id="clearVo">모두 지우기</button></span></h3>
+      <div class="drop" id="drop"><b>VO 파일(.java)을 끌어다 놓거나 클릭해서 고르세요</b><br>여러 개·폴더째 가능 — 안에 다른 VO를 품고 있거나 상위 클래스가 있으면 그 파일도 함께 올리세요</div>
+      <input type="file" id="file" accept=".java,.txt" multiple hidden>
+      <div class="files" id="files"></div>
+      <div class="row"><label>매핑할 VO <select class="root" id="root"><option value="">(VO를 올리세요)</option></select></label></div>
+      <details class="pastebox"><summary>또는 VO 소스를 직접 붙여넣기</summary>
+        <textarea id="paste" spellcheck="false" placeholder="IDE에서 VO 소스 전체를 복사해 붙여넣고 [추가]를 누르세요"></textarea>
+        <div class="row"><button class="pbtn" id="addPaste">추가</button></div>
+      </details>
+      <div class="warns" id="warns"></div>
+    </section>
+
+    <section class="card">
+      <h3>② 전문 <small>로그에서 복사한 고정길이 문자열</small><span class="r"><button class="sbtn" id="mkSample" title="레이아웃대로 자리마다 다른 글자를 채운 전문을 만들어 경계를 확인합니다">자리 표시 전문 만들기</button><button class="sbtn" id="clearMsg">지우기</button></span></h3>
+      <textarea id="msg" spellcheck="false" autocomplete="off" placeholder="전문을 그대로 붙여 넣으세요"></textarea>
+      <div class="row">
+        <label title="전문 길이를 세는 단위">길이 단위 <select id="enc"><option value="euckr">EUC-KR 바이트 (한글 2)</option><option value="utf8">UTF-8 바이트 (한글 3)</option><option value="char">글자 수</option></select></label>
+        <label title="전문 앞쪽의 공통 헤더처럼 레이아웃에 없는 부분의 길이">앞에서 건너뛸 길이 <input class="num" type="number" id="skip" min="0" value="0"></label>
+        <label>줄바꿈 <select id="nl"><option value="auto">자동 (길이가 맞는 쪽)</option><option value="strip">제거</option><option value="lf">전문 내용 (1바이트)</option><option value="crlf">전문 내용 (2바이트)</option></select></label>
+      </div>
+    </section>
+  </div>
+
+  <div class="sumbar" id="sumbar"></div>
+
+  <section class="card" id="bandCard" hidden>
+    <h3>전문 보기 <small>항목마다 색을 바꿔 칠했습니다. 글자를 누르면 아래 표의 그 항목으로 갑니다</small></h3>
+    <div class="band" id="band"></div>
+    <div class="legend"><span><i class="k0" style="background:var(--b1)"></i><i style="background:var(--b2)"></i><i style="background:var(--b3)"></i> 항목</span><span><i style="background:repeating-linear-gradient(45deg,transparent 0 3px,var(--faint) 3px 5px)"></i>건너뛴 앞부분</span><span><i style="background:var(--bad-bg);outline:1px dashed var(--bad)"></i>레이아웃보다 남는 부분</span></div>
+  </section>
+
+  <section class="card" style="margin-top:14px">
+    <h3>항목별 값 <small id="tblSub"></small><span class="r"><button class="sbtn" id="copyTbl">표 복사 (엑셀)</button></span></h3>
+    <div class="tblwrap"><table>
+      <thead><tr><th class="n">#</th><th>항목</th><th>한글명 · 설명</th><th>타입</th><th class="n">위치</th><th class="n">길이</th><th>값</th><th>숫자로 보면</th></tr></thead>
+      <tbody id="tb"><tr><td colspan="8" class="empty">VO를 올리고 전문을 붙여 넣으면 항목별로 나눠 보여 드립니다.</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section class="help">
+    <div>
+      <h4>📏 길이를 읽는 곳 (순서대로)</h4>
+      <ul>
+        <li><code>@Length(10)</code>, <code>@Length(value=10)</code></li>
+        <li>다른 어노테이션의 <code>length=10</code>, <code>len=10</code>, <code>size=10</code>, <code>@FixedLength(10)</code> 등</li>
+        <li>주석의 <code>(10)</code>, <code>[10]</code>, <code>길이:10</code>, <code>10자리</code>, <code>10byte</code></li>
+      </ul>
+      <p style="color:var(--mute)">한글명은 <code>@LocalName("계약번호")</code>, 없으면 필드 위·옆 주석을 씁니다. 못 읽은 길이는 표의 길이 칸에 직접 넣으면 뒤 항목이 이어서 계산됩니다.</p>
+    </div>
+    <div>
+      <h4>🔁 반복부 (List·배열) 건수</h4>
+      <ul>
+        <li><code>@ArraySize(5)</code> → 5건 고정</li>
+        <li>바로 앞 항목이 <b>건수</b>(이름에 cnt·count·건수 등)면 그 값</li>
+        <li><code>@ArraySize(variable=true)</code> 등 정해지지 않은 반복부가 하나면 <b>남은 길이 ÷ 1건 길이</b></li>
+        <li>그래도 안 되면 표의 건수 칸에 직접 입력</li>
+      </ul>
+      <p style="color:var(--mute)">다른 VO를 품은 항목과 상위 클래스(<code>extends</code>)의 항목은 그 파일을 함께 올리면 펼쳐서 보여 줍니다.</p>
+    </div>
+    <div>
+      <h4>💡 이럴 때</h4>
+      <ul>
+        <li><b>길이가 안 맞음</b>: 전문 앞에 공통 헤더가 붙어 있으면 "앞에서 건너뛸 길이"에 헤더 길이를 넣으세요.</li>
+        <li><b>한글이 잘림</b>: 길이 단위(EUC-KR / UTF-8)를 바꿔 보세요. 대부분 EUC-KR 바이트입니다.</li>
+        <li><b>경계 확인</b>: "자리 표시 전문 만들기"로 레이아웃대로 채운 전문을 만들어 상대 시스템 담당자와 맞춰 볼 수 있습니다.</li>
+      </ul>
+    </div>
+  </section>
+<p class="copyright">© 2026 BYS · v1.0</p>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+const $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(function(){ t.classList.remove('show'); }, 1500); }
+
+/* =====================================================================
+   Java VO 파서: 클래스·필드·어노테이션·주석만 가볍게 읽습니다 (Java 6 문법 기준)
+   ===================================================================== */
+function splitTop(s){
+  const out = []; let cur = '', d = 0, q = null;
+  for (let i = 0; i < s.length; i++){
+    const c = s[i];
+    if (q){ cur += c; if (c === '\\'){ cur += s[++i] || ''; } else if (c === q) q = null; continue; }
+    if (c === '"' || c === "'"){ q = c; cur += c; continue; }
+    if (c === '(' || c === '{' || c === '[') d++;
+    if (c === ')' || c === '}' || c === ']') d--;
+    if (c === ',' && d === 0){ out.push(cur); cur = ''; continue; }
+    cur += c;
+  }
+  if (cur.trim()) out.push(cur);
+  return out;
+}
+function annoVal(v){
+  v = v.trim();
+  let m = /^"((?:[^"\\]|\\.)*)"$/.exec(v); if (m) return m[1];
+  if (/^-?\d+$/.test(v)) return +v;
+  if (v === 'true' || v === 'false') return v === 'true';
+  return v;
+}
+function parseAnnos(s){
+  const annos = {};
+  const re = /@([A-Za-z_$][\w.$]*)\s*(\(((?:[^()"]|"(?:[^"\\]|\\.)*"|\((?:[^()"]|"[^"]*")*\))*)\))?/g;
+  const rest = s.replace(re, function(_, name, p, inner){
+    const nm = name.split('.').pop(), args = {};
+    if (inner != null) splitTop(inner).forEach(function(part){
+      const m = /^\s*([A-Za-z_]\w*)\s*=\s*([\s\S]*)$/.exec(part);
+      if (m) args[m[1]] = annoVal(m[2]); else if (part.trim()) args.value = annoVal(part);
+    });
+    annos[nm] = { name: nm, args: args, raw: inner || '' };
+    return ' ';
+  });
+  return { annos: annos, rest: rest };
+}
+function cleanDoc(t){
+  return String(t || '').replace(/<\/?[a-z][^>]*>/gi, ' ').split('\n').map(function(l){ return l.replace(/^\s*\*+\s?/, '').trim(); })
+    .filter(function(l){ return l && !/^@(param|return|author|since|see|throws|version)\b/.test(l); }).join(' ').replace(/\s+/g, ' ').trim();
+}
+function parseJava(src, fileName){
+  const classes = [], stack = [];
+  let depth = 0, stmt = '', line = 1, pend = [], lastField = null, lastFieldLine = -1, skipBody = null;
+  const n = src.length;
+  function onComment(text, l, isLineComment){
+    if (lastField && l === lastFieldLine && !stmt.trim() && skipBody === null){ lastField.trail = ((lastField.trail || '') + ' ' + cleanDoc(text)).trim(); return; }
+    if (skipBody === null) pend.push(text);
+  }
+  for (let i = 0; i < n; ){
+    const ch = src[i], nx = src[i + 1];
+    if (ch === '\n'){ line++; stmt += ch; i++; continue; }
+    if (ch === '/' && nx === '/'){ let j = src.indexOf('\n', i); if (j < 0) j = n; onComment(src.slice(i + 2, j), line, true); i = j; continue; }
+    if (ch === '/' && nx === '*'){ let j = src.indexOf('*/', i + 2); if (j < 0) j = n - 2; const t = src.slice(i + 2, j); onComment(t, line, false); line += (t.match(/\n/g) || []).length; i = j + 2; continue; }
+    if (ch === '"' || ch === "'"){
+      let j = i + 1; while (j < n && src[j] !== ch){ if (src[j] === '\\') j++; else if (src[j] === '\n') line++; j++; }
+      stmt += src.slice(i, j + 1); i = j + 1; continue;
+    }
+    if (skipBody !== null){
+      if (ch === '{') depth++;
+      else if (ch === '}'){ depth--; if (depth === skipBody){ skipBody = null; stmt = ''; pend = []; } }
+      i++; continue;
+    }
+    const top = stack[stack.length - 1];
+    if (ch === '{'){
+      const head = parseAnnos(stmt).rest;
+      const m = /\b(class|interface|enum)\s+([A-Za-z_$][\w$]*)/.exec(head);
+      if (m && head.indexOf('=') < 0 && head.indexOf('new ') < 0){
+        const cls = { name: m[2], kind: m[1], fields: [], doc: cleanDoc(pend.join('\n')), file: fileName,
+          outer: top ? top.cls.name : null, ext: ((/\bextends\s+([\w.$]+)/.exec(head) || [])[1] || '').split('.').pop() || null };
+        classes.push(cls); stack.push({ cls: cls, depth: depth }); depth++; stmt = ''; pend = []; lastField = null; i++; continue;
+      }
+      if (top && depth === top.depth + 1 && stmt.indexOf('=') >= 0){ // 필드 초기값의 { … } 는 문장에 포함
+        let d = 0, j = i;
+        for (; j < n; j++){ if (src[j] === '{') d++; else if (src[j] === '}'){ d--; if (!d) break; } else if (src[j] === '\n') line++; }
+        stmt += src.slice(i, j + 1); i = j + 1; continue;
+      }
+      skipBody = depth; depth++; i++; continue; // 메서드·초기화 블록 본문은 건너뜀
+    }
+    if (ch === '}'){
+      depth--; if (top && depth === top.depth) stack.pop();
+      stmt = ''; pend = []; lastField = null; i++; continue;
+    }
+    if (ch === ';'){
+      if (top && depth === top.depth + 1 && top.cls.kind === 'class'){
+        const f = parseField(stmt, pend);
+        if (f){ f.line = line; top.cls.fields.push(f); lastField = f; lastFieldLine = line; }
+        else lastField = null;
+      }
+      stmt = ''; pend = []; i++; continue;
+    }
+    stmt += ch; i++;
+  }
+  return classes;
+}
+function parseField(stmt, pend){
+  const pa = parseAnnos(stmt);
+  let rest = pa.rest.replace(/\s+/g, ' ').trim();
+  if (!rest) return null;
+  const left = rest.split('=')[0];
+  if (left.indexOf('(') >= 0) return null;                 // 메서드 선언
+  if (/\bstatic\b/.test(left)) return null;                // 상수·serialVersionUID
+  const decl = left.replace(/\b(public|private|protected|final|transient|volatile)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const m = /^([\w.$]+(?:\s*<.*>)?(?:\s*\[\s*\])*)\s+([A-Za-z_$][\w$]*)\s*((?:\[\s*\])*)$/.exec(decl);
+  if (!m) return null;
+  const type = m[1].replace(/\s+/g, ''), arrMark = /\[\]/.test(type) || !!m[3];
+  const gen = (/<\s*([\w.$]+)\s*>/.exec(type) || [])[1];
+  const base = type.replace(/<.*>/, '').replace(/\[\]/g, '').split('.').pop();
+  const isList = /^(List|ArrayList|LinkedList|Vector|Collection)$/.test(base);
+  return {
+    name: m[2], type: type, base: base, elem: (gen || (arrMark ? base : '')).split('.').pop() || null,
+    isArr: isList || arrMark, annos: pa.annos, doc: cleanDoc(pend.join('\n')), trail: ''
+  };
+}
+
+/* =====================================================================
+   길이·이름 읽기
+   ===================================================================== */
+const NOT_LEN_ANNO = /^(ArraySize|Scale|Decimal|Order|Seq|Index|Position|Pos|Digits|Precision|Count|Repeat|Occurs)$/i;
+function detectLen(t){
+  const P = [/\b(?:length|len|size|maxLength|byteLength|fixedLength|bytes?)\s*=\s*(\d+)/i, /@\w+\s*\(\s*(\d+)\s*[,)]/, /(?:길이|자릿수|사이즈|LEN(?:GTH)?)\s*[:=]?\s*(\d+)/i, /(\d+)\s*(?:bytes?|바이트|자리)/i, /[\[(]\s*(\d+)\s*[\])]/];
+  for (let i = 0; i < P.length; i++){ const m = P[i].exec(t); if (m && +m[1] > 0 && +m[1] < 100000) return +m[1]; }
+  return 0;
+}
+function annoNum(f, name, key){ const a = f.annos[name]; if (!a) return 0; const v = a.args[key || 'value']; return typeof v === 'number' ? v : 0; }
+function autoLen(f){
+  const L = annoNum(f, 'Length') || annoNum(f, 'Length', 'length');
+  if (L) return { len: L, src: '@Length' };
+  for (const k in f.annos){
+    if (NOT_LEN_ANNO.test(k) || k === 'Length') continue;
+    const n = detectLen('@' + k + '(' + f.annos[k].raw + ')');
+    if (n) return { len: n, src: '@' + k };
+  }
+  const n = detectLen((f.doc || '') + '\n' + (f.trail || ''));
+  return n ? { len: n, src: '주석' } : { len: 0, src: '' };
+}
+function koName(f){
+  const ln = f.annos.LocalName || f.annos.Name || f.annos.Desc || f.annos.Description;
+  const a = ln && (typeof ln.args.value === 'string' ? ln.args.value : ln.args.name);
+  return { ko: a || '', desc: [f.doc, f.trail].filter(Boolean).join(' · ') };
+}
+function scaleOf(f){
+  return annoNum(f, 'Scale') || annoNum(f, 'Decimal', 'scale') || annoNum(f, 'Length', 'scale') || annoNum(f, 'Decimal') || 0;
+}
+const NUM_TYPES = /^(int|long|short|byte|double|float|Integer|Long|Short|Double|Float|BigDecimal|BigInteger)$/;
+
+/* =====================================================================
+   상태
+   ===================================================================== */
+const KEY = 'devdict.msgmapper';
+const st = { enc: 'euckr', nl: 'auto' };
+try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) {}
+function saveSt(){ try { localStorage.setItem(KEY, JSON.stringify({ enc: st.enc, nl: st.nl })); } catch (_) {} } // 소스·전문은 저장하지 않음
+$('enc').value = st.enc; $('nl').value = st.nl;
+let files = [];          // {name, classes}
+let CLS = {};            // 이름 → 클래스
+let ov = {};             // 사용자가 고친 길이·건수 (키 → 값)
+let rootName = '';
+let last = null;         // 마지막 계산 결과
+
+function rebuild(){
+  CLS = {};
+  files.forEach(function(f){ f.classes.forEach(function(c){ if (!CLS[c.name] || c.fields.length > CLS[c.name].fields.length) CLS[c.name] = c; }); });
+  // 매핑할 VO 후보: 필드가 있는 클래스. 다른 VO 안에 쓰이지 않는 것을 위로
+  const used = {};
+  Object.keys(CLS).forEach(function(k){ CLS[k].fields.forEach(function(f){ if (f.elem) used[f.elem] = 1; if (CLS[f.base]) used[f.base] = 1; }); if (CLS[k].ext) used[CLS[k].ext] = 1; });
+  const names = Object.keys(CLS).filter(function(k){ return CLS[k].fields.length; })
+    .sort(function(a, b){ return (used[a] ? 1 : 0) - (used[b] ? 1 : 0) || (/[IE]VO$/.test(b) ? 1 : 0) - (/[IE]VO$/.test(a) ? 1 : 0) || a.localeCompare(b); });
+  if (!CLS[rootName] || !CLS[rootName].fields.length) rootName = names[0] || '';
+  $('root').innerHTML = names.length ? names.map(function(k){
+    const c = CLS[k], kind = /IVO$/.test(k) ? ' (EAI)' : /EVO$/.test(k) ? ' (FEP)' : '';
+    return '<option value="' + esc(k) + '"' + (k === rootName ? ' selected' : '') + '>' + esc(k) + kind + (used[k] ? ' · 다른 VO 안에 쓰임' : '') + ' — 항목 ' + c.fields.length + '</option>';
+  }).join('') : '<option value="">(VO를 올리세요)</option>';
+  $('files').innerHTML = files.map(function(f, i){
+    const cs = f.classes.filter(function(c){ return c.fields.length; }).map(function(c){ return c.name; });
+    return '<span class="chip"><b>' + esc(f.name) + '</b><span>' + (cs.length ? esc(cs.join(', ')) : '항목 없음') + '</span><button data-i="' + i + '" title="빼기">×</button></span>';
+  }).join('');
+  compute();
+}
+$('files').addEventListener('click', function(e){ const b = e.target.closest('button[data-i]'); if (b){ files.splice(+b.dataset.i, 1); rebuild(); } });
+$('root').addEventListener('change', function(){ rootName = this.value; ov = {}; compute(); });
+$('clearVo').addEventListener('click', function(){ files = []; ov = {}; rootName = ''; rebuild(); });
+
+/* 파일 읽기: UTF-8 이 아니면 EUC-KR(MS949) 로 */
+function decode(buf){
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf).replace(/^\uFEFF/, ''); }
+  catch (_) { try { return new TextDecoder('euc-kr').decode(buf); } catch (__) { return new TextDecoder().decode(buf); } }
+}
+async function addFiles(list){
+  let added = 0;
+  for (const f of list){
+    if (!/\.(java|txt)$/i.test(f.name)) continue;
+    const text = decode(await f.arrayBuffer());
+    const classes = parseJava(text, f.name);
+    files = files.filter(function(x){ return x.name !== f.name; });
+    files.push({ name: f.name, classes: classes }); added++;
+  }
+  if (!added) toast('.java 파일이 없습니다');
+  rebuild();
+}
+$('drop').addEventListener('click', function(){ $('file').click(); });
+$('file').addEventListener('change', function(){ addFiles(Array.from(this.files)); this.value = ''; });
+['dragenter', 'dragover'].forEach(function(ev){ $('drop').addEventListener(ev, function(e){ e.preventDefault(); $('drop').classList.add('over'); }); });
+['dragleave', 'drop'].forEach(function(ev){ $('drop').addEventListener(ev, function(e){ e.preventDefault(); $('drop').classList.remove('over'); }); });
+function readEntry(entry, out){
+  return new Promise(function(res){
+    if (entry.isFile){ entry.file(function(f){ out.push(f); res(); }, function(){ res(); }); return; }
+    if (!entry.isDirectory) return res();
+    const r = entry.createReader(), all = [];
+    (function more(){ r.readEntries(function(es){ if (!es.length) Promise.all(all.map(function(x){ return readEntry(x, out); })).then(res); else { Array.prototype.push.apply(all, es); more(); } }, function(){ res(); }); })();
+  });
+}
+$('drop').addEventListener('drop', async function(e){
+  const items = e.dataTransfer.items, out = [];
+  if (items && items.length && items[0].webkitGetAsEntry){
+    const es = Array.prototype.map.call(items, function(it){ return it.webkitGetAsEntry(); }).filter(Boolean);
+    for (const en of es) await readEntry(en, out);
+  } else Array.prototype.push.apply(out, e.dataTransfer.files);
+  if (out.length > 3000){ toast('파일이 너무 많습니다. VO 폴더만 골라 주세요'); return; }
+  addFiles(out);
+});
+$('addPaste').addEventListener('click', function(){
+  const t = $('paste').value; if (!t.trim()) return;
+  const classes = parseJava(t, '붙여넣기');
+  if (!classes.length){ toast('클래스를 찾지 못했습니다. class 선언부터 통째로 붙여 넣으세요'); return; }
+  const nm = classes[0].name + '.java (붙여넣기)';
+  files = files.filter(function(x){ return x.name !== nm; });
+  files.push({ name: nm, classes: classes }); $('paste').value = ''; rebuild();
+});
+
+/* =====================================================================
+   레이아웃 + 전문 나누기
+   ===================================================================== */
+const chW = function(ch, enc){ const c = ch.codePointAt(0); return c < 128 || enc === 'char' ? 1 : enc === 'utf8' ? (c < 0x800 ? 2 : c < 0x10000 ? 3 : 4) : 2; };
+function allFields(c, seen){
+  seen = seen || {};
+  if (seen[c.name]) return [];
+  seen[c.name] = 1;
+  let fs = [];
+  if (c.ext && CLS[c.ext]) fs = allFields(CLS[c.ext], seen).map(function(f){ return Object.assign({ from: c.ext }, f); });
+  let own = c.fields.slice();
+  const ordered = own.length && own.every(function(f){ return ['Order', 'Seq', 'Index', 'Position'].some(function(k){ return annoNum(f, k) > 0; }); });
+  if (ordered){
+    const ord = function(f){ return annoNum(f, 'Order') || annoNum(f, 'Seq') || annoNum(f, 'Index') || annoNum(f, 'Position'); };
+    own.sort(function(a, b){ return ord(a) - ord(b); });
+  }
+  return fs.concat(own);
+}
+function subOf(f){ const t = f.isArr ? f.elem : f.base; return t && CLS[t] && CLS[t].fields.length ? CLS[t] : null; }
+function guessCount(f, unit){
+  const fixed = annoNum(f, 'ArraySize') || annoNum(f, 'ArraySize', 'size') || annoNum(f, 'Occurs') || annoNum(f, 'Count');
+  if (fixed) return { n: fixed, src: '고정 @ArraySize(' + fixed + ')', fixed: true };
+  const dl = annoNum(f, 'Length');
+  if (dl && unit && dl >= unit && dl % unit === 0) return { n: dl / unit, src: '선언 길이 ' + dl + ' ÷ 1건 ' + unit, fixed: true };
+  return null;
+}
+// 한 건(인스턴스)의 정적 길이 — 건수를 모르는 반복부는 1건으로 계산
+function instLen(c, prefix, depth){
+  if (depth > 6) return 0;
+  return allFields(c).reduce(function(a, f){ return a + fieldLen(f, prefix + f.name, depth); }, 0);
+}
+function fieldLen(f, key, depth){
+  const sub = subOf(f);
+  if (!sub){ return ov[key] != null ? ov[key] : autoLen(f).len; }
+  const unit = instLen(sub, key + (f.isArr ? '[0].' : '.'), depth + 1);
+  if (!f.isArr) return unit;
+  const g = guessCount(f, unit);
+  const n = ov[key + '#'] != null ? ov[key + '#'] : g ? g.n : 1;
+  return n * unit;
+}
+function layout(root, msgChars, enc, skip){
+  const rows = [], warns = [];
+  const w = msgChars.map(function(ch){ return chW(ch, enc); });
+  const total = w.reduce(function(a, b){ return a + b; }, 0);
+  let i = 0, pos = 0, stop = false;
+  while (i < msgChars.length && pos < skip){ pos += w[i]; i++; }
+  const headEnd = i;
+  const missing = {};
+  function read(len){
+    if (stop || !len){ stop = true; return null; }
+    let v = '', got = 0; const s0 = i;
+    while (i < msgChars.length && got < len){ got += w[i]; v += msgChars[i]; i++; }
+    return { v: v, got: got, ci: s0, cj: i };
+  }
+  function walk(c, prefix, depth, tail){
+    if (depth > 6 || rows.length > 6000) return;
+    const fs = allFields(c);
+    let prevLeaf = null;
+    fs.forEach(function(f, idx){
+      const key = prefix + f.name, nm = koName(f), sub = subOf(f);
+      let rest = 0;
+      for (let j = idx + 1; j < fs.length; j++) rest += fieldLen(fs[j], prefix + fs[j].name, depth);
+      if (!sub){
+        const t = f.isArr ? f.elem : f.base;
+        if (t && /VO$|Vo$|DTO$|Dto$/.test(t) && !CLS[t]) missing[t] = 1;
+        const a = autoLen(f), len = ov[key] != null ? ov[key] : a.len;
+        const off = pos, r = read(len);
+        if (r) pos += r.got;
+        const row = { grp: false, key: key, depth: depth, name: f.name, ko: nm.ko, desc: nm.desc, type: f.type, base: f.base, len: len, auto: a.len, asrc: a.src, set: ov[key] != null,
+          off: off, val: r ? r.v : null, got: r ? r.got : 0, ci: r ? r.ci : -1, cj: r ? r.cj : -1, scale: scaleOf(f), from: f.from };
+        rows.push(row); prevLeaf = row;
+        return;
+      }
+      const unit = instLen(sub, key + (f.isArr ? '[0].' : '.'), depth + 1);
+      if (!f.isArr){
+        rows.push({ grp: true, key: key, depth: depth, name: f.name, ko: nm.ko, desc: nm.desc || sub.doc, type: sub.name, unit: unit, from: f.from });
+        walk(sub, key + '.', depth + 1, rest + tail);
+        prevLeaf = null; return;
+      }
+      let n, src, fixed = false;
+      const g = guessCount(f, unit);
+      const cntLike = prevLeaf && prevLeaf.val != null && /^\s*\d+\s*$/.test(prevLeaf.val) && /(cnt|count|num|nmbr|건수|개수|횟수|반복|수$)/i.test(prevLeaf.name + ' ' + prevLeaf.ko + ' ' + prevLeaf.desc);
+      if (ov[key + '#'] != null){ n = ov[key + '#']; src = '직접 입력'; }
+      else if (g){ n = g.n; src = g.src; fixed = true; }
+      else if (cntLike){ n = parseInt(prevLeaf.val, 10); src = '건수 항목 ' + prevLeaf.name + ' 값'; }
+      else if (total > 0 && unit > 0 && !stop){
+        const rem = total - pos - rest - tail;
+        if (rem >= 0 && rem % unit === 0){ n = rem / unit; src = '남은 길이로 계산'; }
+        else { n = 1; src = '건수를 알 수 없음 — 직접 입력하세요'; warns.push('반복부 <code>' + esc(key) + '</code> 의 건수를 정하지 못했습니다 (남은 길이 ' + rem + ', 1건 ' + unit + '). 표의 건수 칸에 넣어 주세요.'); }
+      } else { n = 1; src = total ? '건수를 알 수 없음' : '전문을 넣으면 계산'; }
+      n = Math.max(0, Math.min(2000, n | 0));
+      rows.push({ grp: true, arr: true, key: key, depth: depth, name: f.name, ko: nm.ko, desc: nm.desc || sub.doc, type: 'List<' + sub.name + '>', unit: unit, n: n, src: src, fixed: fixed, from: f.from });
+      for (let k = 0; k < n; k++){
+        rows.push({ grp: true, elem: true, key: key + '[' + k + ']', depth: depth + 1, name: '[' + k + ']  ' + (k + 1) + '건째', ko: '', desc: '', type: '', unit: unit });
+        walk(sub, key + '[' + k + '].', depth + 1, rest + tail + (n - 1 - k) * unit);
+      }
+      prevLeaf = null;
+    });
+  }
+  walk(root, '', 0, 0);
+  if (root.ext && !CLS[root.ext]) warns.unshift('상위 클래스 <code>' + esc(root.ext) + '</code> 파일이 없어 그 안의 항목은 빠졌습니다. 상위 클래스가 전문 항목을 갖고 있다면 함께 올리세요.');
+  Object.keys(missing).forEach(function(t){ warns.push('<code>' + esc(t) + '</code> 파일이 없어 그 항목을 펼치지 못했습니다. 함께 올려 주세요.'); });
+  const leaf = rows.filter(function(r){ return !r.grp; });
+  const sum = leaf.reduce(function(a, r){ return a + (r.len || 0); }, 0);
+  return { rows: rows, leaf: leaf, sum: sum, total: total, skip: skip, used: pos, headEnd: headEnd, idx: i, unk: leaf.filter(function(r){ return !r.len; }).length, warns: warns, chars: msgChars };
+}
+function prepMsg(raw, mode){
+  if (mode === 'strip') return raw.replace(/\r?\n/g, '');
+  if (mode === 'lf') return raw.replace(/\r\n/g, '\n');
+  return raw.replace(/\r?\n/g, '\r\n'); // crlf
+}
+function compute(){
+  const root = CLS[rootName];
+  const skip = Math.max(0, parseInt($('skip').value, 10) || 0);
+  let raw = $('msg').value;
+  if (!root){ last = null; renderEmpty(); return; }
+  let mode = st.nl, res = null;
+  if (mode === 'auto'){
+    raw = raw.replace(/\r?\n$/, '');
+    const cands = /\n/.test(raw) ? ['strip', 'lf', 'crlf'] : ['strip'];
+    let first = null;
+    for (const m of cands){
+      const r = layout(root, Array.from(prepMsg(raw, m)), st.enc, skip);
+      r.nlMode = m; if (!first) first = r;
+      if (!r.unk && r.total - r.used === 0 && r.idx >= r.chars.length){ res = r; break; }
+    }
+    res = res || first;
+  } else {
+    res = layout(root, Array.from(prepMsg(raw, mode)), st.enc, skip); res.nlMode = mode;
+  }
+  res.raw = raw; res.root = root;
+  last = res; render(res);
+}
+
+/* =====================================================================
+   그리기
+   ===================================================================== */
+function renderEmpty(){
+  $('sumbar').innerHTML = '';
+  $('bandCard').hidden = true;
+  $('tblSub').textContent = '';
+  $('warns').innerHTML = files.length && !Object.keys(CLS).some(function(k){ return CLS[k].fields.length; }) ? '<div class="w">올린 파일에서 필드를 찾지 못했습니다. VO 클래스 파일인지 확인하세요.</div>' : '';
+  $('tb').innerHTML = '<tr><td colspan="8" class="empty">VO를 올리고 전문을 붙여 넣으면 항목별로 나눠 보여 드립니다.</td></tr>';
+}
+const UNIT = { euckr: '바이트', utf8: '바이트', char: '자' };
+function numView(r){
+  if (r.val == null || !NUM_TYPES.test(r.base)) return '';
+  const t = r.val.trim();
+  const m = /^([+-]?)0*(\d*)([+-]?)$/.exec(t.replace(/\s/g, ''));
+  if (!m) return t ? '⚠ 숫자 아님' : '(공백)';
+  let d = m[2] || '0', sign = (m[1] || m[3]) === '-' ? '-' : '';
+  let frac = '';
+  if (r.scale && d.length) { d = d.padStart(r.scale + 1, '0'); frac = '.' + d.slice(-r.scale); d = d.slice(0, -r.scale); }
+  d = d.replace(/^0+(?=\d)/, '');
+  return sign + d.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + frac;
+}
+function render(R){
+  const unit = UNIT[st.enc];
+  const rest = R.total - R.used;
+  const has = R.raw.length > 0;
+  const tags = [];
+  tags.push('<span class="tag">레이아웃 <b>' + R.sum.toLocaleString() + '</b> ' + unit + ' · 항목 ' + R.leaf.length + '개</span>');
+  if (has) tags.push('<span class="tag">전문 <b>' + R.total.toLocaleString() + '</b> ' + unit + (R.skip ? ' (앞 ' + R.skip + ' 건너뜀)' : '') + '</span>');
+  if (R.unk) tags.push('<span class="tag bad">길이를 모르는 항목 ' + R.unk + '개 — 표의 길이 칸에 넣어 주세요</span>');
+  else if (has){
+    if (rest === 0 && R.idx >= R.chars.length) tags.push('<span class="tag ok">✔ 길이가 딱 맞습니다</span>');
+    else if (rest > 0) tags.push('<span class="tag warn">전문이 ' + rest + ' ' + unit + ' 남습니다</span>');
+    else tags.push('<span class="tag bad">전문이 ' + (R.sum + R.skip - R.total) + ' ' + unit + ' 모자랍니다</span>');
+  }
+  if (has && /\n/.test(R.raw)) tags.push('<span class="tag">줄바꿈: ' + { strip: '제거', lf: '내용 (1바이트)', crlf: '내용 (2바이트)' }[R.nlMode] + (st.nl === 'auto' ? ' (자동)' : '') + '</span>');
+  const cut = R.leaf.filter(function(r){ return r.val != null && r.got > r.len; }).length;
+  if (cut) tags.push('<span class="tag bad">한글이 항목 경계에서 잘린 곳 ' + cut + '개 — 길이 단위를 확인하세요</span>');
+  $('sumbar').innerHTML = tags.join('');
+  $('warns').innerHTML = R.warns.map(function(w){ return '<div class="w">⚠ ' + w + '</div>'; }).join('');
+  $('tblSub').textContent = R.root.name + (R.root.doc ? ' — ' + R.root.doc.slice(0, 60) : '');
+
+  // 표
+  let no = 0;
+  const html = R.rows.map(function(r, idx){
+    const pad = '<span class="ind" style="width:' + (r.depth * 16) + 'px"></span>';
+    const ko = (r.ko ? esc(r.ko) : '') + (r.desc && r.desc !== r.ko ? '<small>' + esc(r.desc.length > 90 ? r.desc.slice(0, 90) + '…' : r.desc) + '</small>' : '') + (r.from ? '<small>상위 클래스 ' + esc(r.from) + '</small>' : '');
+    if (r.grp){
+      const cnt = r.arr ? ' <span class="cnt">× <input type="number" min="0" max="2000" data-cnt="' + esc(r.key) + '" value="' + r.n + '"> 건</span><span class="src">' + esc(r.src) + ' · 1건 ' + r.unit + unit + '</span>' : '<span class="src">' + r.unit + unit + '</span>';
+      if (r.elem) return '<tr class="grp elem"><td class="n"></td><td class="key">' + pad + esc(r.name) + '</td><td colspan="6"></td></tr>';
+      return '<tr class="grp"><td class="n"></td><td class="key">' + pad + '▾ ' + esc(r.name) + cnt + '</td><td class="ko">' + ko + '</td><td class="mono">' + esc(r.type) + '</td><td colspan="4"></td></tr>';
+    }
+    no++;
+    const cls = [!r.len ? 'unk' : '', r.val != null && r.got > r.len ? 'cut' : ''].join(' ');
+    const val = r.val == null ? '<span style="color:var(--faint)">' + (has ? '—' : '') + '</span>' : '<mark>' + esc(r.val.replace(/\r\n/g, '↵↵').replace(/\n/g, '↵')) + '</mark>' + (r.val.length && !r.val.trim() ? ' <span style="color:var(--faint);font-family:var(--sans);font-size:12px">(공백)</span>' : '');
+    const where = r.len ? (r.off + 1) + '~' + (r.off + r.len) : '';
+    return '<tr class="' + cls + '" data-r="' + idx + '"><td class="n">' + no + '</td><td class="key">' + pad + esc(r.name) + '</td><td class="ko">' + ko + '</td><td class="mono">' + esc(r.type) + '</td>'
+      + '<td class="n mono">' + where + '</td><td class="n len"><input type="number" min="0" data-len="' + esc(r.key) + '" value="' + (r.len || '') + '"' + (r.set ? ' class="ov" title="직접 고친 값 (원래 ' + (r.auto || '없음') + ')"' : r.asrc ? ' title="' + esc(r.asrc) + '에서 읽음"' : ' title="길이를 못 읽었습니다"') + '></td>'
+      + '<td class="val">' + val + '</td><td class="num">' + esc(numView(r)) + '</td></tr>';
+  }).join('');
+  $('tb').innerHTML = html || '<tr><td colspan="8" class="empty">항목이 없습니다.</td></tr>';
+
+  // 전문 보기 띠
+  if (!has){ $('bandCard').hidden = true; return; }
+  $('bandCard').hidden = false;
+  const cs = R.chars, parts = [];
+  const show = function(s){ return esc(s.replace(/\r\n/g, '↵↵').replace(/\n/g, '↵')); };
+  if (R.headEnd > 0) parts.push('<span class="hd" title="건너뛴 앞부분 ' + R.skip + '">' + show(cs.slice(0, R.headEnd).join('')) + '</span>');
+  let k = 0;
+  R.rows.forEach(function(r, idx){
+    if (r.grp || r.ci < 0 || r.cj <= r.ci) return;
+    parts.push('<span class="k' + (k++ % 5) + '" data-r="' + idx + '" title="' + esc(r.key + (r.ko ? ' · ' + r.ko : '') + ' (' + (r.off + 1) + '~' + (r.off + r.len) + ')') + '">' + show(cs.slice(r.ci, r.cj).join('')) + '</span>');
+  });
+  if (R.idx < cs.length) parts.push('<span class="rest" title="레이아웃보다 남는 부분">' + show(cs.slice(R.idx).join('')) + '</span>');
+  $('band').innerHTML = parts.join('');
+}
+
+/* 표에서 길이·건수 고치기 */
+$('tb').addEventListener('change', function(e){
+  const t = e.target;
+  if (t.dataset.len != null){ const v = t.value.trim(); if (v === '') delete ov[t.dataset.len]; else ov[t.dataset.len] = Math.max(0, parseInt(v, 10) || 0); compute(); }
+  else if (t.dataset.cnt != null){ const v = t.value.trim(); if (v === '') delete ov[t.dataset.cnt + '#']; else ov[t.dataset.cnt + '#'] = Math.max(0, Math.min(2000, parseInt(v, 10) || 0)); compute(); }
+});
+/* 띠 ↔ 표 연결 */
+function hl(idx, on){
+  document.querySelectorAll('[data-r="' + idx + '"]').forEach(function(el){ el.classList.toggle('hl', on); });
+}
+['band', 'tb'].forEach(function(id){
+  $(id).addEventListener('mouseover', function(e){ const el = e.target.closest('[data-r]'); if (el) hl(el.dataset.r, true); });
+  $(id).addEventListener('mouseout', function(e){ const el = e.target.closest('[data-r]'); if (el) hl(el.dataset.r, false); });
+});
+$('band').addEventListener('click', function(e){
+  const el = e.target.closest('[data-r]'); if (!el) return;
+  const tr = $('tb').querySelector('tr[data-r="' + el.dataset.r + '"]');
+  if (tr){ tr.scrollIntoView({ block: 'center', behavior: 'smooth' }); hl(el.dataset.r, true); setTimeout(function(){ hl(el.dataset.r, false); }, 1600); }
+});
+
+/* 입력 변화 */
+let tmr = null;
+$('msg').addEventListener('input', function(){ clearTimeout(tmr); tmr = setTimeout(compute, 120); });
+$('skip').addEventListener('input', compute);
+$('enc').addEventListener('change', function(){ st.enc = this.value; saveSt(); compute(); });
+$('nl').addEventListener('change', function(){ st.nl = this.value; saveSt(); compute(); });
+$('clearMsg').addEventListener('click', function(){ $('msg').value = ''; compute(); });
+
+/* 표 복사 */
+function copyText(text, msg){
+  function ok(){ toast(msg || '복사했습니다'); }
+  function fallback(){ const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); ok(); } catch (_) { toast('복사 실패'); } ta.remove(); }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, fallback); else fallback();
+}
+$('copyTbl').addEventListener('click', function(){
+  if (!last){ toast('표가 비어 있습니다'); return; }
+  const head = ['#', '항목', '한글명', '설명', '타입', '시작', '끝', '길이', '값', '숫자로 보면'];
+  let no = 0;
+  const lines = [head.join('\t')].concat(last.rows.map(function(r){
+    if (r.elem) return null;
+    if (r.grp) return ['', r.key + (r.arr ? ' (' + r.n + '건)' : ''), r.ko, r.desc, r.type, '', '', '', '', ''].join('\t');
+    no++;
+    return [no, r.key, r.ko, (r.desc || '').replace(/\t/g, ' '), r.type, r.len ? r.off + 1 : '', r.len ? r.off + r.len : '', r.len || '', r.val == null ? '' : "'" + r.val.replace(/[\t\r\n]/g, ' '), numView(r)].join('\t');
+  }).filter(function(x){ return x != null; }));
+  copyText(lines.join('\n'), '엑셀에 붙여넣을 수 있게 복사했습니다');
+});
+
+/* 자리 표시 전문: 항목마다 다른 글자로 채워 경계를 보이게 */
+$('mkSample').addEventListener('click', function(){
+  const root = CLS[rootName]; if (!root){ toast('먼저 VO를 올리세요'); return; }
+  const saved = $('msg').value; $('msg').value = '';
+  const R = layout(root, [], st.enc, 0);
+  if (R.unk){ toast('길이를 모르는 항목이 있어 만들 수 없습니다'); $('msg').value = saved; return; }
+  const sym = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  let s = '', k = 0;
+  R.leaf.forEach(function(r){
+    const ch = NUM_TYPES.test(r.base) ? String((k % 9) + 1) : sym[k % 26];
+    s += new Array(r.len + 1).join(ch); k++;
+  });
+  $('msg').value = new Array(Math.max(0, parseInt($('skip').value, 10) || 0) + 1).join('#') + s;
+  compute(); toast('항목마다 다른 글자로 채운 전문을 만들었습니다 (숫자 항목은 숫자)');
+});
+
+/* 예시 */
+const SAMPLE_MAIN = [
+  'package com.example.nb.vo;',
+  '',
+  'import java.math.BigDecimal;',
+  'import java.util.ArrayList;',
+  'import java.util.List;',
+  '',
+  '/**',
+  ' * 계약 조회 응답 전문 (EAI)',
+  ' */',
+  'public class NBCB0100IVO {',
+  '    private static final long serialVersionUID = 1L;',
+  '',
+  '    @LocalName("거래코드") @Length(10)',
+  '    private String trxCd;',
+  '',
+  '    @LocalName("증권번호") @Length(12)',
+  '    private String plyNo;',
+  '',
+  '    /** 계약자명 (20) */',
+  '    private String cntrNm;',
+  '',
+  '    private String brthDt;        // 생년월일 8자리',
+  '',
+  '    @LocalName("월보험료") @Length(13)',
+  '    private BigDecimal prm;',
+  '',
+  '    @LocalName("담보건수") @Length(3)',
+  '    private String cvrCnt;',
+  '',
+  '    @LocalName("담보목록") @ArraySize(variable = true)',
+  '    private List<NBCB0100CvrIVO> cvrList = new ArrayList<NBCB0100CvrIVO>();',
+  '',
+  '    public String getTrxCd() { return trxCd; }',
+  '    public void setTrxCd(String trxCd) { this.trxCd = trxCd; }',
+  '}'
+].join('\n');
+const SAMPLE_SUB = [
+  'package com.example.nb.vo;',
+  '',
+  'import java.math.BigDecimal;',
+  '',
+  '/** 담보 1건 */',
+  'public class NBCB0100CvrIVO {',
+  '    @LocalName("담보코드") @Length(6)',
+  '    private String cvrCd;',
+  '    @LocalName("담보명") @Length(20)',
+  '    private String cvrNm;',
+  '    @LocalName("가입금액") @Length(15)',
+  '    private BigDecimal sbcAmt;',
+  '}'
+].join('\n');
+function padB(s, n, enc, right){ let w = 0; for (const ch of s) w += chW(ch, enc || 'euckr'); const p = new Array(Math.max(0, n - w) + 1).join(right ? '0' : ' '); return right ? p + s : s + p; }
+$('sample').addEventListener('click', function(){
+  files = files.filter(function(f){ return !/^NBCB0100/.test(f.name); });
+  files.push({ name: 'NBCB0100IVO.java', classes: parseJava(SAMPLE_MAIN, 'NBCB0100IVO.java') });
+  files.push({ name: 'NBCB0100CvrIVO.java', classes: parseJava(SAMPLE_SUB, 'NBCB0100CvrIVO.java') });
+  rootName = 'NBCB0100IVO'; ov = {};
+  st.enc = 'euckr'; $('enc').value = 'euckr'; $('skip').value = 0;
+  $('msg').value = padB('NBCB0100T1', 10) + padB('202600012345', 12) + padB('홍길동', 20) + '19900101' + padB('125000', 13, 'euckr', true) + '002'
+    + 'CV0001' + padB('사망보험금', 20) + padB('100000000', 15, 'euckr', true)
+    + 'CV0002' + padB('입원일당', 20) + padB('30000', 15, 'euckr', true);
+  rebuild();
+  toast('예시 VO 2개와 전문을 넣었습니다');
+});
+
+/* 테마 */
+function getT(){ try { return localStorage.getItem('devdict.theme'); } catch (_) { return null; } }
+(function(t){ if (t){ try { document.documentElement.setAttribute('data-theme', JSON.parse(t)); } catch (_) {} } })(getT());
+$('theme').addEventListener('click', function(){
+  const c = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const nx = c === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', nx);
+  try { localStorage.setItem('devdict.theme', JSON.stringify(nx)); } catch (_) {}
+});
+
+if (location.hash === '#test') window.__mm = { parseJava: parseJava, get last(){ return last; }, addSource: function(name, src){ files.push({ name: name, classes: parseJava(src, name) }); rebuild(); }, setRoot: function(n){ rootName = n; ov = {}; rebuild(); } };
+renderEmpty();
+})();
+</script>
+</body>
+</html>
