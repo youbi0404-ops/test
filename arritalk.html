@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 외부 통신 차단: 붙여 넣은 대화는 이 브라우저 밖으로 나가지 않습니다. 저장은 사용자가 내려받는 암호화 파일로만 합니다 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>아리톡 대화 · 사내 메신저 기록 보관·검색</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f5f6f8; --panel:#fff; --panel2:#f9fafb; --line:#e1e5ea; --text:#1d2530; --mute:#677284; --faint:#98a2b0;
+  --accent:#2b6cb0; --accent-bg:#e8f1fb;
+  --ok:#0d8a5f; --ok-bg:#e3f5ee; --bad:#c2304a; --bad-bg:#fbe9ec; --warn:#b35c00; --warn-bg:#fff1e0;
+  --code-bg:#f6f8fa; --hl:#ffe58a;
+  --mono:"D2Coding",Consolas,"JetBrains Mono","Menlo","Courier New",monospace;
+  --sans:"Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Segoe UI",system-ui,sans-serif;
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#12151a; --panel:#1a1e25; --panel2:#1f242c; --line:#2d343e; --text:#e4e8ee; --mute:#8f99a7; --faint:#6a7482;
+  --accent:#7ab3f0; --accent-bg:#1b2a3d;
+  --ok:#4fcf9d; --ok-bg:#14302a; --bad:#f27f95; --bad-bg:#3a1f26; --warn:#f0a35e; --warn-bg:#3a2a1a;
+  --code-bg:#151920; --hl:#6b5a12;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#12151a; --panel:#1a1e25; --panel2:#1f242c; --line:#2d343e; --text:#e4e8ee; --mute:#8f99a7; --faint:#6a7482;
+    --accent:#7ab3f0; --accent-bg:#1b2a3d;
+    --ok:#4fcf9d; --ok-bg:#14302a; --bad:#f27f95; --bad-bg:#3a1f26; --warn:#f0a35e; --warn-bg:#3a2a1a;
+    --code-bg:#151920; --hl:#6b5a12;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14.5px/1.6 var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 1px}
+
+.top{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:16px;white-space:nowrap}
+.top .desc{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spacer{flex:1}
+.links{display:flex;gap:6px;flex-wrap:wrap}
+.tbtn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;color:var(--mute);text-decoration:none;white-space:nowrap;font-size:13px}
+.tbtn:hover{background:var(--panel2);color:var(--text)}
+.wrap{max-width:1500px;margin:0 auto;padding:14px 20px 50px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.sbtn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 11px;font-size:13px;color:var(--text);white-space:nowrap}
+.sbtn:hover{border-color:var(--accent);color:var(--accent)}
+.sbtn:disabled{opacity:.45;cursor:default;border-color:var(--line);color:var(--mute)}
+.sbtn.on{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}
+.pbtn{border:0;background:var(--accent);color:#fff;border-radius:8px;padding:6px 14px;font-weight:800;font-size:13.5px;white-space:nowrap}
+:root[data-theme="dark"] .pbtn{color:#12151a}
+
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px}
+.savest{font-size:12.5px;color:var(--mute);white-space:nowrap}
+.savest.dirty{color:var(--warn);font-weight:700}
+.lock{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.lock b{color:var(--ok)}
+
+.emptybox{margin-top:14px;padding:30px 24px;text-align:center}
+.emptybox h2{margin:0 0 8px;font-size:19px}
+.emptybox ol{display:inline-block;text-align:left;margin:10px 0 18px;color:var(--mute);font-size:14px;padding-left:22px;max-width:620px}
+.emptybox ol li{margin:5px 0}
+.emptybox ol b{color:var(--text)}
+.emptybox .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.note{color:var(--mute);font-size:12.5px;margin:8px auto 0;max-width:640px;line-height:1.55}
+.dropping{outline:3px dashed var(--accent);outline-offset:-8px}
+
+.split{display:grid;grid-template-columns:340px minmax(0,1fr);gap:14px;margin-top:12px;align-items:start}
+@media (max-width:860px){ .split{grid-template-columns:1fr} }
+
+/* 달력 */
+.cal{padding:12px 12px 14px}
+.calhead{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.calhead .mo{flex:1;text-align:center;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+.navb{border:1px solid var(--line);background:var(--panel);border-radius:8px;width:30px;height:30px;color:var(--mute);font-size:15px;line-height:1}
+.navb:hover{border-color:var(--accent);color:var(--accent)}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.dow{text-align:center;font-size:11.5px;color:var(--mute);padding:2px 0}
+.dow.sun{color:var(--bad)} .dow.sat{color:var(--accent)}
+.dcell{position:relative;border:1px solid transparent;background:var(--panel2);border-radius:8px;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;color:var(--text);padding:0}
+.dcell.blank{background:none;border:none}
+.dcell.sun{color:var(--bad)} .dcell.sat{color:var(--accent)}
+.dcell .cnt{font-size:10px;font-weight:800;line-height:1;color:var(--accent);min-height:11px;font-variant-numeric:tabular-nums}
+.dcell.has{background:var(--accent-bg);border-color:color-mix(in srgb,var(--accent) 35%,transparent);font-weight:700;cursor:pointer}
+.dcell.has:hover{border-color:var(--accent)}
+.dcell.sel{box-shadow:0 0 0 2px var(--accent) inset;background:var(--accent-bg)}
+.dcell.today{outline:1px dashed var(--faint)}
+.callegend{display:flex;gap:12px;align-items:center;margin-top:10px;font-size:12px;color:var(--mute);flex-wrap:wrap}
+.swatch{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--accent-bg);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);vertical-align:-2px;margin-right:4px}
+.calstat{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mute);line-height:1.7}
+.calstat b{color:var(--text)}
+.ppl{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+
+/* 검색/필터 */
+.filters{padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid var(--line)}
+.search{flex:1 1 260px;display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:10px;padding:2px 10px;background:var(--panel2)}
+.search:focus-within{border-color:var(--accent)}
+.search input{flex:1;border:0;background:none;outline:none;padding:6px 0;font:600 15px var(--sans);min-width:0}
+.search .x{border:0;background:none;color:var(--faint);font-size:16px;padding:0 2px}
+.search .x:hover{color:var(--text)}
+.filters label{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--mute);white-space:nowrap}
+.filters select,.filters input[type="time"],.filters input[type="date"]{border:1px solid var(--line);background:var(--panel2);border-radius:7px;padding:4px 6px;font-size:13px}
+.chipf{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--mute)}
+.fchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--accent);background:var(--accent-bg);color:var(--accent);border-radius:999px;padding:2px 6px 2px 10px;font-size:12.5px;font-weight:700}
+.fchip button{border:0;background:none;color:inherit;font-size:14px;line-height:1;padding:0 2px}
+
+/* 대화 목록 */
+.lhead{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:9px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}
+.lhead b{color:var(--text)}
+.chatscroll{max-height:70vh;overflow:auto;padding:4px 0 8px}
+.daygroup{padding:2px 0}
+.daybar{position:sticky;top:0;z-index:1;background:var(--panel);display:flex;align-items:center;gap:8px;padding:7px 14px;border-bottom:1px solid var(--line)}
+.daybar .dd{font-weight:800;font-size:13.5px}
+.daybar .dn{font-size:12px;color:var(--mute)}
+.msg{display:grid;grid-template-columns:62px 92px minmax(0,1fr);gap:10px;padding:5px 14px;align-items:baseline}
+.msg:hover{background:var(--panel2)}
+.msg.gap{border-top:1px dotted var(--line)}
+.msg .tm{font:700 12.5px var(--mono);color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.msg .who{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg .tx{font-size:14px;white-space:pre-wrap;word-break:break-word;min-width:0}
+.chip{display:inline-block;border-radius:6px;padding:0 7px;font-size:12.5px;font-weight:700;line-height:20px;background:var(--c-bg,var(--panel2));color:var(--c-fg,var(--text))}
+.nomatch{padding:34px 20px;text-align:center;color:var(--mute)}
+.sysline{padding:4px 14px;font-size:12px;color:var(--faint)}
+
+/* 모달 */
+.scrim{position:fixed;inset:0;background:rgba(10,14,20,.5);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+.modal h3{margin:0;padding:15px 18px;border-bottom:1px solid var(--line);font-size:16px}
+.modal .body{padding:16px 18px}
+.modal .foot{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.modal p{margin:0 0 10px;color:var(--mute);font-size:13px;line-height:1.6}
+.ta{width:100%;min-height:230px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel2);font:13px/1.55 var(--mono)}
+.ta:focus{outline:none;border-color:var(--accent)}
+.pw{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:var(--panel2);font:15px var(--mono)}
+.pw:focus{outline:none;border-color:var(--accent)}
+.field{margin:12px 0}
+.field label{display:block;font-size:12.5px;color:var(--mute);margin-bottom:4px}
+.err{color:var(--bad);font-size:12.5px;margin-top:8px;min-height:16px}
+.pwhint{font-size:12px;color:var(--faint);margin-top:6px;line-height:1.5}
+.secbox{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--mute);line-height:1.6;margin-top:4px}
+.secbox b{color:var(--text)}
+
+.copyright{text-align:center;color:var(--faint);font-size:12px;margin:34px 0 0}
+
+@media (max-width:560px){
+  .msg{grid-template-columns:52px 1fr;gap:6px}
+  .msg .who{grid-column:2}
+  .msg .tx{grid-column:1 / -1}
+  .top .desc{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">💬 아리톡 대화</span>
+  <span class="desc">사내 메신저 대화를 암호화 파일로 보관하고 날짜·내용으로 찾아봅니다 · 외부 통신 없음</span>
+  <span class="spacer"></span>
+  <span class="links">
+    <a class="tbtn" href="dev-dictionary.html">📖 사전</a>
+    <a class="tbtn" href="batch-list.html">🗂️ 배치 목록</a>
+    <a class="tbtn" href="age-calc.html">🎂 보험나이</a>
+  </span>
+  <button class="tbtn" id="theme" title="라이트/다크 전환">◐</button>
+</header>
+
+<main class="wrap">
+  <div class="card toolbar">
+    <button class="pbtn" id="btnPaste" title="아리톡에서 복사한 대화를 붙여 넣기">📋 대화 붙여넣기</button>
+    <button class="sbtn" id="btnOpen" title="저장해 둔 암호화 파일 열기 (끌어다 놓아도 됩니다)">📂 파일 열기</button>
+    <button class="sbtn" id="btnSave" title="지금 대화를 비밀번호로 암호화해 파일로 저장 (Ctrl+S)" disabled>💾 암호화 저장</button>
+    <button class="sbtn" id="btnMask" title="화면에서 주민번호·전화·계좌처럼 보이는 숫자를 가려서 보여 줍니다 (저장 파일과는 무관)">🙈 민감정보 가림</button>
+    <button class="sbtn" id="btnClear" title="화면의 대화를 모두 비웁니다 (저장한 파일은 그대로)" disabled>🧹 비우기</button>
+    <span class="spacer"></span>
+    <span class="lock" id="lockSt" hidden>🔐 <span id="lockTx"></span></span>
+    <span class="savest" id="saveSt"></span>
+    <input type="file" id="file" accept=".atk,.json" hidden>
+  </div>
+
+  <!-- 비어 있을 때 -->
+  <section class="card emptybox" id="empty">
+    <h2>대화를 붙여 넣거나 저장해 둔 파일을 여세요</h2>
+    <ol>
+      <li>아리톡에서 보관할 대화를 <b>드래그로 선택 → 복사(Ctrl+C)</b> 합니다.</li>
+      <li>아래 <b>📋 대화 붙여넣기</b>를 눌러 붙여 넣습니다. (날짜·시간·보낸 사람이 함께 복사된 형태를 읽습니다)</li>
+      <li>정리된 대화를 <b>💾 암호화 저장</b>으로 내 PC에 파일로 떨궈 둡니다. 다음엔 <b>📂 파일 열기</b>로 불러옵니다.</li>
+    </ol>
+    <div class="btns">
+      <button class="pbtn" id="btnPaste2">📋 대화 붙여넣기</button>
+      <button class="sbtn" id="btnOpen2">📂 파일 열기</button>
+      <button class="sbtn" id="btnSample">예시로 둘러보기</button>
+    </div>
+    <p class="note">붙여 넣은 대화와 만든 데이터는 이 브라우저 안에서만 다루며 서버로 보내지 않습니다.
+      저장은 <b>비밀번호로 암호화(AES-GCM)</b>한 파일로만 하므로, 파일 안에는 주민번호 같은 패턴이 평문으로 남지 않습니다.
+      비밀번호를 잊으면 파일을 다시 열 수 없으니 비밀번호를 잘 보관하세요.</p>
+  </section>
+
+  <!-- 데이터 있을 때 -->
+  <section id="view" hidden>
+    <div class="split">
+      <!-- 달력 -->
+      <div class="card cal">
+        <div class="calhead">
+          <button class="navb" id="moPrev" title="이전 달">‹</button>
+          <div class="mo" id="moLabel"></div>
+          <button class="navb" id="moNext" title="다음 달">›</button>
+        </div>
+        <div class="calgrid" id="calDow"></div>
+        <div class="calgrid" id="calBody" style="margin-top:3px"></div>
+        <div class="callegend"><span><span class="swatch"></span>대화가 있는 날 — 눌러서 그날만 보기</span></div>
+        <div class="calstat" id="calStat"></div>
+      </div>
+
+      <!-- 목록 -->
+      <div class="card list">
+        <div class="filters">
+          <div class="search">
+            🔍 <input id="q" placeholder="대화 내용 검색 (예: 공통컨테이너, 테스트, CMZAS)">
+            <button class="x" id="qx" title="지우기" hidden>×</button>
+          </div>
+          <label>보낸 사람
+            <select id="fSender"><option value="">전체</option></select>
+          </label>
+          <label>시간
+            <input type="time" id="fFrom"> ~ <input type="time" id="fTo">
+          </label>
+        </div>
+        <div class="chipf" id="chipf" hidden></div>
+        <div class="lhead">
+          <span id="cntLab"></span>
+          <span class="spacer" style="flex:1"></span>
+          <button class="sbtn" id="btnCopy" title="지금 보이는 대화를 글자로 복사 (엑셀·메모장에 붙여넣기)">📤 보이는 대화 복사</button>
+        </div>
+        <div class="chatscroll" id="chat"></div>
+      </div>
+    </div>
+  </section>
+
+  <p class="copyright">© 2026 BYS · v1.0</p>
+</main>
+
+<!-- 붙여넣기 모달 -->
+<div class="scrim" id="pasteModal" hidden>
+  <div class="modal">
+    <h3>대화 붙여넣기</h3>
+    <div class="body">
+      <p>아리톡에서 복사한 대화를 그대로 붙여 넣으세요. 날짜 구분 줄(<code>2026년 11월 26일 (목)</code>)과
+        <code>[보낸사람] [2026-11-26 오전 9:50] 내용</code> 형태를 읽습니다. 24시간 표기(<code>9:50</code>)도 됩니다.
+        여러 번 붙여 넣으면 겹치는 대화는 자동으로 합쳐집니다.</p>
+      <textarea class="ta" id="pasteTa" placeholder="여기에 붙여넣기 (Ctrl+V)"></textarea>
+      <div class="err" id="pasteErr"></div>
+    </div>
+    <div class="foot">
+      <button class="sbtn" id="pasteCancel">취소</button>
+      <button class="pbtn" id="pasteOk">읽어들이기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 비밀번호 모달 -->
+<div class="scrim" id="pwModal" hidden>
+  <div class="modal">
+    <h3 id="pwTitle">비밀번호</h3>
+    <div class="body">
+      <p id="pwMsg"></p>
+      <div class="field">
+        <label id="pwLab1">비밀번호</label>
+        <input type="password" class="pw" id="pw1" autocomplete="off">
+      </div>
+      <div class="field" id="pw2Field">
+        <label>비밀번호 다시 입력</label>
+        <input type="password" class="pw" id="pw2" autocomplete="off">
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute)">
+        <input type="checkbox" id="pwShow"> 입력한 비밀번호 보이기
+      </label>
+      <div class="err" id="pwErr"></div>
+      <div class="secbox" id="pwSec"></div>
+    </div>
+    <div class="foot">
+      <button class="sbtn" id="pwCancel">취소</button>
+      <button class="pbtn" id="pwOk">확인</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+function $(id){ return document.getElementById(id); }
+function el(t,c,tx){ var e=document.createElement(t); if(c)e.className=c; if(tx!=null)e.textContent=tx; return e; }
+function pad(n){ return String(n).padStart(2,'0'); }
+function esc(s){ return String(s).replace(/[&<>]/g,function(m){return m==='&'?'&amp;':m==='<'?'&lt;':'&gt;';}); }
+
+/* ---------- 상태 ---------- */
+var MSGS = [];          // {id,d:'YYYY-MM-DD',t:'HH:MM',sender,text,min}
+var byId = Object.create(null);
+var state = { day:null, q:'', sender:'', from:'', to:'', mask:false, moY:0, moM:0 };
+var pw = null;          // 세션 동안 기억하는 비밀번호
+var dirty = false;      // 저장 후 바뀐 내용이 있는지
+var KEY = 'devdict.arritalk';  // UI 설정만 저장 (대화 내용은 저장하지 않음)
+
+/* ---------- UI 설정 (내용은 저장 안 함) ---------- */
+function loadUi(){ try{ var o=JSON.parse(localStorage.getItem(KEY)||'{}'); if(o&&typeof o==='object'){ state.mask=!!o.mask; } }catch(_){} }
+function saveUi(){ try{ localStorage.setItem(KEY, JSON.stringify({mask:state.mask})); }catch(_){} }
+
+/* ---------- 파싱 ---------- */
+var RE_MSG = /^\s*\[([^\]]{1,40})\]\s*\[(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})\s*(?:(오전|오후|AM|PM)\s*)?(\d{1,2}):(\d{2})(?::\d{2})?\]\s*([\s\S]*)$/;
+var RE_MSG_ND = /^\s*\[([^\]]{1,40})\]\s*\[(?:(오전|오후|AM|PM)\s*)?(\d{1,2}):(\d{2})(?::\d{2})?\]\s*([\s\S]*)$/;
+var RE_DATE = /^\s*(\d{4})[.\-년]\s*(\d{1,2})[.\-월]\s*(\d{1,2})\s*일?/;
+function to24(ap,h,m){ h=+h; m=+m; ap=ap||''; if((ap==='오후'||ap==='PM')&&h!==12)h+=12; if((ap==='오전'||ap==='AM')&&h===12)h=0; return pad(h)+':'+pad(m); }
+function hashStr(s){ var h=5381,i=s.length; while(i)h=(h*33)^s.charCodeAt(--i); return (h>>>0).toString(36); }
+
+function parseLog(text){
+  var lines = String(text).replace(/\r/g,'').split('\n');
+  var out = [], cur = null, curDate = '';
+  function push(sender,d,t,ap,hh,mm,body){
+    var tt = t || to24(ap,hh,mm);
+    var m = { sender:sender.trim(), d:d, t:tt, text:(body||'').trim() };
+    out.push(m); cur = m;
+  }
+  for (var i=0;i<lines.length;i++){
+    var ln = lines[i];
+    var mm = RE_MSG.exec(ln);
+    if (mm){ curDate = mm[2]+'-'+pad(mm[3])+'-'+pad(mm[4]); push(mm[1],curDate,null,mm[5],mm[6],mm[7],mm[8]); continue; }
+    var dm = RE_DATE.exec(ln);
+    if (dm && !/\]/.test(ln)){ curDate = dm[1]+'-'+pad(dm[2])+'-'+pad(dm[3]); cur=null; continue; }
+    var nd = RE_MSG_ND.exec(ln);
+    if (nd && curDate){ push(nd[1],curDate,null,nd[2],nd[3],nd[4],nd[5]); continue; }
+    // 이어지는 여러 줄 메시지
+    if (cur && ln.trim() !== ''){ cur.text += (cur.text?'\n':'') + ln.replace(/\s+$/,''); }
+  }
+  // id 부여
+  out.forEach(function(m){
+    m.min = (+m.t.slice(0,2))*60 + (+m.t.slice(3,5));
+    m.id = m.d+'T'+m.t+'|'+m.sender+'|'+hashStr(m.text);
+  });
+  return out;
+}
+
+function mergeIn(list){
+  var added=0;
+  list.forEach(function(m){ if(!byId[m.id]){ byId[m.id]=m; MSGS.push(m); added++; } });
+  MSGS.sort(function(a,b){ return a.d<b.d?-1:a.d>b.d?1:a.min-b.min; });
+  return added;
+}
+
+/* ---------- 암호화 (WebCrypto, 오프라인) ---------- */
+function b64e(buf){ var b=new Uint8Array(buf),s=''; for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]); return btoa(s); }
+function b64d(str){ var s=atob(str),b=new Uint8Array(s.length); for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i); return b; }
+var ITER = 250000;
+function deriveKey(pass, salt, iter){
+  var enc = new TextEncoder();
+  return crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey'])
+    .then(function(base){
+      return crypto.subtle.deriveKey({name:'PBKDF2', salt:salt, iterations:iter, hash:'SHA-256'},
+        base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+    });
+}
+function encryptPayload(obj, pass){
+  var enc = new TextEncoder();
+  var salt = crypto.getRandomValues(new Uint8Array(16));
+  var iv = crypto.getRandomValues(new Uint8Array(12));
+  return deriveKey(pass, salt, ITER).then(function(key){
+    return crypto.subtle.encrypt({name:'AES-GCM', iv:iv}, key, enc.encode(JSON.stringify(obj)));
+  }).then(function(ct){
+    return { app:'bys-arritalk', ver:1, enc:'AES-GCM', kdf:'PBKDF2', hash:'SHA-256', iter:ITER,
+             salt:b64e(salt), iv:b64e(iv), ct:b64e(ct) };
+  });
+}
+function decryptPayload(file, pass){
+  var salt = b64d(file.salt), iv = b64d(file.iv), ct = b64d(file.ct);
+  return deriveKey(pass, salt, file.iter||ITER).then(function(key){
+    return crypto.subtle.decrypt({name:'AES-GCM', iv:iv}, key, ct);
+  }).then(function(pt){ return JSON.parse(new TextDecoder().decode(pt)); });
+}
+
+/* ---------- 저장/열기 ---------- */
+function download(name, bytes, mime){
+  var blob = new Blob([bytes], {type:mime||'application/octet-stream'});
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+}
+function doSave(){
+  if (!MSGS.length) return;
+  function go(pass){
+    pw = pass;
+    var payload = { kind:'arritalk', savedAt:new Date().toISOString(), count:MSGS.length,
+      msgs: MSGS.map(function(m){ return {d:m.d,t:m.t,s:m.sender,x:m.text}; }) };
+    encryptPayload(payload, pass).then(function(file){
+      var dt = new Date(), nm = '아리톡대화_'+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+'.atk';
+      download(nm, JSON.stringify(file), 'application/octet-stream');
+      dirty = false; renderSaveSt(); renderLock();
+    }).catch(function(e){ alert('저장 중 오류: '+e.message); });
+  }
+  if (pw) go(pw);
+  else askPassword('set', go);
+}
+function openFile(f){
+  var r = new FileReader();
+  r.onload = function(){
+    var file;
+    try { file = JSON.parse(r.result); } catch(_){ alert('이 파일은 아리톡 대화 저장 파일이 아닙니다.'); return; }
+    if (!file || file.app!=='bys-arritalk' || !file.ct){ alert('이 파일은 아리톡 대화 저장 파일이 아닙니다.'); return; }
+    askPassword('open', function(pass){
+      decryptPayload(file, pass).then(function(data){
+        pw = pass;
+        var list = (data.msgs||[]).map(function(o){ return { sender:(o.s||'').trim(), d:o.d, t:o.t, text:(o.x||'') }; });
+        list.forEach(function(m){ m.min=(+m.t.slice(0,2))*60+(+m.t.slice(3,5)); m.id=m.d+'T'+m.t+'|'+m.sender+'|'+hashStr(m.text); });
+        var add = mergeIn(list);
+        closePw(); afterChange(false);
+        gotoLatestMonth();
+        flash('파일에서 '+add+'건을 불러왔습니다.');
+      }).catch(function(){ $('pwErr').textContent = '비밀번호가 맞지 않거나 손상된 파일입니다.'; });
+    }, true);
+  };
+  r.readAsText(f);
+}
+
+/* ---------- 비밀번호 모달 ---------- */
+var pwResolve = null, pwKeepOpen = false;
+function askPassword(mode, cb, keepOpen){
+  pwResolve = cb; pwKeepOpen = !!keepOpen;
+  var set = mode==='set';
+  $('pwTitle').textContent = set ? '저장 비밀번호 정하기' : '파일 비밀번호 입력';
+  $('pwMsg').textContent = set
+    ? '이 비밀번호로 저장 파일을 암호화합니다. 파일을 다시 열 때 같은 비밀번호가 필요합니다.'
+    : '저장할 때 정한 비밀번호를 입력하세요.';
+  $('pw2Field').hidden = !set;
+  $('pwLab1').textContent = '비밀번호';
+  $('pwSec').innerHTML = set
+    ? '<b>AES-GCM 256비트</b>로 암호화하고, 비밀번호는 <b>PBKDF2(SHA-256, 25만 회)</b>로 늘려 씁니다. 비밀번호는 파일에 저장되지 않으며, 잊으면 복구할 수 없습니다.'
+    : '비밀번호는 이 화면 안에서만 쓰이고 어디로도 전송되지 않습니다.';
+  $('pw1').value=''; $('pw2').value=''; $('pwErr').textContent=''; $('pwShow').checked=false;
+  $('pw1').type='password'; $('pw2').type='password';
+  $('pwModal').hidden=false; setTimeout(function(){ $('pw1').focus(); },30);
+}
+function closePw(){ $('pwModal').hidden=true; pwResolve=null; }
+function submitPw(){
+  var set = !$('pw2Field').hidden;
+  var a=$('pw1').value, b=$('pw2').value;
+  if (!a){ $('pwErr').textContent='비밀번호를 입력하세요.'; return; }
+  if (set){
+    if (a.length<4){ $('pwErr').textContent='비밀번호는 4자 이상으로 해 주세요.'; return; }
+    if (a!==b){ $('pwErr').textContent='두 비밀번호가 다릅니다.'; return; }
+  }
+  var cb = pwResolve;
+  if (!pwKeepOpen) closePw();
+  if (cb) cb(a);
+}
+
+/* ---------- 민감정보 가림 (화면 표시용) ---------- */
+function maskPII(s){
+  if (!state.mask) return s;
+  return s
+    .replace(/\d{6}\s*[-\u2013]\s*[1-4]\d{6}/g, function(m){ return m.replace(/[1-4]\d{6}$/,'●●●●●●●'); })
+    .replace(/\b01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}\b/g, function(m){ return m.replace(/\d(?=\d{0,3}$)/g,'●'); })
+    .replace(/\b\d{10,16}\b/g, function(m){ return m.slice(0,3)+'●'.repeat(m.length-3); });
+}
+
+/* ---------- 보낸 사람 색 ---------- */
+var PAL = [
+  ['#2b6cb0','#e8f1fb'],['#9a3b7a','#fbeaf4'],['#0d8a5f','#e3f5ee'],['#b35c00','#fff1e0'],
+  ['#5b53c6','#eceafb'],['#1f7a8c','#e2f3f6'],['#b23b4a','#fbe9ec'],['#5a6b2d','#eef3df']
+];
+var PAL_D = [
+  ['#7ab3f0','#1b2a3d'],['#e58bbf','#36202f'],['#4fcf9d','#14302a'],['#f0a35e','#3a2a1a'],
+  ['#a79bf2','#24213a'],['#67c8d8','#163034'],['#f27f95','#3a1f26'],['#b9c877','#2b3118']
+];
+function senderColor(name){
+  var i = Math.abs(hashBi(name)) % PAL.length;
+  var dark = (document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark';
+  return dark ? PAL_D[i] : PAL[i];
+}
+function hashBi(s){ var h=0; for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0; return h; }
+
+/* ---------- 달력 ---------- */
+function dayCounts(){ var c=Object.create(null); MSGS.forEach(function(m){ c[m.d]=(c[m.d]||0)+1; }); return c; }
+function gotoLatestMonth(){
+  if (!MSGS.length) return;
+  var last = MSGS[MSGS.length-1].d;
+  state.moY=+last.slice(0,4); state.moM=+last.slice(5,7);
+}
+function renderCal(){
+  var dowWrap=$('calDow'); dowWrap.innerHTML='';
+  ['일','월','화','수','목','금','토'].forEach(function(d,i){ var e=el('div','dow'+(i===0?' sun':i===6?' sat':''),d); dowWrap.appendChild(e); });
+  var y=state.moY, mo=state.moM;
+  $('moLabel').textContent = y+'년 '+mo+'월';
+  var counts=dayCounts();
+  var first=new Date(y,mo-1,1), startDow=first.getDay(), days=new Date(y,mo,0).getDate();
+  var today=new Date(), todayStr=today.getFullYear()+'-'+pad(today.getMonth()+1)+'-'+pad(today.getDate());
+  var body=$('calBody'); body.innerHTML='';
+  for (var i=0;i<startDow;i++) body.appendChild(el('div','dcell blank'));
+  for (var d=1;d<=days;d++){
+    var ds=y+'-'+pad(mo)+'-'+pad(d), dow=(startDow+d-1)%7;
+    var cell=el('button','dcell'+(dow===0?' sun':dow===6?' sat':''));
+    var n=counts[ds]||0;
+    cell.appendChild(el('span','num',String(d)));
+    cell.appendChild(el('span','cnt', n?String(n):''));
+    if (n){ cell.classList.add('has'); cell.title=ds+' · 대화 '+n+'건'; (function(ds){ cell.addEventListener('click',function(){ state.day=(state.day===ds?null:ds); render(); }); })(ds); }
+    else { cell.disabled=true; }
+    if (ds===state.day) cell.classList.add('sel');
+    if (ds===todayStr) cell.classList.add('today');
+    body.appendChild(cell);
+  }
+  // 통계
+  var dts=Object.keys(counts).sort(), ppl=Object.create(null);
+  MSGS.forEach(function(m){ ppl[m.sender]=(ppl[m.sender]||0)+1; });
+  var names=Object.keys(ppl).sort(function(a,b){ return ppl[b]-ppl[a]; });
+  var st=$('calStat');
+  st.innerHTML='';
+  var l1=el('div'); l1.innerHTML='전체 <b>'+MSGS.length+'</b>건 · 대화한 날 <b>'+dts.length+'</b>일'; st.appendChild(l1);
+  if (dts.length){ var l2=el('div'); l2.innerHTML='<b>'+dts[0]+'</b> ~ <b>'+dts[dts.length-1]+'</b>'; st.appendChild(l2); }
+  var l3=el('div',null,'보낸 사람 '+names.length+'명'); st.appendChild(l3);
+  var pw2=el('div','ppl');
+  names.slice(0,12).forEach(function(nm){ var c=senderColor(nm); var ch=el('span','chip',nm+' '+ppl[nm]); ch.style.setProperty('--c-fg',c[0]); ch.style.setProperty('--c-bg',c[1]); ch.style.cursor='pointer'; ch.title='이 사람 대화만 보기'; ch.addEventListener('click',function(){ state.sender=(state.sender===nm?'':nm); $('fSender').value=state.sender; render(); }); pw2.appendChild(ch); });
+  st.appendChild(pw2);
+}
+
+/* ---------- 필터 + 목록 ---------- */
+function filtered(){
+  var q=state.q.trim().toLowerCase();
+  return MSGS.filter(function(m){
+    if (state.day && m.d!==state.day) return false;
+    if (state.sender && m.sender!==state.sender) return false;
+    if (state.from && m.t<state.from) return false;
+    if (state.to && m.t>state.to) return false;
+    if (q && m.text.toLowerCase().indexOf(q)<0 && m.sender.toLowerCase().indexOf(q)<0) return false;
+    return true;
+  });
+}
+function hi(text,q){
+  var s=esc(text);
+  if (!q) return s;
+  try{ var re=new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'); return s.replace(re,'<mark>$1</mark>'); }catch(_){ return s; }
+}
+function weekday(ds){ return ['일','월','화','수','목','금','토'][new Date(ds+'T00:00').getDay()]; }
+function renderChat(){
+  var list=filtered(), chat=$('chat'); chat.innerHTML='';
+  $('cntLab').innerHTML='<b>'+list.length+'</b>건'+(state.day?(' · '+state.day):'')+(state.q?(' · "'+esc(state.q)+'" 검색'):'');
+  if (!list.length){ chat.appendChild(el('div','nomatch','조건에 맞는 대화가 없습니다.')); return; }
+  var q=state.q.trim();
+  var curD='', group=null, prevMin=null, prevSender=null;
+  list.forEach(function(m){
+    if (m.d!==curD){
+      curD=m.d; prevMin=null; prevSender=null;
+      group=el('div','daygroup');
+      var bar=el('div','daybar');
+      bar.appendChild(el('span','dd', m.d)); bar.appendChild(el('span','dn','('+weekday(m.d)+')'));
+      group.appendChild(bar); chat.appendChild(group);
+    }
+    var row=el('div','msg');
+    if (prevMin!=null && (m.min-prevMin)>=30) row.classList.add('gap');
+    row.appendChild(el('span','tm', m.t));
+    var who=el('span','who');
+    if (prevSender!==m.sender){ var c=senderColor(m.sender); who.textContent=m.sender; who.style.color=c[0]; }
+    row.appendChild(who);
+    var tx=el('span','tx'); tx.innerHTML=hi(maskPII(m.text), state.mask?'':q); row.appendChild(tx);
+    group.appendChild(row);
+    prevMin=m.min; prevSender=m.sender;
+  });
+}
+function renderChips(){
+  var wrap=$('chipf'), chips=[];
+  if (state.day) chips.push(['날짜', state.day, function(){ state.day=null; render(); }]);
+  if (state.sender) chips.push(['보낸사람', state.sender, function(){ state.sender=''; $('fSender').value=''; render(); }]);
+  if (state.from||state.to) chips.push(['시간', (state.from||'처음')+'~'+(state.to||'끝'), function(){ state.from=''; state.to=''; $('fFrom').value=''; $('fTo').value=''; render(); }]);
+  if (state.q) chips.push(['검색', state.q, function(){ state.q=''; $('q').value=''; $('qx').hidden=true; render(); }]);
+  wrap.innerHTML=''; wrap.hidden=chips.length===0;
+  if (chips.length){
+    wrap.appendChild(el('span',null,'적용된 조건:'));
+    chips.forEach(function(c){ var ch=el('span','fchip'); ch.appendChild(document.createTextNode(c[0]+' '+c[1]+' ')); var b=el('button',null,'×'); b.addEventListener('click',c[2]); ch.appendChild(b); wrap.appendChild(ch); });
+    var all=el('button','sbtn','모두 지우기'); all.style.padding='1px 8px'; all.addEventListener('click',function(){ state.day=null;state.sender='';state.from='';state.to='';state.q=''; $('fSender').value='';$('fFrom').value='';$('fTo').value='';$('q').value='';$('qx').hidden=true; render(); }); wrap.appendChild(all);
+  }
+}
+function renderSenderOpts(){
+  var ppl=Object.create(null); MSGS.forEach(function(m){ ppl[m.sender]=(ppl[m.sender]||0)+1; });
+  var names=Object.keys(ppl).sort(); var sel=$('fSender'), cur=state.sender;
+  sel.innerHTML='<option value="">전체</option>';
+  names.forEach(function(nm){ var o=el('option',null,nm+' ('+ppl[nm]+')'); o.value=nm; sel.appendChild(o); });
+  sel.value=cur;
+}
+
+/* ---------- 렌더 묶음 ---------- */
+function render(){ renderCal(); renderChips(); renderChat(); }
+function afterChange(markDirty){
+  if (markDirty) dirty=true;
+  var has=MSGS.length>0;
+  $('empty').hidden=has; $('view').hidden=!has;
+  $('btnSave').disabled=!has; $('btnClear').disabled=!has;
+  if (has){ if(!state.moY) gotoLatestMonth(); renderSenderOpts(); render(); }
+  renderSaveSt(); renderLock();
+}
+function renderSaveSt(){
+  var s=$('saveSt');
+  if (!MSGS.length){ s.textContent=''; s.classList.remove('dirty'); return; }
+  if (dirty){ s.textContent='● 저장 안 된 변경 있음'; s.classList.add('dirty'); }
+  else { s.textContent='저장됨'; s.classList.remove('dirty'); }
+}
+function renderLock(){
+  var l=$('lockSt');
+  if (pw){ l.hidden=false; $('lockTx').innerHTML='비밀번호 설정됨'; } else l.hidden=true;
+}
+function flash(msg){ var s=$('saveSt'); s.textContent=msg; setTimeout(renderSaveSt,2500); }
+
+/* ---------- 보이는 대화 복사 ---------- */
+function copyVisible(){
+  var list=filtered();
+  if (!list.length) return;
+  var lines=list.map(function(m){ return m.d+' '+m.t+'\t'+m.sender+'\t'+maskPII(m.text).replace(/\n/g,' '); });
+  var txt='일자시각\t보낸사람\t내용\n'+lines.join('\n');
+  try{ navigator.clipboard.writeText(txt).then(function(){ flash('보이는 대화 '+list.length+'건을 복사했습니다.'); },fallback); }catch(_){ fallback(); }
+  function fallback(){ var ta=el('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.left='-9999px'; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');flash('복사했습니다.');}catch(e){alert('복사하지 못했습니다.');} ta.remove(); }
+}
+
+/* ---------- 붙여넣기 모달 ---------- */
+function openPaste(){ $('pasteTa').value=''; $('pasteErr').textContent=''; $('pasteModal').hidden=false; setTimeout(function(){ $('pasteTa').focus(); },30); }
+function doPasteRead(){
+  var txt=$('pasteTa').value;
+  if (!txt.trim()){ $('pasteErr').textContent='붙여 넣은 내용이 없습니다.'; return; }
+  var parsed=parseLog(txt);
+  if (!parsed.length){ $('pasteErr').textContent='대화를 찾지 못했습니다. [보낸사람] [날짜 시간] 내용 형태인지 확인해 주세요.'; return; }
+  var add=mergeIn(parsed);
+  $('pasteModal').hidden=true;
+  afterChange(true); gotoLatestMonth(); render();
+  flash(add? (add+'건을 읽었습니다.') : '새로 추가된 대화가 없습니다(모두 중복).');
+}
+
+/* ---------- 예시 ---------- */
+var SAMPLE = [
+'2026년 11월 26일 (목)',
+'[장민호] [2026-11-26 오전 9:50] 검증에만 안되는데',
+'[장민호] [2026-11-26 오전 9:50] CMZAS980',
+'[장민호] [2026-11-26 오전 9:50] 이 트랜이 검증에 없네요',
+'[김홍덕] [2026-11-26 오전 9:52] 오류는 나도 저장은 될꺼에요',
+'[김홍덕] [2026-11-26 오전 9:53] 이요한 대리가 검증에... 넣는다고 합니다.',
+'[장민호] [2026-11-26 오전 9:57] 아 제가',
+'[장민호] [2026-11-26 오전 9:57] 하고 있어요',
+'[김홍덕] [2026-11-26 오전 9:57] 넣었데요',
+'[장민호] [2026-11-26 오전 9:57] 아 그래요?',
+'[장민호] [2026-11-26 오전 9:57] 알겠습니다',
+'2026년 12월 14일 (월)',
+'[장민호] [2026-12-14 오후 3:17] 다음달 업무계획 뭐 잡혀있는거 있으신분?',
+'[전혜지] [2026-12-14 오후 3:28] 저는 없습니당',
+'2026년 12월 15일 (화)',
+'[변윤수] [2026-12-15 오전 8:57] 금일 의왕 테스트 예정입니다. 급하신 일 아니시면 10시 ~ 14시 정도는 공통컨테이너 리스타트 자제 부탁드립니다',
+'[이영미] [2026-12-15 오전 8:57] 넵~~',
+'[전혜지] [2026-12-15 오전 9:17] 넵넵',
+'2026년 12월 18일 (금)',
+'[변윤수] [2026-12-18 오후 2:53] 혹시 오늘 12층 대회의실에서 통합 ITSM 사용자 교육이 있는데 필요하신 분들은 지금이라도 들어가셔서 교육 들어주시면 됩니다'
+].join('\n');
+
+/* ---------- 이벤트 ---------- */
+$('btnPaste').addEventListener('click', openPaste);
+$('btnPaste2').addEventListener('click', openPaste);
+$('pasteCancel').addEventListener('click', function(){ $('pasteModal').hidden=true; });
+$('pasteOk').addEventListener('click', doPasteRead);
+$('pasteModal').addEventListener('click', function(e){ if(e.target===this) this.hidden=true; });
+
+$('btnOpen').addEventListener('click', function(){ $('file').click(); });
+$('btnOpen2').addEventListener('click', function(){ $('file').click(); });
+$('file').addEventListener('change', function(){ if(this.files[0]) openFile(this.files[0]); this.value=''; });
+$('btnSave').addEventListener('click', doSave);
+$('btnSample').addEventListener('click', function(){ mergeIn(parseLog(SAMPLE)); afterChange(true); gotoLatestMonth(); render(); flash('예시 대화를 불러왔습니다.'); });
+$('btnClear').addEventListener('click', function(){
+  if (dirty && !confirm('저장하지 않은 변경이 있습니다. 화면의 대화를 모두 비울까요? (저장한 파일은 그대로입니다)')) return;
+  if (!dirty && !confirm('화면의 대화를 모두 비울까요?')) return;
+  MSGS=[]; byId=Object.create(null); state.day=null; state.sender=''; state.q=''; state.from=''; state.to=''; pw=null; dirty=false;
+  $('q').value=''; $('qx').hidden=true; $('fFrom').value=''; $('fTo').value='';
+  afterChange(false);
+});
+$('btnMask').addEventListener('click', function(){ state.mask=!state.mask; this.classList.toggle('on',state.mask); saveUi(); render(); });
+$('btnCopy').addEventListener('click', copyVisible);
+
+$('q').addEventListener('input', function(){ state.q=this.value; $('qx').hidden=!this.value; renderChips(); renderChat(); });
+$('qx').addEventListener('click', function(){ state.q=''; $('q').value=''; this.hidden=true; renderChips(); renderChat(); });
+$('fSender').addEventListener('change', function(){ state.sender=this.value; render(); });
+$('fFrom').addEventListener('change', function(){ state.from=this.value; render(); });
+$('fTo').addEventListener('change', function(){ state.to=this.value; render(); });
+$('moPrev').addEventListener('click', function(){ state.moM--; if(state.moM<1){state.moM=12;state.moY--;} renderCal(); });
+$('moNext').addEventListener('click', function(){ state.moM++; if(state.moM>12){state.moM=1;state.moY++;} renderCal(); });
+
+$('pwOk').addEventListener('click', submitPw);
+$('pwCancel').addEventListener('click', closePw);
+$('pwModal').addEventListener('click', function(e){ if(e.target===this) closePw(); });
+$('pw1').addEventListener('keydown', function(e){ if(e.key==='Enter'){ if($('pw2Field').hidden) submitPw(); else $('pw2').focus(); } });
+$('pw2').addEventListener('keydown', function(e){ if(e.key==='Enter') submitPw(); });
+$('pwShow').addEventListener('change', function(){ var t=this.checked?'text':'password'; $('pw1').type=t; $('pw2').type=t; });
+
+// 끌어다 놓기로 파일 열기
+['dragover','dragenter'].forEach(function(ev){ document.addEventListener(ev,function(e){ if(e.dataTransfer&&Array.prototype.some.call(e.dataTransfer.items||[],function(i){return i.kind==='file';})){ e.preventDefault(); document.body.classList.add('dropping'); } }); });
+['dragleave','dragend'].forEach(function(ev){ document.addEventListener(ev,function(e){ if(e.target===document||e.relatedTarget===null) document.body.classList.remove('dropping'); }); });
+document.addEventListener('drop', function(e){ document.body.classList.remove('dropping'); if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]){ e.preventDefault(); openFile(e.dataTransfer.files[0]); } });
+
+// 단축키
+document.addEventListener('keydown', function(e){
+  if ((e.ctrlKey||e.metaKey) && (e.key==='s'||e.key==='S')){ if(MSGS.length){ e.preventDefault(); doSave(); } }
+});
+// 저장 안 하고 떠날 때
+window.addEventListener('beforeunload', function(e){ if(dirty){ e.preventDefault(); e.returnValue=''; } });
+
+/* 테마 */
+function getT(){ try{ return localStorage.getItem('devdict.theme'); }catch(_){ return null; } }
+(function(t){ if(t){ try{ document.documentElement.setAttribute('data-theme', JSON.parse(t)); }catch(_){} } })(getT());
+$('theme').addEventListener('click', function(){
+  var c=document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  var nx=c==='dark'?'light':'dark';
+  document.documentElement.setAttribute('data-theme',nx);
+  try{ localStorage.setItem('devdict.theme',JSON.stringify(nx)); }catch(_){}
+  if (MSGS.length) render();
+});
+
+/* 시작 */
+loadUi();
+$('btnMask').classList.toggle('on', state.mask);
+afterChange(false);
+if (location.hash==='#test') window.__at = { get MSGS(){return MSGS;}, parseLog:parseLog, mergeIn:mergeIn, encryptPayload:encryptPayload, decryptPayload:decryptPayload, maskPII:maskPII, state:state, SAMPLE:SAMPLE };
+</script>
+</body>
+</html>

@@ -317,4 +317,15 @@ python3 dev-dictionary/build.py     # → dev-dictionary.html 재생성
 - ⚠ 자동 추출은 문서 모양에 따라 틀릴 수 있으니 ②에서 원문과 대조하세요. 주민번호는 앞 7자리만 만듭니다
 - 다시 만들기: `cd test-data && npm install && python3 build.py` (`pdfjs-dist` Apache-2.0 + 한글 CMap, `fflate` MIT)
 
-열 HTML 파일(`dev-dictionary.html`, `request-flow.html`, `insurance-cycle.html`, `in-clause.html`, `age-calc.html`, `privacy-blur.html`, `msg-mapper.html`, `js-check.html`, `batch-list.html`, `test-data.html`)을 **같은 폴더**에 두면 상단 버튼으로 서로 이동합니다.
+# 아리톡 대화
+
+`arritalk.html` — 사내 메신저(아리톡) 대화를 **내 PC에만 암호화 파일로 보관**하고, 나중에 날짜·내용으로 히스토리를 찾습니다. 대화는 브라우저 밖으로 나가지 않습니다.
+
+- 붙여넣기: 아리톡에서 복사한 대화를 그대로 붙여 넣으면 읽습니다. 날짜 구분 줄(`2026년 11월 26일 (목)`)과 `[보낸사람] [2026-11-26 오전 9:50] 내용` 형태를 읽고, 24시간 표기와 여러 줄 메시지도 처리. 여러 번 붙여 넣으면 겹치는 대화는 자동으로 합침(오전/오후는 24시간으로 변환)
+- 달력: 대화가 있는 날을 눈에 띄게 표시하고 건수를 보여 줌. 날을 누르면 그날 대화만. 보낸 사람·시간대·내용으로 검색·필터
+- 저장: 💾 **암호화 저장** → 비밀번호(AES-GCM 256, PBKDF2 SHA-256 25만 회)로 암호화한 `아리톡대화_날짜.atk` 파일로 떨굼. 📂 파일 열기로 불러올 때 같은 비밀번호 필요. 끌어다 놓기도 됨
+  - 저장 파일은 전부 암호문이라 **주민번호 같은 개인정보 패턴이 평문으로 남지 않음** → privacy-i 같은 개인정보 검출 도구에 패턴으로 걸리지 않고, 비밀번호 없이는 내용도 볼 수 없음. 비밀번호를 잊으면 복구 불가
+  - 대화 내용은 브라우저 저장소(localStorage)에 넣지 않고(화면 설정만 저장), **사용자가 내려받는 파일**로만 보관
+- 🙈 민감정보 가림: 화면에서 주민번호·전화·긴 숫자(계좌 등)로 보이는 부분을 가려서 보여 줌(옆 사람에게 화면 보일 때 · 저장 파일과는 무관). 📤 보이는 대화 복사로 엑셀·메모장에 붙여넣기
+
+열 HTML 파일(`dev-dictionary.html`, `request-flow.html`, `insurance-cycle.html`, `in-clause.html`, `age-calc.html`, `privacy-blur.html`, `msg-mapper.html`, `js-check.html`, `batch-list.html`, `test-data.html`, `arritalk.html`)을 **같은 폴더**에 두면 상단 버튼으로 서로 이동합니다.
