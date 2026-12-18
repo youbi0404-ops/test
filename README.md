@@ -283,4 +283,15 @@ python3 dev-dictionary/build.py     # → dev-dictionary.html 재생성
 - ⚠ 통과해도 값·데이터에 따른 실행 오류(빈 값, 서버 응답 등)는 알 수 없습니다. XPLATFORM 문법 기준(ES3)은 버전에 따라 다를 수 있습니다
 - 다시 만들기: `cd js-check && npm install && python3 build.py` (문법 분석기 `acorn`, MIT License)
 
-여덟 HTML 파일(`dev-dictionary.html`, `request-flow.html`, `insurance-cycle.html`, `in-clause.html`, `age-calc.html`, `privacy-blur.html`, `msg-mapper.html`, `js-check.html`)을 **같은 폴더**에 두면 상단 버튼으로 서로 이동합니다.
+# 배치 목록
+
+`batch-list.html` — 사내 배치리스트(엑셀)를 복사해 붙여 넣으면 정기/수기로 나눠 보여 주고, 작업명으로 찾습니다. 데이터는 브라우저에 저장하지 않고 **사용자가 내려받는 파일**(`배치목록_날짜.json`)로만 저장합니다.
+
+- 붙여넣기: 머리글 줄(작업제목, 작업명 … 작업형태, 43개 열)을 이름으로 맞춤. 열 순서가 달라도·일부 열이 없어도 되고, 머리글 위 제목 줄, 행·열 바뀐 표, 셀 안 줄바꿈도 읽음. 모르는 열은 "기타 항목"으로 보관
+- 조회: 정기 / 수기 / 전체 탭, 작업명 검색(`*` 와일드카드, 띄어 쓰면 모두 포함, "다른 항목도 찾기"로 명령·경로·조건·메모까지), 서버·담당자(정·부)·상태·Critical·반복·메모 거르기, 수행시각별 막대(눌러서 그 시간대만)
+- 상세: 항목을 실행·일정·임계·반복·자원·담당으로 묶어 보여 줌, 명령·전체 경로 복사, **선후행 흐름**(후행작업 조건 ↔ 선행작업 조건을 이어 앞뒤 작업으로 이동), 작업별 메모
+- 관리: 다시 붙여 넣으면 지금 목록과 비교해 추가·삭제·변경(항목별 전/후)을 보여 주고 반영하면 **변경 이력**에 남김. "전체 바꾸기"와 "합치기" 선택
+- 저장: 💾 파일로 저장(Ctrl+S) → 다음에 파일 열기·끌어다 놓기. 파일이 DRM에 걸리면 📄 저장 내용 복사 → 메모장 보관 → 📋 붙여넣기로 복원. 📤 엑셀로 복사(보이는 작업만, 메모 포함)
+- 저장하지 않고 창을 닫으려 하면 경고
+
+아홉 HTML 파일(`dev-dictionary.html`, `request-flow.html`, `insurance-cycle.html`, `in-clause.html`, `age-calc.html`, `privacy-blur.html`, `msg-mapper.html`, `js-check.html`, `batch-list.html`)을 **같은 폴더**에 두면 상단 버튼으로 서로 이동합니다.
