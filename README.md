@@ -272,7 +272,7 @@ python3 dev-dictionary/build.py     # → dev-dictionary.html 재생성
 - 길이 단위(EUC-KR / UTF-8 / 글자), 앞 헤더 건너뛰기, 줄바꿈 자동 처리, 길이 일치 여부, 한글 잘림 표시
 - 전문을 항목별 색으로 칠한 "전문 보기", 숫자 항목 해석(`@Scale`), 표 복사(엑셀), 자리 표시 전문 만들기
 
-개발 사전에는 **Control-M** 분류(변수 기본 규칙, ODATE와 DATE 차이, System·사내 Global 변수, 함수, 마침표 붙여 쓰기, 자주 쓰는 수식 모음)를 추가했습니다.
+개발 사전에는 **Control-M** 분류(변수 기본 규칙, ODATE와 DATE 차이, System·사내 Global 변수, 함수, 마침표 붙여 쓰기, 자주 쓰는 수식 모음, **캘린더** — 개념·연도 등록·이름 읽는 법·사내 캘린더 89개 종류별 목록)를 추가했습니다.
 
 # JS 검사기
 
@@ -300,5 +300,7 @@ python3 dev-dictionary/build.py     # → dev-dictionary.html 재생성
   - 수식 계산기: 기준 ODATE를 골라 `%%$CALCDATE`, `%%SUBSTR`, 마침표 붙여 쓰기(`%%LASTMONTH.01`, `%%$ODATE..txt`) 등을 계산하고 풀이 순서를 보여 줌. `%%$ODATE_BAK`처럼 이름이 붙어 버린 실수도 알려 줌
   - 작업 상세에 명령·입력변수의 **변수 풀이**(입력변수 칸의 `이름=값` 정의도 반영)
   - ⚠ Control-M 규칙을 흉내 낸 미리보기이며, 공휴일·영업일 달력은 모릅니다
+- 📅 **캘린더**: 사내 캘린더 89개(2027년 등록 문서 기준)를 종류별로 보기·검색, 작업에서 쓰는 캘린더 수와 **목록에 없는 캘린더** 표시, 사용 건수를 누르면 그 캘린더 작업만 목록에, 추가·수정·삭제(저장 파일에 함께 보관), 이름 읽는 법
+  - 작업 상세의 MonthDay/Week Day Calendar 옆에 캘린더 설명이 나오고, 목록의 수행일 칸에 마우스를 올리면 설명이 보입니다. "다른 항목도 찾기"로 캘린더 설명(예: 마지막 영업일)으로도 찾습니다
 
 아홉 HTML 파일(`dev-dictionary.html`, `request-flow.html`, `insurance-cycle.html`, `in-clause.html`, `age-calc.html`, `privacy-blur.html`, `msg-mapper.html`, `js-check.html`, `batch-list.html`)을 **같은 폴더**에 두면 상단 버튼으로 서로 이동합니다.

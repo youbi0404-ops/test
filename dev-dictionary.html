@@ -3838,6 +3838,195 @@ echo "기준일=$ODATE 전월=$LASTMON"
 ```
 - 셸 안에서 다시 날짜 계산을 하면 Control-M 값과 어긋날 수 있으니, **날짜는 Control-M 에서 계산해 넘기는 것**이 안전합니다
 - 종료코드(`exit 0` 정상, 그 외 오류)가 그대로 Control-M 의 성공·실패 판단(`%%COMPSTAT`)이 됩니다
+
+# 캘린더
+@@ Control-M 캘린더란 :: calendar 캘린더 달력 dcal wcal monthday calendar week day calendar 스케줄 실행일 수행일 일정 정기 작업형태
+작업이 **어느 날에 돌지**를 날짜 목록으로 정해 둔 것입니다. 1년치 달력에 "이 날 실행"을 표시해 이름을 붙여 두고, 작업 정의에서 그 이름만 고릅니다. "매월 마지막 영업일"처럼 공휴일을 따져야 하는 일정을 작업마다 따로 계산하지 않아도 됩니다.
+- 배치 목록의 **MonthDay Calendar**(월 캘린더)와 **Week Day Calendar**(주 캘린더) 칸에 이 이름이 들어갑니다
+- **MonthDays** / **WeekDays** 칸과 함께 읽습니다. 캘린더만 지정하고 날짜를 비우거나 `ALL` 이면 캘린더에 표시된 날에 돕니다 ⚠ 일반적인 동작, 사내 설정 확인
+- **AND OR**: MonthDays 쪽 조건과 WeekDays 쪽 조건을 **둘 다** 만족해야 하면 AND, **하나만** 맞아도 되면 OR
+- 캘린더에 표시된 날 = 그날 작업이 **Order(주문)** 되는 날. 그날의 `%%$ODATE` 가 그 날짜입니다
+- 사내 캘린더 목록은 아래 "종류별" 항목, 배치 목록 페이지의 **🧮 Control-M 변수 → 캘린더** 탭에서 검색할 수 있습니다
+```text
+MonthDays   MonthDay Calendar   AND OR   WeekDays   Week Day Calendar   뜻
+ALL         E_M_L_WORKDAY                                               매월 마지막 영업일
+                                         1          E_W_MON_DAY          매주 월요일 ⚠ 요일 번호는 사내 기준 확인
+1,15                                                                    매월 1일, 15일 (캘린더 없이 날짜만)
+```
+
+@@ 캘린더는 해마다 등록해야 함 :: 연도 연말 등록 2027 다음해 캘린더등록 order 안됨 작업 안돔 1월1일 새해 미등록
+캘린더에는 **연도별로** 날짜가 들어 있습니다. 다음 해 날짜를 넣어 두지 않으면, 그 캘린더를 쓰는 작업은 새해부터 **Order 자체가 안 되어** 오류 없이 조용히 빠집니다 ⚠ 동작은 버전·설정에 따라 다를 수 있음.
+- 그래서 연말에 "다음 해 배치 캘린더 등록" 작업을 합니다 (예: 2027년 작업자동화 배치 캘린더 등록)
+- 공휴일(대체공휴일·임시공휴일 포함)이 바뀌면 **영업일 계열 캘린더**를 모두 다시 확인합니다. `WORKDAYS` 를 바탕으로 만든 캘린더가 많습니다
+- 1월 첫 영업일, 연말 마지막 영업일에 도는 작업은 새해 캘린더가 맞게 들어갔는지 꼭 확인하세요
+
+@@ 캘린더 이름 읽는 법 (약어) :: 이름 규칙 약어 읽는법 e_m w q y l f workday wd b a d h if_h bm 5xs to af o 2w 명명규칙 네이밍
+사내 캘린더 이름은 대체로 아래 규칙으로 읽힙니다. 공식 규칙표가 아니라 **목록을 보고 추정한 것**이라 예외가 있습니다 ⚠ 정확한 뜻은 각 캘린더 설명을 따르세요.
+```text
+약어              뜻                          예
+E_               매 (Every)                  E_W_MON_DAY      매주 월요일
+M / W / Q / Y    월 / 주 / 분기 / 연           E_Q_L_DAY        매 분기 마지막일
+L                말일 · 마지막 (Last)          E_M_L_WORKDAY    매월 마지막 영업일
+F                첫 · 월초 (First)            Y_F_DAY          매년 1월 1일
+DAY              달력일 (휴일 포함)            E_M_15_DAY       매월 15일
+WORKDAY / WD     영업일                       E_M_15_WORKDAY   매월 15영업일
+n_D_B / n_D_A    n일 전 / n일 후               E_M_L_WORKDAY_1_D_A  마지막 영업일 +1일
+nB_WD / nA       n전영업일 / n익영업일          E_M_L_D_4B_WD    말일의 4전영업일
+IF_H             ~가 휴일이면                  E_M_10_20_L_DAY_IF_H_B_WD
+BM_L_D_H         전월 말일이 휴일이면           E_M_2_WD_IF_BM_L_D_H_3_WD
+O                또는 (Or)                    E_M_21_DAY_O_B21_WORKDAY
+AF               이후 (After)                 E_M_4_WORKDAY_AF_SAT
+TO               ~부터 ~까지                  DA_E_M_25_TO_L_DAY
+5XS              5일 단위 (5,10,15,20,25,말일)  E_M_5XS_L_D_2B_WD
+MON … SUN        요일                         E_W_TUE_THU_DAY
+```
+- 앞의 두 글자(`AU_`, `BC_`, `BL_`, `CU_`, `DA_`, `LM_`, `NB_`, `SM_`)는 **업무 구분**입니다. 뜻은 사내 기준으로 확인하세요. 설명에 나온 예: `AU_` 금감원 감사 지표, `LM_` 채권관리
+- `2W` 는 업무마다 다르게 쓰였습니다: `BC_E_2W_FRI_DAY` = 첫째·셋째 금요일(월 2회), `CU_E_M_2W_FRI_DAY` = 둘째 주 금요일
+- 이름이 비슷해도 설명이 다를 수 있습니다: `WORKDAYS_1_D_B` 설명은 "매월 1영업일 -1일", `BL_WORKDAYS_1_D_B` 설명은 "영업일-1일". **이름만 보고 고르지 말고 설명을 확인**하세요
+- `E_W_WEB_DAY`(매주 수요일)는 등록된 이름 그대로입니다 (WED 가 아닌 WEB)
+- `DAY` 는 휴일에도 돌고, `WORKDAY` 는 영업일에만 돕니다. 같은 "15일"이라도 `E_M_15_DAY` 와 `E_M_15_WORKDAY` 는 전혀 다른 날입니다
+```text
+예) 2027년 1월, 1일(금) 신정 휴일이라면  ⚠ 실제 날짜는 등록된 캘린더로 확인
+E_M_1_DAY       → 1월 1일  (휴일이어도 돎)
+E_M_1_WORKDAY   → 1월 4일(월)  첫 영업일
+```
+
+@@ 사내 캘린더: 영업일 · 휴일 기본 달력 (6개) :: 캘린더 calendar 사내 영업일 휴일 기본 달력 workdays holiday 공휴일 bl_workdays_1_d_b lm_bank_holiday lm_holiday workdays workdays_1_d_a workdays_1_d_b
+2027년 등록 목록 중 **영업일 · 휴일 기본 달력** 계열입니다. 이름을 복사해 배치 목록의 캘린더 칸에서 찾을 수 있습니다.
+```text
+BL_WORKDAYS_1_D_B  영업일-1일 (입금)
+LM_BANK_HOLIDAY    토요일, 일요일, 법정공휴일을 의미 (WORKDAYS와 반대 개념)
+LM_HOLIDAY         채권관리_일요일 및 법정공휴일
+WORKDAYS           WORKDAYS 영업일 기준 달력
+WORKDAYS_1_D_A     영업일 +1일
+WORKDAYS_1_D_B     매월 1영업일 -1일
+```
+- `WORKDAYS` 가 영업일 기준 달력, `LM_BANK_HOLIDAY` 는 그 반대(토·일·법정공휴일)입니다
+
+@@ 사내 캘린더: 매일 · 매주 (17개) :: 캘린더 calendar 사내 매일 매주 요일 월요일 화요일 수요일 목요일 금요일 토요일 일요일 주간 alldays da_e_mon_to_fri e_mon_to_sat_workday e_tue_to_sat e_tue_to_sun e_w_fri_day e_w_mon_day e_w_mon_thu e_w_sat_day e_w_sun_day e_w_thu_e_m_l_day e_w_tue_thu_day e_w_tue_workday e_w_web_day e_w_wed_workday2 lm_e_w_wed_workday2_nextd sm_e_w_mon_to_sat_day
+2027년 등록 목록 중 **매일 · 매주** 계열입니다. 이름을 복사해 배치 목록의 캘린더 칸에서 찾을 수 있습니다.
+```text
+ALLDAYS                    ALLDAYS (매일)
+DA_E_MON_TO_FRI            월화수목금
+E_MON_TO_SAT_WORKDAY       매주 월~토 (영업일)
+E_TUE_TO_SAT               매주 화~토요일 (공휴일 포함)
+E_TUE_TO_SUN               매주 화요일부터 일요일
+E_W_FRI_DAY                매주 금요일
+E_W_MON_DAY                매주 월요일
+E_W_MON_THU                매주 월, 목요일 (공휴일 포함)
+E_W_SAT_DAY                매주 토요일
+E_W_SUN_DAY                매주 일요일
+E_W_THU_E_M_L_DAY          매주 목요일과 매월 말일
+E_W_TUE_THU_DAY            매주 화, 목
+E_W_TUE_WORKDAY            매주 화요일 영업일 (공휴일인 경우엔 익일 처리)
+E_W_WEB_DAY                매주 수요일
+E_W_WED_WORKDAY2           매주 수요일 영업일 (월화수 공휴일인 경우 목요일, 수목금 공휴일인 경우 화요일)
+LM_E_W_WED_WORKDAY2_NEXTD  매주 수요일(월화수 공휴일인 경우 목요일, 수목금 공휴일인 경우 화요일, E_W_WED_WORKDAY2)의 다음일
+SM_E_W_MON_TO_SAT_DAY      휴일을 제외한 월요일부터 토요일까지 캘린더
+```
+- 설명에 "공휴일 포함"이 있으면 휴일에도 돌고, "영업일"이 있으면 휴일을 건너뜁니다
+
+@@ 사내 캘린더: 매월 몇째 주 요일 (11개) :: 캘린더 calendar 사내 몇째주 첫째주 둘째주 셋째주 넷째주 월2회 n번째 요일 bc_e_2w_fri_day bc_e_2w_sat_day cu_e_m_2w_fri_day e_m_1_fri e_m_1_wed e_m_3_friday e_m_3_saturday e_m_3_tuesday e_m_4_friday e_m_4_friday_1_d_a e_m_4_workday_af_sat
+2027년 등록 목록 중 **매월 몇째 주 요일** 계열입니다. 이름을 복사해 배치 목록의 캘린더 칸에서 찾을 수 있습니다.
+```text
+BC_E_2W_FRI_DAY       매월 첫째주, 셋째주 금요일 (월2회)
+BC_E_2W_SAT_DAY       매월 첫째주, 셋째주 토요일 (월2회) - 토요일이 1일인 경우 다음주 토요일로 설정
+CU_E_M_2W_FRI_DAY     매월 둘째주 금요일
+E_M_1_FRI             매월 첫째주 금요일
+E_M_1_WED             매월 첫째주 수요일
+E_M_3_FRIDAY          매월 세번째 금요일
+E_M_3_SATURDAY        매월 셋째주 토요일
+E_M_3_TUESDAY         매월 셋째주 화요일
+E_M_4_FRIDAY          매월 네번째 금요일
+E_M_4_FRIDAY_1_D_A    매월 네번째 금요일 +1일
+E_M_4_WORKDAY_AF_SAT  매월 4영업일 이후 토요일 (매월 입금마감 이후 토요일)
+```
+
+@@ 사내 캘린더: 매월 날짜 (달력일) (17개) :: 캘린더 calendar 사내 매월 n일 날짜 달력일 일자 고정일 da_e_m_25_to_l_day da_e_m_6_to_10_day e_m_1_day e_m_13_day e_m_15_day e_m_19_day e_m_2_day e_m_20_day e_m_21_day_o_b21_workday e_m_25_day e_m_3_day e_m_5_day e_m_6_day e_m_7_day e_m_8_day e_m_9_day nb_e_m_10_day
+2027년 등록 목록 중 **매월 날짜 (달력일)** 계열입니다. 이름을 복사해 배치 목록의 캘린더 칸에서 찾을 수 있습니다.
+```text
+DA_E_M_25_TO_L_DAY        매월 25일부터 말일까지
+DA_E_M_6_TO_10_DAY        매월 6,7,8,9,10일
+E_M_1_DAY                 매달 1일
+E_M_13_DAY                매월 13일
+E_M_15_DAY                매월 15일
+E_M_19_DAY                매월 19일 (여신)
+E_M_2_DAY                 매달 2일
+E_M_20_DAY                매월 20일
+E_M_21_DAY_O_B21_WORKDAY  매월 21일 (휴일이면 1전영업일)
+E_M_25_DAY                매월 25일
+E_M_3_DAY                 매달 3일
+E_M_5_DAY                 매달 5일
+E_M_6_DAY                 매달 6일
+E_M_7_DAY                 매월 7일
+E_M_8_DAY                 매월 8일
+E_M_9_DAY                 매월 9일
+NB_E_M_10_DAY             매월 10일
+```
+
+@@ 사내 캘린더: 매월 몇째 영업일 (16개) :: 캘린더 calendar 사내 영업일 n영업일 몇째영업일 월초영업일 첫영업일 e_m_1_2_3_workday e_m_1_workday e_m_1_workday_1_d_b e_m_10_workday e_m_11_workday e_m_14_workday e_m_15_workday e_m_2_workday e_m_3_workday e_m_4_workday e_m_5_workday e_m_6_workday e_m_7_workday e_m_8_workday e_m_9_workday sm_e_m_13_workday
+2027년 등록 목록 중 **매월 몇째 영업일** 계열입니다. 이름을 복사해 배치 목록의 캘린더 칸에서 찾을 수 있습니다.
+```text
+E_M_1_2_3_WORKDAY    매달 1,2,3 영업일
+E_M_1_WORKDAY        매달 1영업일
+E_M_1_WORKDAY_1_D_B  매월 1영업일 1일 전
+E_M_10_WORKDAY       매월 10영업일
+E_M_11_WORKDAY       매월 11영업일
+E_M_14_WORKDAY       매월 14영업일
+E_M_15_WORKDAY       매월 15영업일
+E_M_2_WORKDAY        매달 2영업일
+E_M_3_WORKDAY        매월 3영업일
+E_M_4_WORKDAY        매월 4영업일
+E_M_5_WORKDAY        매월 5영업일
+E_M_6_WORKDAY        매월 6영업일
+E_M_7_WORKDAY        매월 7영업일
+E_M_8_WORKDAY        매월 8영업일
+E_M_9_WORKDAY        매월 9영업일
+SM_E_M_13_WORKDAY    매월 13영업일
+```
+
+@@ 사내 캘린더: 월초 (전월 말일이 휴일이면 하루 미룸) (4개) :: 캘린더 calendar 사내 월초 첫영업일 전월말일 휴일 미룸 자동대출 e_m_2_wd_if_bm_l_d_h_3_wd e_m_3_wd_if_bm_l_d_h_4_wd e_m_f_wd_if_bm_l_d_h_2_wd e_m_f_wd_if_bm_l_d_h_2_wd_2
+2027년 등록 목록 중 **월초 (전월 말일이 휴일이면 하루 미룸)** 계열입니다. 이름을 복사해 배치 목록의 캘린더 칸에서 찾을 수 있습니다.
+```text
+E_M_2_WD_IF_BM_L_D_H_3_WD    월초 2영업일. 전월 말일이 휴일이면 3영업일
+E_M_3_WD_IF_BM_L_D_H_4_WD    월초 3영업일. 전월 말일이 휴일이면 4영업일
+E_M_F_WD_IF_BM_L_D_H_2_WD    월초 영업일. 전월 말일이 휴일이면 월초 2영업일
+E_M_F_WD_IF_BM_L_D_H_2_WD_2  말일 야간 입금 배치 후 실행되는 자동대출배치2 (대상 작업은 사내 문서 참고)
+```
+- 전월 말일이 휴일이면 말일 마감 배치가 다음 영업일 새벽에 돌기 때문에, 그 뒤에 이어지는 월초 작업을 하루 미루는 캘린더입니다
+
+@@ 사내 캘린더: 말일 기준 (9개) :: 캘린더 calendar 사내 말일 월말 마지막영업일 전영업일 마지막날 e_m_l_d_4b_wd e_m_l_d_5b_wd e_m_l_d_6b_1_d_b e_m_l_day e_m_l_workday e_m_l_workday_1_d_a e_m_l_workday_2_d_b elm_days sm_e_m_l_1db_2db_3db_wd
+2027년 등록 목록 중 **말일 기준** 계열입니다. 이름을 복사해 배치 목록의 캘린더 칸에서 찾을 수 있습니다.
+```text
+E_M_L_D_4B_WD            매월 말일의 4전영업일
+E_M_L_D_5B_WD            매월 말일의 5전영업일
+E_M_L_D_6B_1_D_B         매월 말일의 6전영업일 1일 전
+E_M_L_DAY                매달 말일
+E_M_L_WORKDAY            매월 마지막 영업일
+E_M_L_WORKDAY_1_D_A      매월 마지막 영업일 +1일
+E_M_L_WORKDAY_2_D_B      매월 마지막 영업일 -2일
+ELM_DAYS                 매월 마지막일을 제외
+SM_E_M_L_1DB_2DB_3DB_WD  영업일 기준 말일-1, 영업일 기준 말일-2, 영업일 기준 말일-3
+```
+
+@@ 사내 캘린더: 5일 단위 · 10/20/말일 (4개) :: 캘린더 calendar 사내 5일단위 10일 20일 말일 순 순별 e_m_10_20_l_day_if_h_2b_wd e_m_10_20_l_day_if_h_b_wd e_m_5xs_l_d_2b_wd e_m_5xs_l_d_a_if_h_2a_1bd
+2027년 등록 목록 중 **5일 단위 · 10/20/말일** 계열입니다. 이름을 복사해 배치 목록의 캘린더 칸에서 찾을 수 있습니다.
+```text
+E_M_10_20_L_DAY_IF_H_2B_WD  매월 10, 20, 말일의 전영업일. 만약 10, 20, 말일이 휴일이면 2전영업일
+E_M_10_20_L_DAY_IF_H_B_WD   매월 10, 20, 말일 영업일. 만약 10, 20, 말일이 휴일이면 전영업일
+E_M_5XS_L_D_2B_WD           5, 10, 15, 20, 25, 말일의 2전영업일
+E_M_5XS_L_D_A_IF_H_2A_1BD   5, 10, 15, 20, 25, 말일의 1익영업일의 -1일 (만약 휴일이면 2익영업일)
+```
+
+@@ 사내 캘린더: 분기 · 연 (5개) :: 캘린더 calendar 사내 분기 분기말 연말 1월1일 연초 년 au_e_q_l_day e_q_l_day e_q_l_workday y_f_day y_l_day
+2027년 등록 목록 중 **분기 · 연** 계열입니다. 이름을 복사해 배치 목록의 캘린더 칸에서 찾을 수 있습니다.
+```text
+AU_E_Q_L_DAY   분기 말 (금감원감사상시지표)
+E_Q_L_DAY      매 분기 마지막일
+E_Q_L_WORKDAY  매 분기 마지막 영업일
+Y_F_DAY        매년 1월 1일
+Y_L_DAY        매년 말일
+```
 </script>
 <script type="text/x-devdict" data-id="aix" data-name="AIX 명령어" data-lang="bash">
 # 시작하기
