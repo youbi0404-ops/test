@@ -247,4 +247,18 @@ python3 dev-dictionary/build.py     # → dev-dictionary.html 재생성
 - **③ 연령대별 표**: 10세·5세·1세 단위로 생년월일 범위표, 엑셀용 복사, SQL `CASE` 생성
 - 계산 규칙: 보험나이 = 만나이에서 6개월 이상 올림 / 해당일이 없는 달(말일·2월 29일생)은 민법 기간 계산대로 다음 날(3월 1일)부터 변경 ⚠ 회사 시스템 기준과 경계일 대조 권장
 
-다섯 HTML 파일(`dev-dictionary.html`, `request-flow.html`, `insurance-cycle.html`, `in-clause.html`, `age-calc.html`)을 **같은 폴더**에 두면 상단 버튼으로 서로 이동합니다.
+# 개인정보 가림
+
+`privacy-blur.html` — 그림 파일(화면 캡처 등)에서 개인정보로 보이는 곳을 찾아 흐림·모자이크·검정 칠로 가리고, 가린 그림을 PNG로 내려받습니다. 그림은 브라우저 밖으로 나가지 않습니다.
+
+- 그림 열기 / 끌어다 놓기 / 캡처 후 `Ctrl+V` 붙여넣기. 결과는 PNG 내려받기(`원래이름_가림.png`) 또는 클립보드 복사
+- **자동 감지**: 파일 안에 들어 있는 글자 인식 엔진(Tesseract, 한국어+영어)으로 글자를 읽은 뒤 찾습니다
+  - 모양으로: 주민·외국인등록번호, 휴대폰·일반 전화번호, 이메일, 카드번호, 계좌번호, (선택) 날짜
+  - 항목 이름으로: `성명:`, `주소:`, `연락처` 같은 이름 옆의 값과, 표 머리글(계약자·피보험자·생년월일 등) 아래 같은 열의 값
+  - (선택, 부정확) 이름처럼 보이는 2~4글자 한글
+- 직접 상자 그리기, 클릭으로 켜기/끄기, 옮기기·크기 조절, `Delete`로 지우기, 누르고 있는 동안 원본 보기
+- ⚠ 자동 감지는 보조 기능입니다. 놓칠 수 있고, 얼굴·사진·서명·도장은 찾지 못하므로 내려받기 전에 반드시 눈으로 확인하세요
+- 파일 크기 약 10 MB (엔진과 언어 데이터 포함). 최신 Chrome·Edge 권장. 자동 감지가 안 되는 브라우저에서도 직접 가리기는 됩니다
+- 다시 만들기: `cd privacy-blur && npm install && python3 build.py` (엔진·데이터는 npm 패키지 `tesseract.js-core`, `@tesseract.js-data/kor`, `@tesseract.js-data/eng`, Apache License 2.0)
+
+여섯 HTML 파일(`dev-dictionary.html`, `request-flow.html`, `insurance-cycle.html`, `in-clause.html`, `age-calc.html`, `privacy-blur.html`)을 **같은 폴더**에 두면 상단 버튼으로 서로 이동합니다.

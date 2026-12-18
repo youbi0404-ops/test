@@ -1,0 +1,10 @@
+{
+  "name": "privacy-blur-vendor",
+  "private": true,
+  "description": "privacy-blur.html 에 넣을 오프라인 글자 인식(OCR) 엔진과 한국어/영어 데이터. build.py 가 node_modules 에서 읽어 HTML 한 파일로 묶습니다.",
+  "dependencies": {
+    "tesseract.js-core": "6.1.2",
+    "@tesseract.js-data/kor": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0"
+  }
+}

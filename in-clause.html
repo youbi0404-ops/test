@@ -94,6 +94,7 @@ details.dups div{font-family:var(--mono);margin-top:6px;max-height:140px;overflo
 .help b{display:block;margin-bottom:4px;font-size:14px}
 .help code{font-family:var(--mono);font-size:12.5px;background:var(--code-bg);padding:0 4px;border-radius:4px}
 @media (max-width:900px){ .help{grid-template-columns:1fr} .top .desc{display:none} }
+@media (max-width:620px){ .top{flex-wrap:wrap;gap:6px} .top .spacer{flex-basis:100%;height:0} .top .tbtn{font-size:12px;padding:5px 8px} }
 .kbd{font:11px/1 var(--mono);padding:2px 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;color:var(--mute)}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:8px 16px;border-radius:9px;font-size:13px;opacity:0;pointer-events:none;transition:.18s}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -108,6 +109,7 @@ details.dups div{font-family:var(--mono);margin-top:6px;max-height:140px;overflo
   <a class="tbtn" href="dev-dictionary.html">📖 사전</a>
   <a class="tbtn" href="request-flow.html">🧭 요청 한 바퀴</a>
   <a class="tbtn" href="age-calc.html">🎂 보험나이</a>
+  <a class="tbtn" href="privacy-blur.html">🫥 개인정보 가림</a>
   <button class="tbtn" id="theme" title="라이트/다크 전환">◐</button>
 </header>
 
