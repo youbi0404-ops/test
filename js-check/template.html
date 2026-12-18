@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 외부 통신 차단: 올린 스크립트는 이 브라우저 밖으로 나가지 않고, 실행되지도 않습니다(읽기만 함) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>JS 검사기 · 실행 전에 자바스크립트 오류 찾기</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f5f6f8; --panel:#fff; --panel2:#f9fafb; --line:#e1e5ea; --text:#1d2530; --mute:#677284; --faint:#98a2b0;
+  --accent:#a07800; --accent-bg:#fff6d6; --ok:#0d8a5f; --ok-bg:#e3f5ee; --warn:#b35c00; --warn-bg:#fff1e0; --bad:#c2304a; --bad-bg:#fbe9ec; --info:#5b6b80; --info-bg:#eef1f5;
+  --code-bg:#f6f8fa;
+  --mono:"D2Coding",Consolas,"JetBrains Mono","Menlo","Courier New",monospace;
+  --sans:"Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Segoe UI",system-ui,sans-serif;
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#12151a; --panel:#1a1e25; --panel2:#1f242c; --line:#2d343e; --text:#e4e8ee; --mute:#8f99a7; --faint:#6a7482;
+  --accent:#e6c54f; --accent-bg:#332b10; --ok:#4fcf9d; --ok-bg:#14302a; --warn:#f0a35e; --warn-bg:#3a2a1a; --bad:#f27f95; --bad-bg:#3a1f26; --info:#a3b1c4; --info-bg:#232a34;
+  --code-bg:#151920;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#12151a; --panel:#1a1e25; --panel2:#1f242c; --line:#2d343e; --text:#e4e8ee; --mute:#8f99a7; --faint:#6a7482;
+    --accent:#e6c54f; --accent-bg:#332b10; --ok:#4fcf9d; --ok-bg:#14302a; --warn:#f0a35e; --warn-bg:#3a2a1a; --bad:#f27f95; --bad-bg:#3a1f26; --info:#a3b1c4; --info-bg:#232a34;
+    --code-bg:#151920;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14.5px/1.6 var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:16px;white-space:nowrap}
+.top .desc{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spacer{flex:1}
+.links{display:flex;gap:6px}
+.tbtn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;color:var(--mute);text-decoration:none;white-space:nowrap;font-size:13px}
+.tbtn:hover{background:var(--panel2);color:var(--text)}
+.wrap{max-width:1300px;margin:0 auto;padding:14px 20px 50px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px}
+@media (max-width:980px){ .grid{grid-template-columns:minmax(0,1fr)} }
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card h3{margin:0 0 8px;font-size:15px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.card h3 .r{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.card h3 small{font-weight:400;color:var(--mute);font-size:12.5px}
+.sbtn{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:3px 10px;font-size:12.5px;color:var(--mute);white-space:nowrap}
+.sbtn:hover{color:var(--text);border-color:var(--accent)}
+.pbtn{border:0;background:var(--accent);color:#fff;border-radius:8px;padding:5px 14px;font-weight:800;font-size:13px;white-space:nowrap}
+:root[data-theme="dark"] .pbtn{color:#14171c}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:16px;text-align:center;color:var(--mute);cursor:pointer;font-size:13.5px}
+.drop b{color:var(--text)}
+.drop.over{border-color:var(--accent);background:var(--accent-bg)}
+.files{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:99px;padding:1px 4px 1px 10px;font-size:12.5px;background:var(--panel2);font-family:var(--mono)}
+.chip i{font-style:normal;font-family:var(--sans);font-weight:700}
+.chip button{border:0;background:none;color:var(--faint);padding:0 5px;font-size:14px;line-height:1}
+.chip button:hover{color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:10px;font-size:13px}
+.row label{display:flex;align-items:center;gap:6px;color:var(--mute);font-weight:700;font-size:12.5px}
+select,input.txt{border:1px solid var(--line);background:var(--panel2);border-radius:7px;padding:4px 7px;font-size:13px}
+input.txt{font-family:var(--mono);min-width:240px;flex:1}
+textarea{width:100%;border:1px solid var(--line);background:var(--code-bg);border-radius:10px;padding:10px 12px;font:13px/1.55 var(--mono);resize:vertical;min-height:230px;tab-size:4}
+
+.sumbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 10px}
+.tag{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:2px 11px;font-size:13px;border:1px solid var(--line);background:var(--panel);white-space:nowrap}
+.tag b{font-variant-numeric:tabular-nums}
+.tag.ok{background:var(--ok-bg);color:var(--ok);border-color:color-mix(in srgb, var(--ok) 40%, var(--line));font-weight:700}
+.tag.bad{background:var(--bad-bg);color:var(--bad);border-color:color-mix(in srgb, var(--bad) 40%, var(--line));font-weight:700}
+.tag.warn{background:var(--warn-bg);color:var(--warn);border-color:color-mix(in srgb, var(--warn) 40%, var(--line));font-weight:700}
+.tag.info{background:var(--info-bg);color:var(--info);border-color:color-mix(in srgb, var(--info) 30%, var(--line))}
+.tag.filter{cursor:pointer;user-select:none}
+.tag.filter.offf{opacity:.45;text-decoration:line-through}
+
+.file{margin-top:12px}
+.fhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.fhead .nm{font:700 14.5px var(--mono);word-break:break-all}
+.fhead .meta{font-size:12.5px;color:var(--mute)}
+.fhead .r{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.issues{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+.is{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;padding:7px 12px;background:var(--panel)}
+.is.e{--c:var(--bad)} .is.w{--c:var(--warn)} .is.i{--c:var(--info)}
+.is .h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.is .sev{font-size:12px;font-weight:800;color:var(--c);white-space:nowrap}
+.is .loc{font:12.5px var(--mono);color:var(--mute);white-space:nowrap}
+.is .msg{font-weight:700}
+.is .hint{font-size:13px;color:var(--mute);margin-top:2px}
+.is .hint code,.is .msg code{font-family:var(--mono);font-size:12.5px;background:var(--code-bg);padding:0 4px;border-radius:4px}
+.is .acts{margin-left:auto}
+.ex{margin:6px 0 0;font:12.5px/1.55 var(--mono);background:var(--code-bg);border-radius:6px;padding:6px 0;overflow:auto;white-space:pre;tab-size:4}
+.ex div{padding:0 10px 0 0;display:flex}
+.ex .ln{display:inline-block;min-width:48px;padding-right:10px;text-align:right;color:var(--faint);user-select:none;flex:none}
+.ex .cur{background:color-mix(in srgb, var(--c) 12%, transparent)}
+.ex .caret{color:var(--c);font-weight:800}
+.okbox{border-radius:10px;padding:12px 14px;background:var(--ok-bg);color:var(--ok);font-weight:700;margin-top:8px}
+.okbox small{display:block;font-weight:400;color:var(--mute)}
+.more{font-size:13px;color:var(--mute);margin-top:4px}
+.empty{color:var(--mute);padding:26px 10px;text-align:center}
+
+.help{margin-top:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.help > div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:13.5px}
+.help h4{margin:0 0 6px;font-size:14.5px}
+.help code{font-family:var(--mono);font-size:12px;background:var(--code-bg);border-radius:4px;padding:0 4px}
+.help ul{margin:4px 0;padding-left:18px}
+.help li{margin:2px 0}
+details.lic{font-size:12px;color:var(--faint);margin-top:18px}
+details.lic summary{cursor:pointer}
+details.lic pre{white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;font:11px/1.5 var(--mono)}
+@media (max-width:980px){ .help{grid-template-columns:minmax(0,1fr)} .top .desc{display:none} }
+@media (max-width:620px){ .top{flex-wrap:wrap} .links{order:4;width:100%;overflow-x:auto} }
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:8px 16px;border-radius:9px;font-size:13px;opacity:0;pointer-events:none;transition:.18s;z-index:10}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.copyright{margin:28px 0 0;text-align:center;font-size:11.5px;color:var(--mute);opacity:.8;letter-spacing:.02em}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">🩺 JS 검사기</span>
+  <span class="desc">실행하기 전에 자바스크립트·XPLATFORM 스크립트의 오류를 찾습니다 · 코드는 실행·저장·전송되지 않습니다</span>
+  <span class="spacer"></span>
+  <span class="links">
+    <a class="tbtn" href="dev-dictionary.html">📖 사전</a>
+    <a class="tbtn" href="msg-mapper.html">🧾 전문 매핑</a>
+    <a class="tbtn" href="in-clause.html">🧰 IN절 생성기</a>
+    <a class="tbtn" href="request-flow.html">🧭 요청 한 바퀴</a>
+  </span>
+  <button class="tbtn" id="theme" title="라이트/다크 전환">◐</button>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+    <section class="card">
+      <h3>① 파일 올리기 <small>.js · .xjs · .xfdl · .html · .jsp</small><span class="r"><button class="sbtn" id="sample">예시로 해 보기</button><button class="sbtn" id="clearAll">모두 지우기</button></span></h3>
+      <div class="drop" id="drop"><b>파일을 끌어다 놓거나 클릭해서 고르세요</b><br>여러 개·폴더째 가능 — 같은 화면의 공통 스크립트(.xjs)를 함께 올리면 서로의 함수도 찾아 줍니다</div>
+      <input type="file" id="file" accept=".js,.xjs,.xfdl,.html,.htm,.jsp,.txt" multiple hidden>
+      <div class="files" id="files"></div>
+      <div class="row">
+        <label title="이 문법을 실제로 돌릴 환경. 자동이면 .xfdl/.xjs 는 XPLATFORM, 나머지는 아래 '웹 JS 기본'">대상 환경
+          <select id="target">
+            <option value="auto">자동 (파일 종류로)</option>
+            <option value="3">XPLATFORM · IE8 이하 (ES3)</option>
+            <option value="5">IE 9~11 (ES5)</option>
+            <option value="2015">최신 브라우저 (ES2015+)</option>
+          </select></label>
+        <label title="대상 환경이 '자동'일 때 .js/.html/.jsp 에 적용">웹 JS 기본
+          <select id="webTarget"><option value="5">IE 9~11 (ES5)</option><option value="2015">최신 브라우저</option><option value="3">ES3</option></select></label>
+        <label><input type="checkbox" id="share"> 올린 파일끼리 함수·변수 공유</label>
+      </div>
+      <div class="row"><label style="flex:1" title="다른 파일·서버에서 정의되어 있어 '정의를 못 찾은 이름'에서 빼고 싶은 이름. 쉼표나 공백으로 구분, gfn_* 처럼 * 사용 가능">알고 있는 이름 <input class="txt" id="known" spellcheck="false" placeholder="예) gfn_*, $, jQuery, ds_search"></label></div>
+    </section>
+
+    <section class="card">
+      <h3>② 또는 코드 붙여넣기 <span class="r">
+        <select id="pasteKind" title="붙여넣은 코드 종류"><option value="auto">종류 자동</option><option value="js">자바스크립트</option><option value="xjs">XPLATFORM 스크립트</option><option value="xfdl">xfdl (화면 XML)</option><option value="html">HTML · JSP</option></select>
+        <button class="sbtn" id="clearPaste">지우기</button></span></h3>
+      <textarea id="paste" spellcheck="false" autocomplete="off" placeholder="검사할 코드를 붙여 넣으면 바로 검사합니다.&#10;&#10;function fn_search() {&#10;    var nRow = ds_list.rowcount;&#10;    ..."></textarea>
+    </section>
+  </div>
+
+  <div class="sumbar" id="sumbar"></div>
+  <div id="results"><div class="card empty">파일을 올리거나 코드를 붙여 넣으면 결과가 여기에 나옵니다.</div></div>
+
+  <section class="help">
+    <div>
+      <h4>🔴 오류 — 이대로면 실행이 안 됩니다</h4>
+      <ul>
+        <li>문법 오류: 괄호·중괄호·따옴표 짝, 빠진 쉼표, 잘못된 위치의 키워드. 닫히지 않은 괄호는 <b>어디서 열었는지</b>도 알려 줍니다</li>
+        <li>대상 환경에서 지원하지 않는 문법: <code>let</code>·<code>const</code>, <code>=&gt;</code>, <code>`템플릿`</code>, <code>class</code>, <code>...</code> 등 (IE·XPLATFORM)</li>
+        <li>화면(xfdl) 이벤트가 부르는 함수가 스크립트에 없음</li>
+      </ul>
+    </div>
+    <div>
+      <h4>🟠 경고 — 실행 중 오류가 날 수 있습니다</h4>
+      <ul>
+        <li>정의를 못 찾은 이름 (오타면 비슷한 이름을 제안): 실행 중 <code>ReferenceError</code></li>
+        <li><code>var</code> 없이 대입해 생기는 전역 변수, 조건문 안의 <code>=</code></li>
+        <li>같은 이름 함수 두 번 정의, 객체의 같은 키 두 번, return 뒤 도달하지 않는 코드</li>
+        <li>줄바꿈 때문에 앞 줄과 이어 붙는 <code>(</code> · <code>[</code>, <code>typeof x == "undefiend"</code> 같은 오타</li>
+        <li>IE에 없는 기능(<code>Promise</code>, <code>.includes()</code>, <code>.forEach()</code> 등), XPLATFORM의 <code>console</code></li>
+      </ul>
+    </div>
+    <div>
+      <h4>⚠ 알아 두세요</h4>
+      <ul>
+        <li>코드를 <b>실행하지 않고 읽기만</b> 합니다. 통과해도 값·데이터에 따른 오류(빈 값, 서버 응답 등)는 실제로 돌려 봐야 압니다.</li>
+        <li>문법 오류가 있으면 그 파일은 첫 오류까지만 봅니다. 고치고 다시 올리면 다음 오류가 나옵니다.</li>
+        <li>XPLATFORM 스크립트의 <code>include</code> 줄과 <code>obj:Button</code> 같은 형식 표기는 검사 전에 걸러 냅니다. XPLATFORM 문법 기준은 ES3로 잡았습니다 ⚠</li>
+        <li>xfdl 의 컴포넌트·데이터셋 id는 정의된 이름으로 봅니다.</li>
+      </ul>
+    </div>
+  </section>
+  <details class="lic"><summary>오픈소스 라이선스 (문법 분석기 acorn @@ACORN_VERSION@@ · MIT License)</summary><pre id="licText"></pre></details>
+<p class="copyright">© 2026 BYS · v1.0</p>
+</main>
+<div class="toast" id="toast"></div>
+
+<script type="text/plain" id="lic">@@LICENSE@@</script>
+<script>
+@@ACORN@@
+</script>
+<script>
+(function(){
+'use strict';
+const $ = function(id){ return document.getElementById(id); };
+$('licText').textContent = $('lic').textContent;
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(function(){ t.classList.remove('show'); }, 1500); }
+
+/* ================= 이름 목록 ================= */
+const STD = ('undefined NaN Infinity Object Function Array String Number Boolean Math Date RegExp Error EvalError RangeError ReferenceError SyntaxError TypeError URIError '
+  + 'parseInt parseFloat isNaN isFinite eval encodeURI encodeURIComponent decodeURI decodeURIComponent escape unescape arguments').split(' ');
+const ES5G = 'JSON'.split(' ');
+const ES6G = 'Promise Map Set WeakMap WeakSet Symbol Proxy Reflect Intl ArrayBuffer DataView Uint8Array Int8Array Uint16Array Int16Array Uint32Array Int32Array Float32Array Float64Array Uint8ClampedArray BigInt globalThis queueMicrotask structuredClone'.split(' ');
+const BROWSER = ('window self top parent frames opener document navigator location history screen console alert confirm prompt print setTimeout setInterval clearTimeout clearInterval '
+  + 'requestAnimationFrame cancelAnimationFrame fetch XMLHttpRequest ActiveXObject localStorage sessionStorage indexedDB atob btoa performance crypto event name status '
+  + 'Image Option Audio Event CustomEvent KeyboardEvent MouseEvent FocusEvent Node Element HTMLElement HTMLInputElement HTMLFormElement HTMLCollection NodeList DocumentFragment '
+  + 'MutationObserver ResizeObserver IntersectionObserver getComputedStyle matchMedia scrollTo scrollBy open close focus blur postMessage addEventListener removeEventListener dispatchEvent '
+  + 'Blob File FileReader FormData URL URLSearchParams Headers Request Response AbortController TextEncoder TextDecoder WebSocket Worker DOMParser XMLSerializer Range Selection getSelection '
+  + 'innerWidth innerHeight outerWidth outerHeight scrollX scrollY pageXOffset pageYOffset devicePixelRatio external showModalDialog dialogArguments returnValue clipboardData '
+  + 'jQuery $ _').split(' ');
+const XP = ('application system trace alert confirm console this parent opener owner Dataset Button Edit MaskEdit TextArea Grid Static Combo Div Tab Tabpage Radio CheckBox Calendar Spin ListBox '
+  + 'ImageViewer WebBrowser FileDialog File HttpObject Menu PopupMenu PopupDiv Shape GroupBox Progressbar Plugin Form ChildFrame Frame FrameSet VFrameSet HFrameSet TileFrameSet '
+  + 'ClickEventInfo KeyEventInfo MouseEventInfo GridClickEventInfo GridEditEventInfo GridMouseEventInfo DSRowPosChangeEventInfo DSColChangeEventInfo DSLoadEventInfo '
+  + 'ItemChangeEventInfo CloseEventInfo LoadEventInfo EventInfo ExtendedSelectEventInfo SetFocusEventInfo KillFocusEventInfo TimerEventInfo ScrollEventInfo ChangeEventInfo '
+  + 'CanChangeEventInfo DragEventInfo ErrorEventInfo Variant Global Screen ExtCommon Rect').split(' ');
+
+/* ================= 상태 ================= */
+const KEY = 'devdict.jscheck';
+const st = { target: 'auto', webTarget: '5', share: true, known: '', show: { e: 1, w: 1, i: 1 } };
+try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) {}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (_) {} } // 코드는 저장하지 않음
+$('target').value = st.target; $('webTarget').value = st.webTarget; $('share').checked = !!st.share; $('known').value = st.known;
+let files = [];   // {name, kind, text}
+let pasteFile = null;
+
+/* ================= 파일 종류·전처리 ================= */
+function kindOf(name, text){
+  const ext = (name.match(/\.(\w+)$/) || [])[1] || '';
+  if (/^xfdl$/i.test(ext)) return 'xfdl';
+  if (/^xjs$/i.test(ext)) return 'xjs';
+  if (/^(html?|jsp)$/i.test(ext)) return ext.toLowerCase() === 'jsp' ? 'jsp' : 'html';
+  if (/^js$/i.test(ext)) return 'js';
+  // 내용으로 추정
+  if (/<\s*Script\b[^>]*type\s*=\s*"xscript/i.test(text) || /<FDL\b/i.test(text)) return 'xfdl';
+  if (/<script\b/i.test(text) || /<%[@=!]?/.test(text)) return /<%/.test(text) ? 'jsp' : 'html';
+  if (/^\s*#?include\s+"[^"]*"/m.test(text) || /function\s*[\w$]*\s*\([^)]*\b\w+\s*:\s*[A-Z]\w*/.test(text)) return 'xjs';
+  return 'js';
+}
+const KIND_NAME = { js: '자바스크립트', xjs: 'XPLATFORM 스크립트', xfdl: 'XPLATFORM 화면', html: 'HTML', jsp: 'JSP' };
+function blank(s){ return s.replace(/[^\n\r]/g, ' '); }
+// XPLATFORM 스크립트 고유 문법을 같은 길이의 공백으로 지움 (줄·칸 위치 유지)
+function stripXp(code){
+  code = code.replace(/^[ \t]*#?include\s+"[^"\n]*"\s*;?/gm, blank);
+  code = code.replace(/function\b[^(){};]*\(([^()]*)\)/g, function(m, p){
+    const np = p.replace(/:\s*[A-Za-z_$][\w.$]*/g, blank);
+    return m.slice(0, m.length - p.length - 1) + np + ')';
+  });
+  code = code.replace(/\b(var\s+[A-Za-z_$][\w$]*)(\s*:\s*[A-Za-z_$][\w.$]*)/g, function(m, a, b){ return a + blank(b); });
+  return code;
+}
+function prep(f){
+  const t = f.text, meta = { ids: {}, events: [] };
+  let code;
+  if (f.kind === 'xfdl'){
+    code = blank(t);
+    const re = /<Script\b[^>]*>([\s\S]*?)<\/Script>/gi; let m;
+    const arr = code.split('');
+    while ((m = re.exec(t))){
+      const s = m.index + m[0].indexOf('>') + 1, inner = m[1];
+      let body = inner.replace(/<!\[CDATA\[/g, blank).replace(/\]\]>/g, blank);
+      for (let i = 0; i < body.length; i++) arr[s + i] = body[i];
+    }
+    code = stripXp(arr.join(''));
+    const idre = /\bid\s*=\s*"([A-Za-z_$][\w$]*)"/g;
+    while ((m = idre.exec(t))) meta.ids[m[1]] = 1;
+    const evre = /\b(on[a-z_]+)\s*=\s*"([A-Za-z_$][\w$.]*)"/gi;
+    while ((m = evre.exec(t))){
+      const tagStart = t.lastIndexOf('<', m.index), tag = (/<(\w+)/.exec(t.slice(tagStart, tagStart + 40)) || [])[1] || '';
+      const idm = /\bid\s*=\s*"([^"]+)"/.exec(t.slice(tagStart, t.indexOf('>', m.index) + 1));
+      meta.events.push({ ev: m[1], fn: m[2].replace(/^this\./, ''), pos: m.index + m[0].indexOf('"') + 1, comp: idm ? idm[1] : tag });
+    }
+  } else if (f.kind === 'html' || f.kind === 'jsp'){
+    let src = t;
+    if (f.kind === 'jsp'){
+      src = src.replace(/<%--[\s\S]*?--%>/g, blank).replace(/<%[\s\S]*?%>/g, function(m){ return '0' + blank(m.slice(1)); })
+               .replace(/\$\{[^}\n]*\}/g, function(m){ return '0' + blank(m.slice(1)); });
+    }
+    const arr = blank(src).split('');
+    const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi; let m;
+    while ((m = re.exec(src))){
+      if (/\bsrc\s*=/.test(m[1])) continue;
+      const ty = (/\btype\s*=\s*["']?([^"'\s>]+)/i.exec(m[1]) || [])[1];
+      if (ty && !/javascript|ecmascript|module|^text\/babel$/i.test(ty)) continue;
+      const s = m.index + m[0].indexOf('>') + 1;
+      for (let i = 0; i < m[2].length; i++) arr[s + i] = m[2][i];
+    }
+    code = arr.join('');
+  } else if (f.kind === 'xjs'){
+    code = stripXp(t);
+  } else code = t;
+  return { code: code, meta: meta };
+}
+function targetOf(f){
+  if (st.target !== 'auto') return +st.target;
+  return f.kind === 'xfdl' || f.kind === 'xjs' ? 3 : +st.webTarget;
+}
+const TARGET_NAME = { 3: 'ES3 (XPLATFORM·IE8)', 5: 'ES5 (IE 9~11)', 2015: 'ES2015+ (최신)' };
+
+/* ================= 파싱 ================= */
+const KO = [
+  [/^Unterminated string constant/, '문자열 따옴표가 닫히지 않았습니다', '같은 줄 안에서 " 또는 \' 짝을 확인하세요. 문자열 안의 따옴표는 \\" 처럼 써야 합니다.'],
+  [/^Unterminated template/, '` 템플릿 문자열이 닫히지 않았습니다', ''],
+  [/^Unterminated comment/, '/* 주석이 닫히지 않았습니다', '*/ 를 빠뜨렸는지 확인하세요.'],
+  [/^Unterminated regular expression/, '정규식의 / 가 닫히지 않았습니다', '나눗셈이라면 앞의 값이 빠지지 않았는지 확인하세요.'],
+  [/^Unexpected character '(.*)'/, '쓸 수 없는 글자 $1 가 있습니다', '한글 자판의 전각 기호(（）；，“”)나 보이지 않는 특수 공백이 섞였는지 확인하세요.'],
+  [/^Identifier '(.*)' has already been declared/, "'$1' 을(를) 같은 범위에서 두 번 선언했습니다", 'let/const/class 는 같은 이름을 다시 선언할 수 없습니다.'],
+  [/^'return' outside of function/, '함수 밖에서 return 을 썼습니다', '함수의 { } 가 먼저 닫혀 버렸는지 확인하세요.'],
+  [/^Unsyntactic (break|continue)/, '$1 을(를) 반복문·switch 밖에서 썼습니다', ''],
+  [/^Assigning to rvalue|^Invalid left-hand side/, '값을 넣을 수 없는 곳에 대입했습니다', '비교하려던 것이라면 = 대신 == 또는 === 를 쓰세요.'],
+  [/^Invalid regular expression/, '정규식이 잘못되었습니다', ''],
+  [/^The keyword '(.*)' is reserved/, "'$1' 은(는) 예약어라 이름으로 쓸 수 없습니다", ''],
+  [/^Unexpected keyword '(.*)'/, "'$1' 을(를) 이 위치에 쓸 수 없습니다", '바로 앞 줄의 괄호·쉼표·세미콜론을 확인하세요.'],
+  [/^Unexpected reserved word/, '예약어를 이름으로 썼습니다', ''],
+  [/^Octal literal in strict mode/, 'strict 모드에서는 0으로 시작하는 숫자(8진수)를 쓸 수 없습니다', ''],
+  [/^Label '(.*)' is already declared/, "라벨 '$1' 이(가) 중복되었습니다", ''],
+  [/^Unexpected token/, '예상하지 못한 기호가 있습니다', '바로 앞에서 괄호 ( ) { } [ ], 쉼표, 따옴표, + 같은 연산자가 빠졌거나 남는지 확인하세요.']
+];
+function koErr(msg){
+  const base = msg.replace(/\s*\(\d+:\d+\)$/, '');
+  for (let i = 0; i < KO.length; i++){ const m = KO[i][0].exec(base); if (m) return { msg: base.replace(KO[i][0], KO[i][1]).replace(/^(.*)$/, function(x){ return KO[i][1].replace(/\$(\d)/g, function(_, d){ return m[+d] || ''; }); }), hint: KO[i][2], orig: base }; }
+  return { msg: base, hint: '', orig: base };
+}
+// 닫히지 않은 괄호 찾기 (토큰 단위)
+function unclosed(code){
+  const stack = []; const pairs = { '{': '}', '(': ')', '[': ']', '${': '}' };
+  const lines = code.split('\n');
+  const indent = function(ln){ const m = /^[ \t]*/.exec(lines[ln - 1] || ''); return m[0].replace(/\t/g, '    ').length; };
+  const firstOnLine = function(loc){ return !/\S/.test((lines[loc.line - 1] || '').slice(0, loc.column)); };
+  let suspect = null; // 들여쓰기가 안 맞는 짝: 보통 여기서 } 를 빠뜨림
+  try {
+    for (const t of acorn.tokenizer(code, { ecmaVersion: 'latest', locations: true, allowHashBang: true })){
+      const l = t.type.label;
+      if (l === '{' || l === '(' || l === '[' || l === '${') stack.push({ ch: l, loc: t.loc.start });
+      else if (l === '}' || l === ')' || l === ']'){
+        const top = stack[stack.length - 1];
+        if (top && pairs[top.ch] === l){
+          stack.pop();
+          if (!suspect && l === '}' && top.ch === '{' && firstOnLine(t.loc.start) && t.loc.start.line > top.loc.line && indent(t.loc.start.line) < indent(top.loc.line)) suspect = top;
+        } else return { extra: l, loc: t.loc.start };
+      }
+    }
+  } catch (_) {}
+  return stack.length ? { open: suspect || stack[stack.length - 1] } : null;
+}
+function parse(code){
+  const opt = { ecmaVersion: 'latest', sourceType: 'script', locations: true, allowHashBang: true };
+  try { return { ast: acorn.parse(code, opt), module: false }; }
+  catch (e) {
+    if (/'import' and 'export' may appear only/.test(e.message)){
+      try { return { ast: acorn.parse(code, Object.assign({}, opt, { sourceType: 'module' })), module: true }; } catch (e2) { return { err: e2 }; }
+    }
+    return { err: e };
+  }
+}
+
+/* ================= AST 도우미 ================= */
+const SKIPKEYS = { type: 1, start: 1, end: 1, loc: 1, range: 1, raw: 1, regex: 1, value: 0, bigint: 1 };
+function kids(node){
+  const out = [];
+  for (const k in node){
+    if (SKIPKEYS[k] === 1) continue;
+    const v = node[k];
+    if (Array.isArray(v)){ v.forEach(function(x){ if (x && typeof x.type === 'string') out.push([k, x]); }); }
+    else if (v && typeof v.type === 'string') out.push([k, v]);
+  }
+  return out;
+}
+function patternNames(p, out){
+  out = out || [];
+  if (!p) return out;
+  switch (p.type){
+    case 'Identifier': out.push(p); break;
+    case 'ObjectPattern': p.properties.forEach(function(pr){ patternNames(pr.type === 'RestElement' ? pr.argument : pr.value, out); }); break;
+    case 'ArrayPattern': p.elements.forEach(function(e){ patternNames(e, out); }); break;
+    case 'RestElement': patternNames(p.argument, out); break;
+    case 'AssignmentPattern': patternNames(p.left, out); break;
+  }
+  return out;
+}
+const isFn = function(n){ return n.type === 'FunctionDeclaration' || n.type === 'FunctionExpression' || n.type === 'ArrowFunctionExpression'; };
+function newScope(parent, node){ return { names: Object.create(null), fns: Object.create(null), parent: parent, node: node }; }
+// 함수 범위로 끌어올려지는 선언 모으기 (let/const/class 도 함수 범위로 단순화)
+function hoist(node, scope, issues, code){
+  if (!node) return;
+  const t = node.type;
+  if (t === 'FunctionDeclaration'){
+    if (node.id){
+      const nm = node.id.name;
+      if (scope.fns[nm] && !scope.isBlockFn){
+        issues.push({ sev: 'w', loc: node.id.loc.start, msg: '함수 <code>' + esc(nm) + '</code> 를 두 번 정의했습니다 (줄 ' + scope.fns[nm] + ', 줄 ' + node.loc.start.line + ')', hint: '뒤에 정의한 것만 동작합니다. 복사해서 만든 함수의 이름을 바꾸지 않았는지 확인하세요.' });
+      }
+      scope.fns[nm] = scope.fns[nm] || node.loc.start.line;
+      scope.names[nm] = 'function';
+    }
+    return;
+  }
+  if (t === 'FunctionExpression' || t === 'ArrowFunctionExpression' || t === 'ClassExpression') return;
+  if (t === 'ClassDeclaration'){ if (node.id) scope.names[node.id.name] = 'class'; return; }
+  if (t === 'VariableDeclaration'){
+    node.declarations.forEach(function(d){ patternNames(d.id).forEach(function(id){ if (!scope.names[id.name]) scope.names[id.name] = node.kind; }); hoist(d.init, scope, issues, code); });
+    return;
+  }
+  if (t === 'ImportDeclaration'){ node.specifiers.forEach(function(s){ scope.names[s.local.name] = 'import'; }); return; }
+  if (t === 'CatchClause'){ hoist(node.body, scope, issues, code); return; }
+  kids(node).forEach(function(kv){ hoist(kv[1], scope, issues, code); });
+}
+function resolve(scope, name){ for (let s = scope; s; s = s.parent) if (name in s.names) return true; return false; }
+
+/* ================= 검사 ================= */
+const ES3_RESERVED = new Set(('break case catch continue default delete do else finally for function if in instanceof new return switch this throw try typeof var void while with '
+  + 'abstract boolean byte char class const debugger double enum export extends final float goto implements import int interface long native package private protected public short static super synchronized throws transient volatile').split(' '));
+const ES5_API = { forEach: 1, map: 1, filter: 1, reduce: 1, reduceRight: 1, some: 1, every: 1, trim: 1, bind: 1, lastIndexOf: 0 };
+const ES5_STATIC = { 'Object.keys': 1, 'Object.create': 1, 'Object.defineProperty': 1, 'Object.freeze': 1, 'Object.getPrototypeOf': 1, 'Array.isArray': 1, 'Date.now': 1 };
+const ES6_API = { includes: 1, find: 1, findIndex: 1, startsWith: 1, endsWith: 1, padStart: 1, padEnd: 1, repeat: 1, flat: 1, flatMap: 1, fill: 0, entries: 0 };
+const ES6_STATIC = { 'Object.assign': 1, 'Object.entries': 1, 'Object.values': 1, 'Object.fromEntries': 1, 'Array.from': 1, 'Array.of': 1, 'Number.isNaN': 1, 'Number.isInteger': 1, 'String.raw': 1 };
+const TYPEOF_OK = new Set(['undefined', 'object', 'boolean', 'number', 'string', 'function', 'symbol', 'bigint']);
+
+function lev(a, b){
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  const d = []; for (let i = 0; i <= a.length; i++){ d[i] = [i]; }
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+function knownMatcher(){
+  const pats = st.known.split(/[\s,;]+/).filter(Boolean);
+  const exact = new Set(), re = [];
+  pats.forEach(function(p){ if (p.indexOf('*') >= 0) re.push(new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$')); else exact.add(p); });
+  return function(n){ return exact.has(n) || re.some(function(r){ return r.test(n); }); };
+}
+
+function analyze(f, shared){
+  const res = { file: f, issues: [], target: targetOf(f) };
+  const p = prep(f); res.meta = p.meta; res.code = p.code;
+  const r = parse(p.code);
+  if (r.err){
+    const e = r.err, k = koErr(e.message), loc = e.loc || { line: 1, column: 0 };
+    const atEnd = e.pos >= p.code.replace(/\s+$/, '').length;
+    let hint = k.hint;
+    const u = unclosed(p.code);
+    if (u && u.open && (atEnd || /Unexpected token/.test(k.orig))) hint = '<b>줄 ' + u.open.loc.line + '</b> 에서 연 <code>' + esc(u.open.ch) + '</code> 가 닫히지 않은 것 같습니다. ' + (atEnd ? '' : hint);
+    else if (u && u.extra) hint = '<b>줄 ' + u.loc.line + '</b> 의 <code>' + esc(u.extra) + '</code> 는 짝이 맞는 여는 괄호가 없습니다. ' + hint;
+    res.issues.push({ sev: 'e', loc: loc, msg: (atEnd ? '파일이 끝났는데 문장이 끝나지 않았습니다' : k.msg), hint: hint, orig: k.orig, syntax: true });
+    res.syntaxError = true;
+    return res;
+  }
+  res.module = r.module;
+  const ast = r.ast, code = p.code, T = res.target, issues = res.issues;
+  const add = function(sev, node, msg, hint){ issues.push({ sev: sev, loc: (node.loc ? node.loc.start : node), msg: msg, hint: hint || '' }); };
+  const xp = f.kind === 'xfdl' || f.kind === 'xjs';
+  if (r.module && T < 2015) add('e', ast.body.find(function(n){ return /^(Import|Export)/.test(n.type); }) || ast, '<code>import</code>/<code>export</code> (모듈) 는 ' + TARGET_NAME[T] + ' 에서 쓸 수 없습니다');
+
+  // --- 대상 환경 문법 + 일반 규칙 (한 번 순회) ---
+  const es6 = function(node, what){ if (T < 2015) add('e', node, esc(what) + ' 은(는) ' + TARGET_NAME[T] + ' 에서 지원하지 않는 문법입니다', T === 3 && xp ? 'XPLATFORM 스크립트에서는 ES3 문법만 쓰는 것이 안전합니다.' : 'IE 에서는 이 줄에서 스크립트 전체가 멈춥니다.'); };
+  const seenApi = {};
+  function api(node, name, lvl){
+    const key = name + ':' + node.loc.start.line; if (seenApi[key]) return; seenApi[key] = 1;
+    if (lvl === 5 && T < 5) add('w', node, '<code>' + esc(name) + '</code> 는 ES5 기능이라 ' + TARGET_NAME[T] + ' 에는 없을 수 있습니다', '없으면 실행 중 "개체가 이 속성 또는 메서드를 지원하지 않습니다" 오류가 납니다. for 문 등으로 바꾸세요.');
+    if (lvl === 6 && T < 2015) add('w', node, '<code>' + esc(name) + '</code> 는 ES2015+ 기능이라 ' + TARGET_NAME[T] + ' 에는 없습니다', 'IE 에서는 실행 중 오류가 납니다. 대체 코드나 polyfill 이 필요합니다.');
+  }
+  function stmtList(list){
+    let dead = false;
+    list.forEach(function(s){
+      if (dead && s.type !== 'FunctionDeclaration' && s.type !== 'EmptyStatement' && !(s.type === 'VariableDeclaration' && s.kind === 'var' && s.declarations.every(function(d){ return !d.init; }))){
+        add('w', s, '이 코드는 실행되지 않습니다 (앞에서 return/break/throw 로 빠져나감)', '중괄호 { } 위치가 의도대로인지 확인하세요.'); dead = false; return;
+      }
+      if (/^(ReturnStatement|ThrowStatement|BreakStatement|ContinueStatement)$/.test(s.type)) dead = true;
+    });
+  }
+  (function walk(node, parent){
+    switch (node.type){
+      case 'VariableDeclaration': if (node.kind !== 'var') es6(node, node.kind); break;
+      case 'ArrowFunctionExpression': es6(node, '화살표 함수 =>'); break;
+      case 'TemplateLiteral': if (!parent || parent.type !== 'TaggedTemplateExpression') es6(node, '템플릿 문자열 `…`'); break;
+      case 'TaggedTemplateExpression': es6(node, '태그 템플릿'); break;
+      case 'ClassDeclaration': case 'ClassExpression': es6(node, 'class'); break;
+      case 'SpreadElement': case 'RestElement': es6(node, '... (펼치기·나머지)'); break;
+      case 'AssignmentPattern': es6(node, '기본값 (a = 1)'); break;
+      case 'ObjectPattern': case 'ArrayPattern': es6(node, '구조 분해 { a } = …'); break;
+      case 'ForOfStatement': es6(node, 'for…of'); break;
+      case 'AwaitExpression': es6(node, 'await'); break;
+      case 'YieldExpression': es6(node, 'yield'); break;
+      case 'ChainExpression': es6(node, '?. (옵셔널 체이닝)'); break;
+      case 'MetaProperty': es6(node, node.meta.name + '.' + node.property.name); break;
+      case 'BinaryExpression':
+        if (node.operator === '**') es6(node, '** 연산자');
+        if (/^[!=]==?$/.test(node.operator)){
+          const ty = node.left.type === 'UnaryExpression' && node.left.operator === 'typeof' ? node.right : node.right.type === 'UnaryExpression' && node.right.operator === 'typeof' ? node.left : null;
+          if (ty && ty.type === 'Literal' && typeof ty.value === 'string' && !TYPEOF_OK.has(ty.value)) add('w', ty, 'typeof 결과에 없는 값 <code>"' + esc(ty.value) + '"</code> 과 비교합니다 (오타?)', '"undefined", "string", "number", "object", "function", "boolean" 중 하나여야 합니다. 지금은 항상 같지 않음으로 나옵니다.');
+        }
+        break;
+      case 'LogicalExpression': if (node.operator === '??') es6(node, '?? 연산자'); break;
+      case 'AssignmentExpression': if (/^(\*\*|&&|\|\||\?\?)=$/.test(node.operator)) es6(node, node.operator + ' 연산자'); break;
+      case 'Literal':
+        if (node.bigint) es6(node, 'BigInt 숫자');
+        if (node.regex && /[uys]/.test(node.regex.flags)) es6(node, '정규식 플래그 ' + node.regex.flags);
+        if (typeof node.value === 'number' && /^0[0-7]+$/.test(node.raw || '')) add('w', node, '0으로 시작하는 숫자 <code>' + esc(node.raw) + '</code> 는 8진수로 읽힙니다', '예: 010 은 8 입니다. 문자열 "010" 이 맞는지 확인하세요.');
+        break;
+      case 'FunctionDeclaration': case 'FunctionExpression':
+        if (node.async) es6(node, 'async 함수');
+        if (node.generator) es6(node, 'generator 함수 function*');
+        break;
+      case 'Property':
+        if (parent && parent.type === 'ObjectExpression'){
+          if (node.shorthand) es6(node, '객체 축약 표기 { a }');
+          else if (node.method) es6(node, '객체 메서드 축약 a() { }');
+          if (node.computed) es6(node, '계산된 키 [a]: …');
+          if ((node.kind === 'get' || node.kind === 'set') && T < 5) add('e', node, 'getter/setter 는 ES3 에서 지원하지 않습니다');
+          if (!node.computed && node.key.type === 'Identifier' && T < 5 && ES3_RESERVED.has(node.key.name)) add('w', node.key, '예약어 <code>' + esc(node.key.name) + '</code> 를 키로 썼습니다', 'ES3(IE8·XPLATFORM)에서는 오류가 납니다. "' + esc(node.key.name) + '" 처럼 따옴표로 감싸세요.');
+        }
+        break;
+      case 'ObjectExpression': {
+        const seen = {};
+        node.properties.forEach(function(pr){
+          if (pr.type !== 'Property' || pr.computed || pr.kind !== 'init') return;
+          const k = pr.key.type === 'Identifier' ? pr.key.name : String(pr.key.value);
+          if (seen[k]) add('w', pr.key, '객체에 같은 키 <code>' + esc(k) + '</code> 가 두 번 있습니다 (줄 ' + seen[k] + ')', '뒤의 값만 남습니다.');
+          seen[k] = pr.loc.start.line;
+        });
+        if (T < 5 && node.properties.length){
+          const tail = code.slice(node.properties[node.properties.length - 1].end, node.end - 1);
+          if (/^\s*,/.test(tail.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ''))) add('e', node.properties[node.properties.length - 1], '객체의 마지막 항목 뒤에 쉼표가 있습니다', 'ES3(IE8·XPLATFORM)에서는 문법 오류입니다. 마지막 쉼표를 지우세요.');
+        }
+        break;
+      }
+      case 'ArrayExpression':
+        if (T < 5 && node.elements.length && node.elements[node.elements.length - 1]){
+          const tail = code.slice(node.elements[node.elements.length - 1].end, node.end - 1);
+          if (/^\s*,/.test(tail.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ''))) add('w', node, '배열의 마지막 항목 뒤에 쉼표가 있습니다', 'IE8 이하에서는 빈 항목이 하나 더 생겨 length 가 1 커집니다.');
+        }
+        break;
+      case 'MemberExpression':
+        if (!node.computed && node.property.type === 'Identifier'){
+          const pn = node.property.name;
+          if (T < 5 && ES3_RESERVED.has(pn)) add('w', node.property, '예약어 <code>.' + esc(pn) + '</code> 를 속성 이름으로 썼습니다', 'ES3(IE8·XPLATFORM)에서는 오류가 납니다. <code>["' + esc(pn) + '"]</code> 로 쓰세요.');
+          const obj = node.object.type === 'Identifier' ? node.object.name : '';
+          const full = obj + '.' + pn;
+          if (ES5_STATIC[full]) api(node, full, 5);
+          else if (ES6_STATIC[full]) api(node, full, 6);
+          else if (parent && parent.type === 'CallExpression' && parent.callee === node){
+            if (ES5_API[pn]) api(node.property, '.' + pn + '()', 5);
+            else if (ES6_API[pn]) api(node.property, '.' + pn + '()', 6);
+          }
+          if (xp && obj === 'console') add('w', node, 'XPLATFORM 에는 <code>console</code> 이 없을 수 있습니다', '로그는 <code>trace()</code> 를 쓰세요. ⚠ 버전마다 다를 수 있습니다.');
+          if (obj === 'JSON' && T < 5) api(node, 'JSON', 5);
+        }
+        if (node.computed && parent && !(parent.type === 'CallExpression' && parent.arguments.indexOf(node) >= 0) && /\n/.test(code.slice(node.object.end, node.property.start - 1)) && node.object.type !== 'ArrayExpression'){
+          add('w', node.property, '줄 맨 앞의 <code>[</code> 가 앞 줄과 이어져 속성 접근으로 해석됩니다', '앞 줄 끝에 세미콜론 <code>;</code> 을 붙이세요.');
+        }
+        break;
+      case 'CallExpression': {
+        const between = code.slice(node.callee.end, node.end);
+        const op = between.indexOf('(');
+        if (op >= 0 && /\n/.test(between.slice(0, op)) && !node.optional) add('w', node.callee, '다음 줄의 <code>(</code> 가 이 줄과 이어져 함수 호출로 해석됩니다', '앞 줄 끝에 세미콜론 <code>;</code> 이 빠졌는지 확인하세요. 실행 중 "함수가 아닙니다" 오류가 납니다.');
+        if (node.callee.type === 'Identifier' && /^(Promise|Map|Set|Symbol|fetch)$/.test(node.callee.name)) api(node, node.callee.name, 6);
+        break;
+      }
+      case 'NewExpression':
+        if (node.callee.type === 'Identifier' && /^(Promise|Map|Set|WeakMap|WeakSet|Proxy|URL|URLSearchParams)$/.test(node.callee.name)) api(node, node.callee.name, 6);
+        break;
+      case 'IfStatement': case 'WhileStatement': case 'DoWhileStatement': case 'ForStatement':
+        if (node.test && node.test.type === 'AssignmentExpression' && node.test.operator === '=' && !/\(\s*\(\s*$/.test(code.slice(Math.max(0, node.test.start - 20), node.test.start))) add('w', node.test, '조건문 안에서 <code>=</code> (대입) 을 썼습니다', '비교하려던 것이라면 <code>==</code> 또는 <code>===</code> 입니다. 일부러 대입한 것이면 <code>((a = b))</code> 처럼 괄호를 한 번 더 감싸면 이 경고가 사라집니다.');
+        break;
+      case 'DebuggerStatement': add('w', node, '<code>debugger</code> 문이 남아 있습니다', '개발자 도구가 열려 있으면 여기서 멈춥니다. 배포 전에 지우세요.'); break;
+      case 'WithStatement': add('i', node, '<code>with</code> 문은 이름 확인이 정확하지 않을 수 있습니다'); break;
+      case 'Program': case 'BlockStatement': case 'StaticBlock': stmtList(node.body); break;
+      case 'SwitchCase': stmtList(node.consequent); break;
+    }
+    if (isFn(node)){
+      const seen = {};
+      node.params.forEach(function(pa){ patternNames(pa).forEach(function(id){ if (seen[id.name]) add('w', id, '매개변수 이름 <code>' + esc(id.name) + '</code> 가 두 번 있습니다'); seen[id.name] = 1; }); });
+    }
+    kids(node).forEach(function(kv){ walk(kv[1], node); });
+  })(ast, null);
+
+  // --- 이름 확인 (범위 분석) ---
+  const prog = newScope(null, ast);
+  hoist(ast, prog, issues, code);
+  res.top = Object.keys(prog.names);
+  const isKnown = knownMatcher();
+  const globals = new Set(STD.concat(T >= 5 ? ES5G : [], T >= 2015 ? ES6G : []));
+  (xp ? XP : BROWSER).forEach(function(n){ globals.add(n); });
+  if (!xp){ ES5G.concat(ES6G).forEach(function(n){ globals.add(n); }); } // 웹: 존재 여부는 위의 API 경고로 따로 알림
+  Object.keys(p.meta.ids).forEach(function(n){ globals.add(n); });
+  if (shared) shared.forEach(function(n){ globals.add(n); });
+  const refs = []; // {id, scope, kind}
+  function visit(node, scope, parent, key){
+    if (!node) return;
+    if (isFn(node)){
+      const s = newScope(scope, node);
+      if (node.type !== 'ArrowFunctionExpression') s.names['arguments'] = 'arguments';
+      if (node.type === 'FunctionExpression' && node.id) s.names[node.id.name] = 'function';
+      node.params.forEach(function(pa){ patternNames(pa).forEach(function(id){ s.names[id.name] = 'param'; }); });
+      hoist(node.body, s, issues, code);
+      node.params.forEach(function(pa){ visitPattern(pa, s); });
+      visit(node.body, s, node, 'body');
+      return;
+    }
+    switch (node.type){
+      case 'Identifier': refs.push({ id: node, scope: scope, kind: refKind(parent, key, node) }); return;
+      case 'MemberExpression': visit(node.object, scope, node, 'object'); if (node.computed) visit(node.property, scope, node, 'property'); return;
+      case 'Property': if (node.computed) visit(node.key, scope, node, 'key'); visit(node.value, scope, node, 'value'); return;
+      case 'MethodDefinition': case 'PropertyDefinition': if (node.computed) visit(node.key, scope, node, 'key'); visit(node.value, scope, node, 'value'); return;
+      case 'LabeledStatement': visit(node.body, scope, node, 'body'); return;
+      case 'BreakStatement': case 'ContinueStatement': return;
+      case 'VariableDeclarator': visitPattern(node.id, scope); visit(node.init, scope, node, 'init'); return;
+      case 'FunctionDeclaration': return; // 위에서 처리
+      case 'ClassDeclaration': case 'ClassExpression': {
+        const s = newScope(scope, node); if (node.id) s.names[node.id.name] = 'class';
+        visit(node.superClass, scope, node, 'superClass'); visit(node.body, s, node, 'body'); return;
+      }
+      case 'CatchClause': {
+        const s = newScope(scope, node); patternNames(node.param).forEach(function(id){ s.names[id.name] = 'catch'; });
+        visit(node.body, s, node, 'body'); return;
+      }
+      case 'UnaryExpression': if (node.operator === 'typeof' && node.argument.type === 'Identifier') return; break;
+      case 'ImportDeclaration': case 'ExportSpecifier': case 'ImportSpecifier': return;
+      case 'MetaProperty': return;
+    }
+    kids(node).forEach(function(kv){ visit(kv[1], scope, node, kv[0]); });
+  }
+  function visitPattern(p, scope){
+    if (!p) return;
+    if (p.type === 'AssignmentPattern'){ visitPattern(p.left, scope); visit(p.right, scope, p, 'right'); }
+    else if (p.type === 'ObjectPattern') p.properties.forEach(function(pr){ if (pr.type === 'RestElement') visitPattern(pr.argument, scope); else { if (pr.computed) visit(pr.key, scope, pr, 'key'); visitPattern(pr.value, scope); } });
+    else if (p.type === 'ArrayPattern') p.elements.forEach(function(e){ visitPattern(e, scope); });
+    else if (p.type === 'RestElement') visitPattern(p.argument, scope);
+    else if (p.type === 'MemberExpression') visit(p, scope, null, null);
+  }
+  function refKind(parent, key, node){
+    if (!parent) return 'read';
+    if (parent.type === 'AssignmentExpression' && key === 'left') return parent.operator === '=' ? 'assign' : 'update';
+    if ((parent.type === 'ForInStatement' || parent.type === 'ForOfStatement') && key === 'left') return 'assign';
+    if (parent.type === 'UpdateExpression') return 'update';
+    if (parent.type === 'CallExpression' && key === 'callee') return 'call';
+    if (parent.type === 'NewExpression' && key === 'callee') return 'call';
+    if (parent.type === 'MemberExpression' && key === 'object') return 'member';
+    return 'read';
+  }
+  hoist(ast, prog, [], code); // (이미 모았음 — 중복 경고 없이 다시)
+  visit(ast, prog, null, null);
+  // 미정의 이름 분류
+  const implicitG = {}, undef = {};
+  refs.forEach(function(r){
+    const n = r.id.name;
+    if (resolve(r.scope, n) || globals.has(n) || isKnown(n)) return;
+    if (r.kind === 'assign'){ (implicitG[n] = implicitG[n] || []).push(r); return; }
+    (undef[n] = undef[n] || []).push(r);
+  });
+  Object.keys(implicitG).forEach(function(n){
+    const first = implicitG[n][0];
+    add('w', first.id, '<code>var</code> 없이 <code>' + esc(n) + '</code> 에 대입해 전역 변수가 생깁니다' + (implicitG[n].length > 1 ? ' (' + implicitG[n].length + '곳)' : ''), '함수 안에서 쓰는 변수라면 <code>var ' + esc(n) + '</code> 로 선언하세요. 다른 화면·함수와 이름이 겹치면 값이 섞입니다. 오타일 수도 있습니다.');
+  });
+  // 비슷한 이름 후보: 이 파일과 공유 파일의 선언
+  const cand = new Set(res.top.concat(shared || [], Object.keys(p.meta.ids)));
+  refs.forEach(function(r){ for (let s = r.scope; s; s = s.parent) for (const k in s.names) cand.add(k); });
+  const candArr = Array.from(cand);
+  Object.keys(undef).forEach(function(n){
+    if (implicitG[n]) return;
+    const list = undef[n], first = list[0];
+    const sug = n.length >= 3 ? candArr.filter(function(c){ return c !== n && (c.toLowerCase() === n.toLowerCase() || (n.length >= 4 && lev(c, n) <= (n.length >= 8 ? 2 : 1))); }).slice(0, 3) : [];
+    const called = list.some(function(r){ return r.kind === 'call'; });
+    const lines = list.map(function(r){ return r.id.loc.start.line; }).filter(function(v, i, a){ return a.indexOf(v) === i; });
+    const where = list.length > 1 ? ' — ' + list.length + '곳 (줄 ' + lines.slice(0, 8).join(', ') + (lines.length > 8 ? ' …' : '') + ')' : '';
+    const sev = sug.length || called || !xp ? 'w' : 'i';
+    const msg = (sug.length ? '오타 같습니다: ' : called ? '정의를 못 찾은 함수: ' : '정의를 못 찾은 이름: ') + '<code>' + esc(n) + '</code>' + where;
+    const hint = (sug.length ? '혹시 <code>' + sug.map(esc).join('</code> / <code>') + '</code> ? ' : '')
+      + (xp ? '다른 xjs·공통 라이브러리에 있다면 그 파일을 함께 올리거나 "알고 있는 이름"에 넣으세요. 화면의 컴포넌트라면 xfdl 파일을 올리세요.'
+            : '다른 스크립트 파일에 있다면 함께 올리거나 "알고 있는 이름"에 넣으세요. 정말 없으면 실행 중 ReferenceError 가 납니다.');
+    issues.push({ sev: sev, loc: first.id.loc.start, msg: msg, hint: hint, name: n });
+  });
+  return res;
+}
+
+/* xfdl 이벤트 → 함수 존재 확인 (모든 파일 분석 뒤) */
+function checkEvents(res, allTop){
+  if (res.file.kind !== 'xfdl' || res.syntaxError) return;
+  const t = res.file.text;
+  res.meta.events.forEach(function(ev){
+    if (allTop.has(ev.fn)) return;
+    const before = t.slice(0, ev.pos), line = before.split('\n').length, col = ev.pos - before.lastIndexOf('\n') - 1;
+    res.issues.push({ sev: 'e', loc: { line: line, column: col }, msg: '화면 이벤트가 부르는 함수 <code>' + esc(ev.fn) + '</code> 가 스크립트에 없습니다', hint: '<code>' + esc(ev.comp) + '</code> 의 ' + esc(ev.ev) + ' — 실행 중 이 동작을 하면 오류가 납니다. 함수 이름이 바뀌었거나 지워졌는지 확인하세요.' });
+  });
+}
+
+/* ================= 실행·그리기 ================= */
+let results = [];
+function runAll(){
+  const all = files.concat(pasteFile ? [pasteFile] : []);
+  // 1차: 최상위 이름 모으기 (공유용)
+  const tops = all.map(function(f){
+    const p = prep(f), r = parse(p.code);
+    if (r.err) return { names: [], ids: Object.keys(p.meta.ids) };
+    const s = newScope(null, r.ast); hoist(r.ast, s, [], p.code);
+    return { names: Object.keys(s.names), ids: Object.keys(p.meta.ids) };
+  });
+  results = all.map(function(f, i){
+    let shared = null;
+    if (st.share){ shared = []; tops.forEach(function(t, j){ if (j !== i){ shared = shared.concat(t.names, t.ids); } }); }
+    const r = analyze(f, shared);
+    const allTop = new Set((r.top || []).concat(shared || []));
+    checkEvents(r, allTop);
+    r.issues.sort(function(a, b){ return a.loc.line - b.loc.line || a.loc.column - b.loc.column; });
+    return r;
+  });
+  render();
+}
+const SEV = { e: '🔴 오류', w: '🟠 경고', i: '⚪ 참고' };
+function excerpt(text, loc){
+  const lines = text.split('\n'), L = loc.line, out = [];
+  for (let i = Math.max(1, L - 1); i <= Math.min(lines.length, L + 1); i++){
+    const s = lines[i - 1].replace(/\r$/, '');
+    out.push('<div' + (i === L ? ' class="cur"' : '') + '><span class="ln">' + i + '</span><span>' + esc(s.length > 400 ? s.slice(0, 400) + ' …' : s) + '</span></div>');
+    if (i === L){
+      const pre = s.slice(0, loc.column).replace(/[^\t]/g, ' ');
+      out.push('<div><span class="ln"></span><span class="caret">' + esc(pre) + '^</span></div>');
+    }
+  }
+  return '<div class="ex">' + out.join('') + '</div>';
+}
+function render(){
+  if (!results.length){
+    $('sumbar').innerHTML = '';
+    $('results').innerHTML = '<div class="card empty">파일을 올리거나 코드를 붙여 넣으면 결과가 여기에 나옵니다.</div>';
+    return;
+  }
+  const cnt = { e: 0, w: 0, i: 0 };
+  results.forEach(function(r){ r.issues.forEach(function(x){ cnt[x.sev]++; }); });
+  const filt = function(k, label, cls){ return '<span class="tag ' + cls + ' filter' + (st.show[k] ? '' : ' offf') + '" data-f="' + k + '">' + label + ' <b>' + cnt[k] + '</b></span>'; };
+  $('sumbar').innerHTML = '<span class="tag">파일 <b>' + results.length + '</b>개</span>'
+    + (cnt.e === 0 ? '<span class="tag ok">✔ 실행을 막는 오류 없음</span>' : '')
+    + filt('e', '🔴 오류', 'bad') + filt('w', '🟠 경고', 'warn') + filt('i', '⚪ 참고', 'info')
+    + '<span style="font-size:12.5px;color:var(--mute)">눌러서 종류별로 숨기기·보이기</span>';
+  const rank = function(r){ return r.issues.some(function(x){ return x.sev === 'e'; }) ? 0 : r.issues.some(function(x){ return x.sev === 'w'; }) ? 1 : 2; };
+  const ordered = results.slice().sort(function(a, b){ return rank(a) - rank(b); }); // 오류 있는 파일 먼저
+  $('results').innerHTML = ordered.map(function(r){
+    const c = { e: 0, w: 0, i: 0 }; r.issues.forEach(function(x){ c[x.sev]++; });
+    const vis = r.issues.filter(function(x){ return st.show[x.sev]; });
+    const status = c.e ? '<span class="tag bad">오류 ' + c.e + '</span>' : c.w ? '<span class="tag warn">경고 ' + c.w + '</span>' : '<span class="tag ok">✔ 통과</span>';
+    let body;
+    if (!r.issues.length) body = '<div class="okbox">✔ 찾은 문제가 없습니다<small>문법과 이름 확인을 통과했습니다. 값·데이터에 따른 오류는 실제로 실행해 봐야 알 수 있습니다.</small></div>';
+    else body = '<div class="issues">' + vis.slice(0, 300).map(function(x){
+      return '<div class="is ' + x.sev + '"><div class="h"><span class="sev">' + SEV[x.sev] + '</span><span class="loc">줄 ' + x.loc.line + ' · ' + (x.loc.column + 1) + '칸</span><span class="msg">' + x.msg + '</span>'
+        + (x.name ? '<span class="acts"><button class="sbtn" data-known="' + esc(x.name) + '" title="알고 있는 이름에 추가해 다시 검사">알고 있는 이름</button></span>' : '') + '</div>'
+        + (x.hint ? '<div class="hint">' + x.hint + (x.orig ? ' <span style="color:var(--faint)">(' + esc(x.orig) + ')</span>' : '') + '</div>' : (x.orig ? '<div class="hint" style="color:var(--faint)">' + esc(x.orig) + '</div>' : ''))
+        + excerpt(r.file.text, x.loc) + '</div>';
+    }).join('') + (vis.length > 300 ? '<div class="more">… ' + (vis.length - 300) + '개 더 있습니다</div>' : '') + (vis.length < r.issues.length ? '<div class="more">숨긴 항목 ' + (r.issues.length - vis.length) + '개</div>' : '') + '</div>';
+    if (r.syntaxError) body += '<div class="more">문법 오류가 있어 이 파일은 여기까지만 검사했습니다. 고치면 나머지를 검사합니다.</div>';
+    const lines = r.file.text.split('\n').length;
+    return '<section class="card file"><div class="fhead"><span class="nm">' + esc(r.file.name) + '</span><span class="meta">' + KIND_NAME[r.file.kind] + ' · ' + lines.toLocaleString() + '줄 · 기준 ' + TARGET_NAME[r.target] + (r.module ? ' · 모듈' : '') + '</span><span class="r">' + status + '</span></div>' + body + '</section>';
+  }).join('');
+}
+$('sumbar').addEventListener('click', function(e){ const t = e.target.closest('[data-f]'); if (!t) return; st.show[t.dataset.f] = st.show[t.dataset.f] ? 0 : 1; save(); render(); });
+$('results').addEventListener('click', function(e){
+  const b = e.target.closest('[data-known]'); if (!b) return;
+  st.known = (st.known ? st.known.replace(/[\s,;]+$/, '') + ', ' : '') + b.dataset.known; $('known').value = st.known; save(); runAll();
+  toast('"' + b.dataset.known + '" 을(를) 알고 있는 이름에 넣었습니다');
+});
+
+/* ================= 입력 ================= */
+function decode(buf){
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf).replace(/^\uFEFF/, ''); }
+  catch (_) { try { return new TextDecoder('euc-kr').decode(buf); } catch (__) { return new TextDecoder().decode(buf); } }
+}
+const OK_EXT = /\.(js|xjs|xfdl|html?|jsp|txt)$/i;
+async function addFiles(list){
+  let n = 0, skipped = 0;
+  for (const f of list){
+    if (!OK_EXT.test(f.name)) { skipped++; continue; }
+    if (f.size > 3 * 1024 * 1024){ toast(f.name + ' 은(는) 너무 커서 건너뜁니다'); continue; }
+    if (/\.min\.js$/i.test(f.name)) { skipped++; continue; }
+    const text = decode(await f.arrayBuffer());
+    const name = f.webkitRelativePath || f.relPath || f.name;
+    files = files.filter(function(x){ return x.name !== name; });
+    files.push({ name: name, kind: kindOf(f.name, text), text: text }); n++;
+  }
+  if (!n) toast('검사할 파일(.js .xjs .xfdl .html .jsp)이 없습니다');
+  drawFiles(); runAll();
+}
+function drawFiles(){
+  $('files').innerHTML = files.map(function(f, i){ return '<span class="chip"><i>' + ({ js: 'JS', xjs: 'XJS', xfdl: 'XFDL', html: 'HTML', jsp: 'JSP' })[f.kind] + '</i>' + esc(f.name) + '<button data-i="' + i + '" title="빼기">×</button></span>'; }).join('');
+}
+$('files').addEventListener('click', function(e){ const b = e.target.closest('button[data-i]'); if (b){ files.splice(+b.dataset.i, 1); drawFiles(); runAll(); } });
+$('drop').addEventListener('click', function(){ $('file').click(); });
+$('file').addEventListener('change', function(){ addFiles(Array.from(this.files)); this.value = ''; });
+['dragenter', 'dragover'].forEach(function(ev){ $('drop').addEventListener(ev, function(e){ e.preventDefault(); $('drop').classList.add('over'); }); });
+['dragleave', 'drop'].forEach(function(ev){ $('drop').addEventListener(ev, function(e){ e.preventDefault(); $('drop').classList.remove('over'); }); });
+function readEntry(entry, out, path){
+  return new Promise(function(res){
+    if (entry.isFile){ entry.file(function(f){ try { f.relPath = (path || '') + f.name; } catch (_) {} out.push(f); res(); }, function(){ res(); }); return; }
+    if (!entry.isDirectory || /^(node_modules|\.git|\.svn|target|build|dist)$/.test(entry.name)) return res();
+    const r = entry.createReader(), all = [];
+    (function more(){ r.readEntries(function(es){ if (!es.length) Promise.all(all.map(function(x){ return readEntry(x, out, (path || '') + entry.name + '/'); })).then(res); else { Array.prototype.push.apply(all, es); more(); } }, function(){ res(); }); })();
+  });
+}
+$('drop').addEventListener('drop', async function(e){
+  const items = e.dataTransfer.items, out = [];
+  if (items && items.length && items[0].webkitGetAsEntry){
+    const es = Array.prototype.map.call(items, function(it){ return it.webkitGetAsEntry(); }).filter(Boolean);
+    for (const en of es) await readEntry(en, out, '');
+  } else Array.prototype.push.apply(out, e.dataTransfer.files);
+  if (out.length > 3000){ toast('파일이 너무 많습니다. 폴더를 좁혀 주세요'); return; }
+  addFiles(out);
+});
+let tmr = null;
+function onPaste(){
+  const t = $('paste').value;
+  if (!t.trim()) pasteFile = null;
+  else { const k = $('pasteKind').value; pasteFile = { name: '붙여넣은 코드', kind: k === 'auto' ? kindOf('', t) : k, text: t }; }
+  runAll();
+}
+$('paste').addEventListener('input', function(){ clearTimeout(tmr); tmr = setTimeout(onPaste, 350); });
+$('pasteKind').addEventListener('change', onPaste);
+$('clearPaste').addEventListener('click', function(){ $('paste').value = ''; onPaste(); });
+$('clearAll').addEventListener('click', function(){ files = []; $('paste').value = ''; pasteFile = null; drawFiles(); runAll(); });
+$('target').addEventListener('change', function(){ st.target = this.value; save(); runAll(); });
+$('webTarget').addEventListener('change', function(){ st.webTarget = this.value; save(); runAll(); });
+$('share').addEventListener('change', function(){ st.share = this.checked; save(); runAll(); });
+$('known').addEventListener('input', function(){ st.known = this.value; save(); clearTimeout(tmr); tmr = setTimeout(runAll, 400); });
+
+/* 예시 */
+const SAMPLES = [
+  { name: 'sample_page.js', text: [
+    '// 웹 화면 스크립트 예시 (IE11 기준으로 검사)',
+    'var gridData = [];',
+    '',
+    'function fnSearch() {',
+    '    var param = { custNo: $("#custNo").val(), custNo: "" };',
+    '    if (param.custNo = "") {',
+    '        alert("고객번호를 넣으세요");',
+    '        return;',
+    '        console.log("never");',
+    '    }',
+    '    totalCnt = 0;',
+    '    const list = gridData.filter(row => row.useYn == "Y");',
+    '    var msg = `총 ${list.length}건`;',
+    '    if (typeof callback == "undefiend") return;',
+    '    fnSerch();',
+    '    showResult(msg)',
+    '    (function () { totalCnt++; })();',
+    '}',
+    '',
+    'function fnSearch() { }'
+  ].join('\n') },
+  { name: 'NB0100.xfdl', text: [
+    '<?xml version="1.0" encoding="utf-8"?>',
+    '<FDL version="1.4">',
+    '  <Form id="NB0100" onload="NB0100_onload">',
+    '    <Layouts><Layout>',
+    '      <Button id="btn_search" text="조회" onclick="btn_search_onclick"/>',
+    '      <Button id="btn_save" text="저장" onclick="btn_save_onclick"/>',
+    '      <Grid id="grd_list" binddataset="ds_list"/>',
+    '    </Layout></Layouts>',
+    '    <Objects><Dataset id="ds_list"/></Objects>',
+    '    <Script type="xscript4.0"><![CDATA[',
+    'include "lib::common.xjs";',
+    '',
+    'function NB0100_onload(obj:Form, e:LoadEventInfo)',
+    '{',
+    '    ds_list.clearData();',
+    '}',
+    '',
+    'function btn_search_onclick(obj:Button,  e:ClickEventInfo)',
+    '{',
+    '    var nRow = ds_list.rowcount;',
+    '    var oParam = { gubun: "1", class: "A", };',
+    '    gfn_transaction("search", "svc::NB0100/search.do", "", "ds_list=ds_out", "", "fn_callback");',
+    '    console.log(nRow);',
+    '}',
+    ']]><\/Script>',
+    '  </Form>',
+    '</FDL>'
+  ].join('\n') },
+  { name: 'broken.js', text: [
+    'function calcPremium(age, amt) {',
+    '    var rate = getRate(age);',
+    '    if (amt > 0) {',
+    '        return amt * rate;',
+    '',
+    '    return 0;',
+    '}',
+    '',
+    'function getRate(age) {',
+    '    return age < 40 ? 0.01 : 0.02;',
+    '}'
+  ].join('\n') }
+];
+$('sample').addEventListener('click', function(){
+  SAMPLES.forEach(function(s){ files = files.filter(function(x){ return x.name !== s.name; }); files.push({ name: s.name, kind: kindOf(s.name, s.text), text: s.text }); });
+  drawFiles(); runAll(); toast('예시 파일 3개를 넣었습니다');
+});
+
+/* 테마 */
+function getT(){ try { return localStorage.getItem('devdict.theme'); } catch (_) { return null; } }
+(function(t){ if (t){ try { document.documentElement.setAttribute('data-theme', JSON.parse(t)); } catch (_) {} } })(getT());
+$('theme').addEventListener('click', function(){
+  const c = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const nx = c === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', nx);
+  try { localStorage.setItem('devdict.theme', JSON.stringify(nx)); } catch (_) {}
+});
+if (location.hash === '#test') window.__jc = { get results(){ return results; }, add: function(name, text){ files.push({ name: name, kind: kindOf(name, text), text: text }); drawFiles(); runAll(); } };
+render();
+})();
+</script>
+</body>
+</html>

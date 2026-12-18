@@ -1,0 +1,6 @@
+{
+  "name": "js-check-vendor",
+  "private": true,
+  "description": "js-check.html 에 넣을 자바스크립트 문법 분석기(acorn, MIT). build.py 가 node_modules 에서 읽어 HTML 한 파일로 묶습니다.",
+  "dependencies": { "acorn": "8.15.0" }
+}

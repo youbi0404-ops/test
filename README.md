@@ -272,4 +272,15 @@ python3 dev-dictionary/build.py     # → dev-dictionary.html 재생성
 - 길이 단위(EUC-KR / UTF-8 / 글자), 앞 헤더 건너뛰기, 줄바꿈 자동 처리, 길이 일치 여부, 한글 잘림 표시
 - 전문을 항목별 색으로 칠한 "전문 보기", 숫자 항목 해석(`@Scale`), 표 복사(엑셀), 자리 표시 전문 만들기
 
-일곱 HTML 파일(`dev-dictionary.html`, `request-flow.html`, `insurance-cycle.html`, `in-clause.html`, `age-calc.html`, `privacy-blur.html`, `msg-mapper.html`)을 **같은 폴더**에 두면 상단 버튼으로 서로 이동합니다.
+# JS 검사기
+
+`js-check.html` — 자바스크립트는 컴파일 단계가 없어 실행해 봐야 오류를 알 수 있으므로, 파일을 올리거나 코드를 붙여 넣으면 **실행하지 않고 읽어서** 오류가 날 곳을 찾아 줍니다. 코드는 저장·전송되지 않습니다.
+
+- 대상 파일: `.js`, XPLATFORM `.xjs`·`.xfdl`(`<Script>` 부분), `.html`·`.jsp`(`<script>` 부분, `<% %>`·`${}`는 걸러 냄). 여러 개·폴더째, UTF-8 / EUC-KR 자동 판별
+- 🔴 오류: 문법 오류(줄·칸 위치, 닫히지 않은 괄호는 연 위치까지), 대상 환경(XPLATFORM·IE8 = ES3 / IE9~11 = ES5)에서 안 되는 문법(`let`·`const`, `=>`, 템플릿 문자열, `class`, `...`, `?.` 등), ES3의 객체 끝 쉼표, xfdl 이벤트가 부르는 함수가 스크립트에 없음
+- 🟠 경고: 정의를 못 찾은 함수·변수(오타면 비슷한 이름 제안), `var` 없는 대입(전역 변수), 조건문 안 `=`, 같은 이름 함수 두 번, 객체 키 중복, 도달하지 않는 코드, 줄바꿈 때문에 이어 붙는 `(`·`[`, `typeof` 비교 오타, IE·ES3에 없는 기능(`forEach`, `JSON`, `Promise`, `.includes()` 등), XPLATFORM의 `console`
+- XPLATFORM 스크립트의 `include` 줄과 `obj:Button` 형식 표기는 검사 전에 걸러 냄. 공통 xjs를 함께 올리면 `gfn_*` 함수도 찾아 주고, "알고 있는 이름"에 `gfn_*`처럼 넣어 뺄 수도 있음
+- ⚠ 통과해도 값·데이터에 따른 실행 오류(빈 값, 서버 응답 등)는 알 수 없습니다. XPLATFORM 문법 기준(ES3)은 버전에 따라 다를 수 있습니다
+- 다시 만들기: `cd js-check && npm install && python3 build.py` (문법 분석기 `acorn`, MIT License)
+
+여덟 HTML 파일(`dev-dictionary.html`, `request-flow.html`, `insurance-cycle.html`, `in-clause.html`, `age-calc.html`, `privacy-blur.html`, `msg-mapper.html`, `js-check.html`)을 **같은 폴더**에 두면 상단 버튼으로 서로 이동합니다.
