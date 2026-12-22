@@ -587,7 +587,7 @@ async function detect(){
       const png = await scaledPng(passes[i].s);
       const r = await eng.ocr(png, passes[i].psm);
       if (my !== jobNo) return;
-      Array.prototype.push.apply(all, parseTsv(r.tsv, passes[i].s, i));
+      Array.prototype.push.apply(all, parseTsv(r.tsv, passes[i].s, i).map(function(w){ w.psm = passes[i].psm; return w; }));
     } catch (err) {
       setStatus('글자 인식 중 오류: ' + esc(err.message), null, true); return;
     }
@@ -610,9 +610,68 @@ function spaced(s){ return s.replace(/([가-힣])(?=[가-힣])/g, '$1\\s?'); }
 const LABELS = [
   { kind: 'name', re: '성명|이름|성함|고객명|계약자명?|피보험자명?|수익자명?|예금주|가입자명?|수령인|청구인|대표자명?|보호자' },
   { kind: 'addr', re: '주소|거주지|자택주소|직장주소|소재지|우편물주소|송달주소' },
-  { kind: 'field', re: '주민등록번호|주민번호|외국인등록번호|생년월일|연락처|휴대폰|핸드폰|휴대전화|전화번호|자택전화|직장전화|이메일|전자우편|계좌번호|계좌|카드번호' }
+  { kind: 'field', re: '주민등록번호|주민번호|외국인등록번호|생년월일|연락처|휴대폰|핸드폰|휴대전화|전화번호|자택전화|직장전화|이메일|전자우편|계좌번호|계좌|카드번호|증권번호|중권번호|증서번호' }
 ].map(function(L){ return { kind: L.kind, re: new RegExp('(' + L.re.split('|').map(spaced).join('|') + '|e-?mail)', 'gi') }; });
 const ANY_LABEL = new RegExp('^\\s*(' + LABELS.map(function(L){ return L.re.source.slice(1, -1); }).join('|') + ')', 'i');
+
+// 표 머리글·항목 이름처럼 보이는 낱말 (값이 아님)
+const HDR_SUFFIX = /(일자|일시|사항|상태|구분|등급|금액|기간|번호|여부|코드|주기|방법|횟수|건수|회차|내역|내용|유형|명칭|이율|보험료|상품명|지점명|소속명|점포명|기관명|회사명|총국명|담당자|동의|사유|비율|합계|제한|조회|이력|설계|개시일|계약일|청약일|만기일|소멸일|가입일|납입일|지급일|면제|특약|변경|정보|목록|관리|설정|확인서|해약|부활|신계약|연금|지급금|관계자|대출|배당|환급|입금|출금)$/;
+const NOT_NAME = /(보험|지점|센터|본부|은행|생명|화재|증권|카드|회사|법인|지사|대리점|영업소|총국)$/;
+function hdrLike(t){ const c = String(t || '').replace(/[\s|\[\]*:：▼▲▶◀>]/g, ''); return !!c && (STOP.has(c) || HDR_SUFFIX.test(c) || ANY_LABEL.test(c)); }
+// 그 종류의 "값"으로 볼 수 있는지 (머리글·항목 이름·잡음이면 false)
+function valueOK(kind, t){
+  const raw = String(t || '').replace(/[|\[\]]/g, ' ').trim(), c = raw.replace(/\s+/g, '');
+  if (!c) return false;
+  if (kind === 'name'){
+    if (/^[A-Z][a-z]+(?:[ -][A-Z][a-z]+)+$/.test(raw) || /^[A-Z]{2,}(?: [A-Z]{2,})+$/.test(raw)) return true; // 영문 이름 (Hong Gildong, HONG GILDONG)
+    return /^[가-힣*＊●○•xX]{2,5}$/.test(c) && /[가-힣]/.test(c) && !hdrLike(c) && !NOT_NAME.test(c);
+  }
+  if (kind === 'addr') return !hdrLike(c) && (/\d/.test(c) || /[가-힣](시|도|군|구|동|읍|면|리|로|길)(?=\s|\d|$)/.test(raw));
+  return digits(c) >= 4 || /@/.test(c) || (digits(c) >= 2 && /[*＊●•xX]{2,}/.test(c)); // field: 번호·날짜·이메일
+}
+// 한 줄을 칸으로 묶기 (가까이 붙은 단어는 한 칸 — OCR 이 "피 보 험 자"처럼 한 글자씩 끊어 읽어도 한 낱말로)
+function cellsOf(L){
+  const out = []; let cur = null;
+  L.spans.forEach(function(sp){
+    const x2 = sp.w.x + sp.w.w;
+    if (cur && sp.w.x - cur.x2 <= L.h * 0.45){ cur.b = sp.b; cur.x2 = x2; cur.t += sp.w.text; }
+    else { cur = { a: sp.a, b: sp.b, x: sp.w.x, x2: x2, t: sp.w.text }; out.push(cur); }
+  });
+  return out;
+}
+// 표 머리글 줄인지: 칸 대부분이 머리글 낱말
+function headerRow(L){
+  if (L._hdr != null) return L._hdr;
+  const cs = cellsOf(L).filter(function(c){ return /[가-힣A-Za-z0-9]/.test(c.t); });
+  const n = cs.filter(function(c){ return hdrLike(c.t); }).length;
+  return (L._hdr = n >= 3 && n / cs.length >= 0.6);
+}
+// 탭 줄·머리글 줄처럼 머리글 낱말이 많고 번호가 없는 줄
+function tabLike(L){
+  const cs = cellsOf(L).filter(function(c){ return /[가-힣A-Za-z0-9]/.test(c.t); });
+  const n = cs.filter(function(c){ return hdrLike(c.t); }).length;
+  return n >= 2 && n / cs.length >= 0.5 && !cs.some(function(c){ return digits(c.t) >= 4; });
+}
+// 라벨이 낱말의 시작인지 (주피보험자·사업자번호처럼 앞에 다른 글자가 붙어 있으면 아님)
+function labelStart(L, a){
+  const k = L.spans.findIndex(function(sp){ return sp.a <= a && a < sp.b; });
+  if (k < 0) return false;
+  if (/[가-힣A-Za-z0-9]/.test(L.s.slice(L.spans[k].a, a))) return false;
+  const pv = L.spans[k - 1];
+  return !(pv && /[가-힣]$/.test(pv.w.text) && L.spans[k].a === a && L.spans[k].w.x - (pv.w.x + pv.w.w) <= L.h * 0.25);
+}
+// 라벨 바로 뒤에 붙은 글자 (피보험자사항·계약자변경의 "사항"·"변경")
+function gluedAfter(L, end){
+  const k = L.spans.findIndex(function(sp){ return sp.a < end && end <= sp.b; });
+  if (k < 0) return '';
+  let s0 = L.s.slice(end, L.spans[k].b);
+  for (let j = k + 1; j < L.spans.length; j++){
+    const pv = L.spans[j - 1].w, sp = L.spans[j];
+    if (sp.w.x - (pv.x + pv.w) > L.h * 0.45) break;
+    s0 += sp.w.text;
+  }
+  return s0.replace(/\s+/g, '');
+}
 
 const PATTERNS = [
   { type: 'rrn',   re: /(?<![0-9])\d{2}[01]\d[0-3]\d\s?[-~]\s?[1-8][0-9*xX•]{6}(?![0-9])|(?<![0-9])\d{2}[01]\d[0-3]\d[1-8]\d{6}(?![0-9])/g },
@@ -641,7 +700,15 @@ function normalize(s){
 }
 function buildLines(ws){
   const map = {};
-  ws.forEach(function(w){ (map[w.line] = map[w.line] || []).push(w); });
+  // 띄엄띄엄 읽기(psm 11)는 낱말마다 따로 줄이 되므로, 높이가 겹치는 낱말을 한 행으로 다시 묶습니다
+  const rowsBy = {};
+  ws.forEach(function(w){
+    if (w.psm !== 11){ (map[w.line] = map[w.line] || []).push(w); return; }
+    const rs = rowsBy[w.pass] = rowsBy[w.pass] || [], cy = w.y + w.h / 2;
+    let r = rs.find(function(o){ return Math.abs(o.cy - cy) <= Math.min(o.h, w.h) * 0.5; });
+    if (!r){ r = { cy: cy, h: w.h, key: w.pass + '-r' + rs.length }; rs.push(r); }
+    (map[r.key] = map[r.key] || []).push(w);
+  });
   return Object.keys(map).map(function(k){
     const lw = map[k].sort(function(a, b){ return a.x - b.x; });
     let s = '';
@@ -694,6 +761,10 @@ function findRegions(ws){
       let m;
       while ((m = Lab.re.exec(L.s))){
         const end = m.index + m[0].length;
+        if (!labelStart(L, m.index)) continue;
+        const glued = gluedAfter(L, end);
+        if (glued && !/^[:：)\]]/.test(glued) && !valueOK(Lab.kind, glued)) continue; // 탭·머리글 이름의 일부 (피보험자사항, 수익자특약 …)
+        const isHdr = headerRow(L);
         let after = L.s.slice(end);
         const colon = /^\s*[:：)\]]/.test(after);
         const startIdx = L.spans.findIndex(function(sp){ return sp.b > end && sp.a >= end - 0; });
@@ -701,31 +772,37 @@ function findRegions(ws){
         const vals = [];
         let prevX2 = labelBox ? labelBox.x + labelBox.w : 0;
         const maxN = Lab.kind === 'addr' ? 14 : Lab.kind === 'name' ? 2 : 4;
-        for (let i = startIdx; i >= 0 && i < L.spans.length && vals.length < maxN; i++){
+        for (let i = isHdr ? -1 : startIdx; i >= 0 && i < L.spans.length && vals.length < maxN; i++){
           const sp = L.spans[i], t = sp.w.text.replace(/^[:：\s]+/, '');
           if (ANY_LABEL.test(L.s.slice(sp.a, sp.b + 20)) && vals.length) break;
           if (ANY_LABEL.test(t) && !vals.length) break;
           if (vals.length && /[:：]\s*$/.test(t)) break;
           if (/[:：]\s*$/.test(t) && t.length > 1 && !vals.length && !/^[:：]/.test(sp.w.text)) break;
-          if (sp.w.x - prevX2 > Math.max(L.h, sp.w.h) * (colon || vals.length ? 2.2 : 1.6)) break;
+          let lim = colon || vals.length ? 2.2 : 1.6;
+          if (!vals.length){ // 라벨 칸 폭이 넓어 값이 멀리 있어도, 바로 다음 칸이 그 항목의 값처럼 생겼으면 값으로 봄
+            const cell = cellsOf(L).find(function(c){ return c.a <= sp.a && sp.a < c.b; });
+            if (cell && valueOK(Lab.kind, Lab.kind === 'addr' ? L.s.slice(cell.a) : cell.t)) lim = 12;
+          }
+          if (sp.w.x - prevX2 > Math.max(L.h, sp.w.h) * lim) break;
           if (!vals.length && STOP.has(t)) break;
           if (!t) { prevX2 = sp.w.x + sp.w.w; continue; }
           if (Lab.kind === 'name' && !/[가-힣A-Za-z]/.test(t)) break;
           vals.push(sp); prevX2 = sp.w.x + sp.w.w;
         }
+        if (vals.length && !valueOK(Lab.kind, vals.map(function(v){ return v.w.text; }).join(' '))) vals.length = 0; // 옆 칸 머리글·잡음은 값이 아님
         if (vals.length){
           // 값이 라벨과 같은 단어에 붙어 있으면(예: "성명:홍길동") 라벨 뒤 글자만
           const a = Math.max(end, vals[0].a), b = vals[vals.length - 1].b;
           let aa = a; while (aa < b && /[\s:：]/.test(L.s[aa])) aa++;
           add(Lab.kind, boxOf(L, aa, b), L.raw.slice(aa, b));
-        } else if (labelBox && !colon && !STOP.has((L.s.slice(end).trim().split(/\s+/)[0]) || '')){
+        } else if (labelBox && !colon && (isHdr || cellsOf(L).length === 1) && !STOP.has((L.s.slice(end).trim().split(/\s+/)[0]) || '')){
           columnBelow(L, labelBox, Lab.kind, lines, add);
         }
       }
     });
     // 3) 이름처럼 보이는 한글 (선택)
     L.words.forEach(function(w){
-      if (w.conf >= 70 && isNameLike(w.text) && w.text.length <= 4 && SURNAME.indexOf(w.text[0]) >= 0) add('guess', wordBox(w), w.text);
+      if (w.conf >= 70 && isNameLike(w.text) && w.text.length <= 4 && SURNAME.indexOf(w.text[0]) >= 0 && !hdrLike(w.text) && !NOT_NAME.test(w.text)) add('guess', wordBox(w), w.text);
     });
   });
   // 글자 높이의 3배가 넘는 상자는 잘못 읽은 잡음이 합쳐진 것 → 버림 (주소는 두 줄일 수 있어 조금 더 허용)
@@ -738,21 +815,50 @@ function findRegions(ws){
 function columnBelow(L, hb, kind, lines, add){
   const lo = hb.x - hb.h * 0.8, hi = hb.x + hb.w + hb.h * 0.8;
   const below = lines.filter(function(o){ return o.pass === L.pass && o.y > hb.y + hb.h * 0.6; }).sort(function(a, b){ return a.y - b.y; });
-  let lastY = hb.y + hb.h, rows = 0;
+  let prevTop = hb.y, rows = 0, pitch = 0, pend = [];
+  const got = [];  // 이 열에서 가릴 칸 (마지막에 열 폭으로 맞춤)
   for (let i = 0; i < below.length && rows < 200; i++){
     const o = below[i];
     const inCol = o.words.filter(function(w){ return w.h < hb.h * 2.2 && w.x < hi && w.x + w.w > lo && Math.max(0, Math.min(hi, w.x + w.w) - Math.max(lo, w.x)) >= Math.min(w.w, hi - lo) * 0.4; });
     if (!inCol.length) continue;
-    if (o.y - lastY > Math.max(hb.h, o.h) * 4.5) break;
+    const dy = o.y - prevTop, same = rows && dy < o.h * 0.5;   // 같은 행을 다른 줄로 읽은 것
+    if (!same){
+      if (dy > (rows ? Math.max(o.h * 1.2, pitch * 1.5 + 2) : Math.max(hb.h, o.h) * 2.6)) break; // 행 간격이 벌어지면 표가 끝난 것
+      if (tabLike(o)) break;                                  // 탭 줄·다음 표 머리글
+    }
     const texts = inCol.map(function(w){ return w.text.replace(/[|\[\]]/g, ''); }).join(' ').trim();
     if (!texts) continue;
-    if (ANY_LABEL.test(texts)) break; // 다음 표 머리글
-    if (kind === 'name' && !/[가-힣A-Za-z]/.test(texts)) { lastY = o.y + o.h; continue; }
+    if (!/[가-힣A-Za-z0-9]/.test(texts)) continue;          // 선·점 같은 잡음
+    // 판단은 낱말 조각이 아니라 그 낱말이 든 칸 전체로 ("소" → "소속명", "서울" → "서울지점")
+    const cells = cellsOf(o).filter(function(c){ return inCol.some(function(w){ return w.x < c.x2 && w.x + w.w > c.x; }); });
+    const judge = cells.map(function(c){ return c.t.replace(/[|\[\]]/g, ''); }).join(' ').trim() || texts;
+    if (hdrLike(texts) || cells.some(function(c){ return hdrLike(c.t); })) break; // 다음 표 머리글·탭·항목 이름
     const x = Math.min.apply(null, inCol.map(function(w){ return w.x; })), y = Math.min.apply(null, inCol.map(function(w){ return w.y; }));
     const x2 = Math.max.apply(null, inCol.map(function(w){ return w.x + w.w; })), y2 = Math.max.apply(null, inCol.map(function(w){ return w.y + w.h; }));
-    add(kind, { x: x, y: y, w: x2 - x, h: y2 - y }, texts);
-    lastY = y2; rows++;
+    if (!valueOK(kind, judge)){
+      // 흐리게 읽힌 칸: 아래에 이 열의 값이 이어지면 같이 가리고, 두 칸 넘게 이어지면 표가 끝난 것
+      if (pend.length >= 2) break;
+      pend.push({ x: x, y: y, w: x2 - x, h: y2 - y, t: texts });
+      if (!same){ pitch = pitch ? Math.min(pitch, dy) : dy; prevTop = o.y; rows++; }
+      continue;
+    }
+    pend.forEach(function(q){ got.push(q); }); pend = [];
+    got.push({ x: x, y: y, w: x2 - x, h: y2 - y, t: texts, ok: true });
+    if (!same){ pitch = pitch ? Math.min(pitch, dy) : dy; prevTop = o.y; rows++; }
   }
+  const okRows = got.filter(function(g){ return g.ok; });
+  if (!okRows.length) return;
+  // 흐리게 읽혀 일부만 잡힌 칸도 빠짐없이: 값이 확인된 칸들의 폭으로 맞춤
+  const ex = Math.min.apply(null, okRows.map(function(g){ return g.x; })), ex2 = Math.max.apply(null, okRows.map(function(g){ return g.x + g.w; }));
+  // 머리글 바로 아래 행을 아예 못 읽은 경우(선택된 행 등): 행 간격으로 빈 자리를 채움
+  if (okRows.length >= 2 && pitch > 0){
+    const first = got[0], miss = Math.round((first.y - hb.y) / pitch) - 1;
+    for (let j = 1; j <= miss && j <= 2; j++){
+      const hh = Math.max(first.h, pitch * 0.85), cy = first.y + first.h / 2 - j * pitch;
+      if (cy > hb.y + hb.h) got.unshift({ x: ex, y: cy - hh / 2, w: ex2 - ex, h: hh, t: '(못 읽은 행)' });
+    }
+  }
+  got.forEach(function(g){ const x = Math.min(g.x, ex), x2 = Math.max(g.x + g.w, ex2); add(kind, { x: x, y: g.y, w: x2 - x, h: g.h }, g.t); });
 }
 function mergeHits(hits){
   // 여러 번 읽은 결과를 합칩니다: 겹치는 상자는 하나로, 종류는 더 중요한 쪽으로
@@ -788,7 +894,7 @@ $('theme').addEventListener('click', function(){
   try { localStorage.setItem('devdict.theme', JSON.stringify(nx)); } catch (_) {}
 });
 
-if (location.hash === '#test') window.__pb = { get regions(){ return regions; }, get words(){ return words; }, findRegions: findRegions };
+if (location.hash === '#test') window.__pb = { get regions(){ return regions; }, get words(){ return words; }, findRegions: findRegions, buildLines: buildLines, cellsOf: cellsOf, headerRow: headerRow, valueOK: valueOK, hdrLike: hdrLike, LABELS: LABELS };
 })();
 </script>
 </body>
