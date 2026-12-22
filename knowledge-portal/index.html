@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<!-- 외부 통신 차단: 이 페이지는 같은 폴더의 data.js 외에는 어디에도 연결할 수 없습니다 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>신계약 지식포털</title>
 <style>
@@ -77,15 +79,18 @@ code{font-family:var(--mono);font-size:.93em;background:var(--hover);padding:1px
 .scroll{overflow-x:auto}table{background:var(--panel);border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--panel2);font-weight:600}
 aside dl{margin:0 0 18px}aside dt{font-size:13px;color:var(--mute)}aside dd{margin:0 0 9px}aside .act{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
 aside ul{list-style:none;margin:5px 0;padding:0}aside li{margin:6px 0;line-height:1.5}
-.form{max-width:800px}.form label.f{display:block;margin:0 0 16px}.form label.f>b{display:block;margin-bottom:4px}.form small{color:var(--mute);font-weight:400}
+.form{max-width:800px}label.f{display:block;margin:0 0 16px}label.f>b{display:block;margin-bottom:4px}label.f small{color:var(--mute);font-weight:400}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.checks{display:flex;gap:5px 16px;flex-wrap:wrap;margin-bottom:16px}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .matrix td{text-align:center}.matrix td a{display:block}.matrix .z{color:var(--mute)}
 .cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .cal div{background:var(--panel);padding:10px 12px;font-size:14px;min-height:74px}.cal .now{background:var(--accent-bg)}.cal a{display:block;line-height:1.45;margin-top:4px}
+.pc{margin:16px 0;padding:18px 22px}.pc h3{margin:14px 0 6px}.pc .hw{color:var(--warn)}.r2{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.r2 select{width:auto;max-width:100%}.r2 span{flex:1 1 160px}
+.cmp{display:grid;grid-template-columns:1fr 1fr 190px;gap:8px 16px;align-items:center;border-top:1px solid var(--line);padding:10px 0}.cmp>*{min-width:0}.cmp small{display:block;color:var(--mute)}.need{border-color:var(--warn);background:var(--warn-bg)}
+.ln{display:flex;gap:8px;align-items:baseline;margin:3px 0;white-space:pre-wrap}.prev{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer;color:var(--accent)}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 18px;border-radius:8px;z-index:20;max-width:90vw}
 [hidden]{display:none!important}
-@media(max-width:800px){.doc,.two,.g2{grid-template-columns:minmax(0,1fr)}.sheet{padding:18px}header{position:static}#q{order:3;flex-basis:100%}}
+@media(max-width:800px){.doc,.two,.g2,.cmp{grid-template-columns:minmax(0,1fr)}.sheet{padding:18px}header{position:static}#q{order:3;flex-basis:100%}}
 @media print{header,aside .act,.noprint{display:none!important}body{background:#fff}.doc{display:block}.sheet{border:0;padding:0}}
 </style>
 </head>
@@ -214,7 +219,7 @@ const V={
    ${stale(i)?`<p><span class="chip w">마지막 확인이 ${STALE}일을 넘었습니다. 그대로 적용하기 전에 확인하세요.</span></p>`:""}
    ${T.f.filter(([k])=>i.fields[k]).map(([k,n])=>`<div class="fld ${k===T.key?"key":""}"><h2>${n}</h2>${rich(i.fields[k])}</div>`).join("")}</article>
   <aside><div class="act">${editing?`<a class="btn pri" href="#/edit/${id}">수정</a><button data-act="verify" data-id="${id}">오늘 확인함</button><button class="danger" data-act="del" data-id="${id}">삭제</button>`:""}<button data-act="print">인쇄</button></div>
-   <dl><dt>업무 단계</dt><dd>${i.stages.map(s=>`<a href="#/list/all/${encodeURIComponent(s)}">${esc(s)}</a>`).join(", ")||"미지정"}</dd><dt>담당</dt><dd>${esc(i.owner||"미지정")}</dd><dt>마지막 확인</dt><dd>${esc(i.verified||"없음")}</dd><dt>문서 번호</dt><dd>${id}</dd>${(i.keywords||[]).length?`<dt>검색어</dt><dd>${i.keywords.map(k=>`<a href="#/search/${encodeURIComponent(k)}">${esc(k)}</a>`).join(", ")}</dd>`:""}</dl>
+   <dl><dt>업무 단계</dt><dd>${i.stages.map(s=>`<a href="#/list/all/${encodeURIComponent(s)}">${esc(s)}</a>`).join(", ")||"미지정"}</dd><dt>담당</dt><dd>${esc(i.owner||"미지정")}</dd><dt>마지막 확인</dt><dd>${esc(i.verified||"없음")}</dd><dt>문서 번호</dt><dd>${id}</dd>${(i.sources||[]).length?`<dt>출처</dt><dd>${i.sources.map(esc).join("<br>")}</dd>`:""}${(i.keywords||[]).length?`<dt>검색어</dt><dd>${i.keywords.map(k=>`<a href="#/search/${encodeURIComponent(k)}">${esc(k)}</a>`).join(", ")}</dd>`:""}</dl>
    ${rel.length?`<h3>함께 볼 지식</h3><ul>${rel.map(x=>`<li>${ty(x.type)}<br><a href="#/doc/${x.id}">${esc(x.title)}</a></li>`).join("")}</ul>`:""}</aside></div>`},
  handover(){
   const h=DB.handover,m=new Date().getMonth()+1,rt=DB.items.filter(i=>i.type==="routine");
@@ -242,19 +247,19 @@ const V={
   <div class="btns"><button type="button" data-act="tpl">양식 복사</button></div>
   <label class="f"><b>붙여넣기</b><textarea name="tsv" rows="9" placeholder="엑셀에서 복사한 내용을 여기에 붙여넣으세요"></textarea></label>
   <div id="prev"></div><div class="btns"><button class="pri">가져오기</button></div></form>
-  <section style="margin-top:30px"><h2>한글 문서와 메일은</h2><p>문서를 통째로 옮기지 말고, 질문 하나에 답이 되는 부분만 새 지식으로 등록하세요. 본문을 복사해 입력칸에 붙여넣으면 되고, 표는 엑셀을 한 번 거쳐 붙여넣으면 표로 보입니다. 원본 위치는 근거에 적어 두세요.</p></section>`},
+  <section style="margin-top:30px"><h2>한글 문서와 메일은</h2><p><a href="#/organize">문서 정리</a>에 붙여넣으면 지식 단위로 나누고 겹치는 내용을 찾아 줍니다.</p></section>`},
  fill(){
   const n=DB.items.length,s=DB.leaveDate?days(today(),DB.leaveDate):null,ex=DB.items.filter(i=>i.sample).length,st=DB.items.filter(stale);
   const noKey=DB.items.filter(i=>!i.fields[TYPES[i.type].key]);
   return `<h1>채우기 현황</h1><p>등록된 지식 ${n}건${ex?` (이 중 가상 예시 ${ex}건)`:""}${s>0?`, 휴직까지 ${s}일 남았습니다.`:"."}</p>
-  <div class="btns" style="margin-bottom:30px"><a class="btn pri" href="#/new">새 지식 등록</a><a class="btn" href="#/import">엑셀에서 가져오기</a><button data-act="backup">백업 내려받기</button>${ex?'<button class="danger" data-act="clear">가상 예시 모두 지우기</button>':""}</div>
+  <div class="btns" style="margin-bottom:30px"><a class="btn pri" href="#/new">새 지식 등록</a><a class="btn" href="#/organize">문서 정리</a><a class="btn" href="#/import">엑셀에서 가져오기</a><button data-act="backup">백업 내려받기</button>${ex?'<button class="danger" data-act="clear">가상 예시 모두 지우기</button>':""}</div>
   <section>${head("단계별 빈 곳","0을 누르면 바로 등록할 수 있습니다")}<div class="scroll"><table class="matrix"><tr><th>단계</th>${Object.values(TYPES).map(t=>`<th>${t.n}</th>`).join("")}</tr>${STAGES.map(g=>`<tr><th>${g}</th>${Object.keys(TYPES).map(t=>{const c=DB.items.filter(i=>i.type===t&&i.stages.includes(g)).length;return `<td><a class="${c?"":"z"}" href="${c?`#/list/${t}/${encodeURIComponent(g)}`:`#/new/${t}/${encodeURIComponent(g)}`}">${c}</a></td>`}).join("")}</tr>`).join("")}</table></div></section>
   <div class="two"><section>${head("핵심 항목이 빈 지식","이유, 조치, 주의점 등")}${list(noKey,null,"빈 항목이 없습니다.")}</section><section>${head("확인 필요",STALE+"일 경과")}${list(st,null,"모두 최근에 확인했습니다.")}</section></div>
   <section>${head("검색 동의어")}<form class="form" data-form="syn"><label class="f"><small>같은 뜻으로 쓰는 말을 쉼표로 이어 한 줄에 한 묶음씩 적습니다. 용어집의 검색어는 자동으로 포함됩니다.</small><textarea name="syn" rows="6">${esc(DB.synonyms.map(g=>g.join(", ")).join("\n"))}</textarea></label><button>동의어 적용</button></form></section>`}
 };
 function form(i){const T=TYPES[i.type];
  return `<h1>${i.id?"지식 수정":"새 "+T.n}</h1><form class="form" data-form="item" data-id="${i.id}" data-type="${i.type}" style="margin-top:16px">
- <label class="f"><b>제목</b><small>후임자가 물어볼 말로 적으면 잘 찾아집니다</small><input name="title" required value="${esc(i.title)}"></label>
+ <label class="f"><b>제목</b><small>후임자가 물어볼 말로 적으면 잘 찾아집니다</small><input name="title" required value="${esc(i.title)}"></label><div id="simi"></div>
  <label class="f"><b>한 줄 요약</b><input name="summary" value="${esc(i.summary)}"></label>
  <b>업무 단계</b><div class="checks">${STAGES.map(s=>`<label><input type="checkbox" name="stages" value="${s}" ${i.stages.includes(s)?"checked":""}> ${s}</label>`).join("")}</div>
  ${T.f.map(([k,n,h])=>`<label class="f"><b>${n}</b>${h?`<small>${h}</small>`:""}${["kind","code","cycle","when"].includes(k)?`<input name="f_${k}" value="${esc(i.fields[k])}">`:`<textarea name="f_${k}" rows="4">${esc(i.fields[k])}</textarea>`}</label>`).join("")}
@@ -264,8 +269,174 @@ function form(i){const T=TYPES[i.type];
  <div class="g2"><label class="f"><b>담당</b><input name="owner" value="${esc(i.owner)}"></label><label class="f"><b>마지막 확인일</b><input type="date" name="verified" value="${esc(i.verified)}"></label></div>
  <div class="checks"><label><input type="checkbox" name="priority" ${i.priority?"checked":""}> 필독으로 표시 (첫 화면에 나옵니다)</label></div>
  <div class="btns"><button class="pri">적용</button><a class="btn" href="${i.id?"#/doc/"+i.id:"#/fill"}">취소</a></div></form>`}
+/* ---------- 문서 정리: 붙여넣은 문서를 나누고 중복을 거른다 (모두 이 PC 안에서 계산) ---------- */
+const MAIN={rule:"rule",incident:"action",system:"desc",routine:"steps",term:"meaning",contact:"whenTo"};
+const LABEL={symptom:"증상 현상 문의내용",cause:"원인 발생원인",check:"확인 확인방법 점검방법 확인사항",action:"조치 조치방법 조치사항 해결 해결방법 처리방법 대응 대응방법",escalate:"에스컬레이션 비상연락",
+ exception:"예외 예외사항",why:"이유 사유 배경 변경사유 목적",source:"근거 출처",caution:"주의 주의점 주의사항 유의사항",deps:"선행배치 연관시스템 선후행",when:"시기 수행시기",steps:"절차 수행절차 처리절차 순서",done:"완료확인 완료기준",risk:"미수행시영향",
+ meaning:"뜻 정의 의미",codes:"코드값 코드",prep:"준비사항",how:"연락방법"};
+const LAB=new Map(Object.entries(LABEL).flatMap(([k,v])=>v.split(" ").map(w=>[w,k])));
+const HINT={incident:/오류|에러|장애|증상|원인|조치|문의|안 ?[돼됨되]|실패|지연/g,system:/배치|테이블|인터페이스|화면 ?ID|프로그램|전문|컬럼|\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b/g,routine:/매일|매월|매년|매주|월말|마감|점검|영업일|정기/g,term:/이란|정의|용어|약어|코드값|뜻/g,contact:/연락|담당자|문의처|내선|담당부서/g,rule:/기준|규칙|규정|이내|이상|이하|초과|경우|불가|가능|해야|예외|약관/g};
+const SHINT={"설계":/설계|요율|보험료 ?계산/g,"청약":/청약|고지|서명/g,"심사":/심사|언더라이팅|인수/g,"초회보험료":/초회|입금|수납|출금/g,"성립":/성립|승낙/g,"증권발행":/증권|철회/g};
+const count=(t,re)=>(t.match(re)||[]).length;
+const best=(t,H,min)=>Object.entries(H).map(([k,re])=>[k,count(t,re)]).filter(x=>x[1]>=min).sort((a,b)=>b[1]-a[1]);
+const BUL=/^\s*(?:[-*•·○●■□◆◇▶▷※](?!\d)|\d{1,2}[.)](?=\s)|[가-하][.)](?=\s)|[①-⑳]|\(\d{1,2}\))\s*/;
+/* 비교용 글자: 번호, 공백, 문장부호는 무시하되 숫자끼리는 붙이지 않는다 (1.5와 15는 다름) */
+const nrm=l=>{const s=l.replace(BUL,"").toLowerCase().replace(/(\d),(?=\d{3}(?!\d))/g,"$1");
+ return s.replace(/[^0-9a-z가-힣%+~<>=]+/g,(m,o)=>/\d/.test(s[o-1]||"")&&/\d/.test(s[o+m.length]||"")?(m.trim()||"_"):"")};
+/* 뜻을 바꾸는 요소: 숫자, 코드, 범위, 부정 */
+const crit=l=>{const s=l.replace(BUL,"").toLowerCase().replace(/(\d),(?=\d{3}(?!\d))/g,"$1");
+ return[...(s.match(/\d+(?:\.\d+)?|[a-z][a-z0-9_]{1,}|이내|이후|이전|초과|이상|이하|미만|직전|직후|제외|포함/g)||[]).sort(),/없|않|못|불가|금지|안\s|안[되된됩돼]/.test(s)?"NEG":""].join("|")};
+const grams=n=>{const x=n.replace(/[\d_.]/g,""),s=new Set();for(let k=0;k<x.length-1;k++)s.add(x.slice(k,k+2));return s};
+const dice=(a,b)=>{if(!a.size||!b.size)return 0;let c=0;for(const x of a)if(b.has(x))c++;return 2*c/(a.size+b.size)};
+class Pool{
+ constructor(){this.e=[];this.same=new Map();this.ix=new Map()}
+ add(ref,t){const n=nrm(t);if(n.length<2)return;const g=grams(n),k=this.e.length;this.e.push({ref,t,g,c:crit(t)});if(!this.same.has(n))this.same.set(n,k);for(const x of g){if(!this.ix.has(x))this.ix.set(x,[]);this.ix.get(x).push(k)}}
+ find(t){const n=nrm(t);if(n.length<2)return null;if(this.same.has(n)){const e=this.e[this.same.get(n)];return{kind:"same",ref:e.ref,t:e.t}}
+  const g=grams(n);if(g.size<5)return null;const hit=new Map();for(const x of g)for(const k of this.ix.get(x)||[])hit.set(k,(hit.get(k)||0)+1);
+  const c=crit(t);let b=null,bs=0;for(const[k,v]of hit){const e=this.e[k];if(e.g.size<5)continue;const s=2*v/(g.size+e.g.size),eq=e.c===c;if(s>=(eq?.72:.62)&&s+(eq?.001:0)>bs){bs=s+(eq?.001:0);b={kind:eq?"near":"diff",ref:e.ref,t:e.t}}}return b}}
+const itemLines=i=>[i.summary,...Object.values(i.fields).flatMap(v=>v.split("\n"))].filter(x=>x&&x.trim());
+function mask(t){return t.replace(/\b\d{6}\s*-\s*[1-8]\d{6}\b|\b01[016789][-. ]?\d{3,4}[-. ]?\d{4}\b|\b(?:\d{1,3}\.){3}\d{1,3}\b|\b\d{4}-\d{4}-\d{4}-\d{4}\b|[\w.+-]+@[\w-]+\.[\w.]+/g,"[가림]").replace(/((?:비밀번호|패스워드|password|passwd|pwd)\s*[:=]\s*)\S+/gi,"$1[가림]")}
+/* 메일 머리말·인사말·쪽번호 걷어내기 */
+function clean(text,cut){
+ const L=text.replace(/\r\n?/g,"\n").replace(/\u00a0/g," ").split("\n").map(l=>l.replace(/^(?:\s*>)+\s?/,"").replace(/ +$/,""));
+ const HD=/^\s*(보낸 ?사람|받는 ?사람|발신인?|수신인?|참조|숨은 ?참조|보낸 ?날짜|날짜|일시|제목|첨부|from|to|cc|sent|date|subject)\s*:/i,out=[];let subj="";
+ for(let k=0;k<L.length;k++){let e=k;while(e<L.length&&HD.test(L[e]))e++;
+  if(e-k>=2&&L.slice(k,e).some(l=>/^\s*(보낸 ?사람|발신|from)/i.test(l))){L.slice(k,e).forEach(l=>{const m=l.match(/^\s*(?:제목|subject)\s*:\s*(.*)/i);if(m&&!subj)subj=m[1].replace(/^(\s*(re|fw|fwd|회신|전달)\s*:\s*)+/i,"").trim();cut.push(l.trim())});out.push("");k=e-1;continue}
+  const l=L[k],s=l.trim();
+  if(/^-{2,}.*(original|원본).*-{2,}$/i.test(s)||/^-\s*\d+\s*-$/.test(s)||/^[-=_*]{5,}$/.test(s)||(s.length<=45&&!/\d/.test(s)&&/^(안녕하세요|안녕하십니까|수고(하|많)|감사합니다|고맙습니다|이상입니다)|(드림|올림)\.?$/.test(s))){if(s)cut.push(s);out.push("");continue}
+  out.push(l)}
+ return{lines:out,subj}}
+const NUM=/^\s*(\d{1,2}|[가-하])[.)]\s+\S/,SYM=/^\s*(?:[■□◆◇▶▷●★]\s*\S|\[[^\]]+\]\s*$|<[^>]+>\s*$|【.+】\s*$|#{1,4}\s+\S|제\s*\d+\s*[장절조]|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\.|\d{1,2}(?:\.\d{1,2})+\.?\s+\S|(?:Q\d*|질문|문)\s*[.:)]\s*\S)/;
+const htext=s=>s.replace(/^\s*(?:[■□◆◇▶▷●★]|#{1,4}|제\s*\d+\s*[장절조]|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\.|\d{1,2}(?:\.\d{1,2})+\.?|(?:\d{1,2}|[가-하])[.)]|(?:Q\d*|질문|문)\s*[.:)])\s*/,"").replace(/^[\[<【](.+)[\]>】]$/,"$1").replace(/\s*:$/,"").trim();
+function split(doc,cut){
+ const{lines:L,subj}=clean(doc.text,cut),name=doc.name||subj||"붙여넣은 문서",P=[];let p=null,lab=null,inl=false,blank=0;
+ const start=t=>{p={title:t,lines:[],src:name};P.push(p);lab=null};
+ const near=(k,d)=>{for(k+=d;k>=0&&k<L.length;k+=d)if(L[k].trim())return L[k];return""};
+ const heads=L.some((l,k)=>isHead(k));
+ function isHead(k){const l=L[k],s=l.trim();if(!s||l.includes("\t")||s.length>50||/[다요음함]\.$/.test(s))return false;
+  if(LAB.has(htext(s).replace(/\s/g,"")))return false;
+  if(/^\s*●/.test(l)&&(/^\s*●/.test(near(k,1))||/^\s*●/.test(near(k,-1))))return false;
+  if(SYM.test(l))return true;return NUM.test(l)&&!NUM.test(near(k,1))&&!NUM.test(near(k,-1))&&!!near(k,1)}
+ L.forEach((l,k)=>{const s=l.trim();if(!s){blank++;return}
+  if(/^={3,}$/.test(s)){p=null;blank=0;return}
+  const h=isHead(k),lm=!l.includes("\t")&&s.replace(BUL,"").match(/^([가-힣 ]{1,9}?)\s*(?::\s*(.*))?$/),lk=lm&&LAB.get(htext(lm[1]).replace(/\s/g,""));
+  if(h){start(htext(s));blank=0;return}
+  if(!p||(!heads&&blank&&p.lines.length>=2&&!lk&&!lab&&!l.includes("\t")&&!BUL.test(l)))start("");
+  if(blank&&inl){lab=null;inl=false}
+  blank=0;
+  if(lk&&(lm[2]!==undefined||!BUL.test(l)||SYM.test(l)||NUM.test(l))){lab=lk;inl=!!lm[2];if(lm[2])p.lines.push({t:lm[2],f:lab});return}
+  p.lines.push({t:s.includes("\t")?l:s,f:lab})});
+ return P.filter(p=>p.lines.length||p.title).map(p=>{
+  if(!p.lines.length)p.lines=[{t:p.title,f:null}];
+  if(!p.title)p.title=P.length===1&&(subj||doc.name)?subj||doc.name:p.lines[0].t.replace(BUL,"").split(/(?<=[다요])\.\s|\t/)[0].slice(0,50);
+  const all=p.title+"\n"+p.title+"\n"+p.lines.map(l=>l.t+(l.f?" "+LABEL[l.f].split(" ")[0]:"")).join("\n");
+  p.type=(best(all,HINT,1)[0]||["rule"])[0];const st=best(all,SHINT,1);p.stages=st.length?st.filter(x=>x[1]>=st[0][1]*.6).slice(0,2).map(x=>x[0]):["공통"];
+  const seen=new Set();p.lines=p.lines.filter(l=>{const n=nrm(l.t);if(l.t.includes("\t")||n.length<12)return true;if(seen.has(n)){p.rep=(p.rep||0)+1;return false}seen.add(n);return true});
+  return p})}
+const real=()=>DB.items.filter(i=>!i.sample);
+const ORG={docs:[],cur:{name:"",text:""},mask:true,P:null,cut:[],masked:0,done:null,snap:null};
+function analyze(){
+ const pool=new Pool(),T=[];real().forEach(i=>{T.push([i.id,grams(nrm(i.title))]);itemLines(i).forEach(l=>pool.add(i.id,l))});
+ ORG.P.forEach((p,k)=>{
+  const w=new Map();let tot=0,m=0;
+  p.lines.forEach(l=>{const o=l.m;l.m=pool.find(l.t);const z=nrm(l.t).length;tot+=z;
+   if(l.m){w.set(l.m.ref,(w.get(l.m.ref)||0)+z);if(l.m.kind!=="diff")m+=z}
+   if(!l.user||(o&&o.kind)!==(l.m&&l.m.kind))l.act=!l.m?"add":l.m.kind==="diff"?"":"skip"});
+  const g=grams(nrm(p.title)),tt=T.map(([r,x])=>[r,dice(g,x)]).sort((a,b)=>b[1]-a[1])[0];
+  let tg=[...w].sort((a,b)=>b[1]-a[1])[0]?.[0]||null;const ts=tg?dice(g,(T.find(x=>x[0]===tg)||[0,new Set()])[1]):0;
+  if((!tg||w.get(tg)<tot*.4)&&tt&&tt[1]>=.7)tg=tt[0];
+  p.full=tot>0&&p.lines.every(l=>l.m&&l.m.kind==="same");p.target=tg;
+  const mk=tg&&((w.get(tg)||0)>=tot*.4||ts>=.6||(tt&&tt[0]===tg&&tt[1]>=.7));
+  if(!p.user||(p.act==="merge"&&!tg))p.act=p.full?"drop":mk?"merge":"new";
+  T.push(["p"+k,g]);p.lines.forEach(l=>pool.add("p"+k,l.t))})}
+const refName=r=>r[0]==="p"?ORG.P[+r.slice(1)].title:(byId(r)||{}).title||r;
+const pending=p=>p.act==="drop"?0:p.lines.filter(l=>l.m&&l.m.kind==="diff"&&!l.act).length;
+function runOrg(){
+ if(ORG.cur.text.trim()){ORG.docs.push(ORG.cur);ORG.cur={name:"",text:""}}
+ if(!ORG.docs.length){toast("정리할 문서를 먼저 붙여넣어 주세요.");return}
+ ORG.cut=[];ORG.masked=0;ORG.P=ORG.docs.flatMap(d=>{let t=d.text;if(ORG.mask){t=mask(t);ORG.masked+=count(t,/\[가림\]/g)-count(d.text,/\[가림\]/g)}return split({name:mask(d.name),text:t},ORG.cut)});
+ analyze();redraw();scrollTo(0,0)}
+function redraw(){$("#main").innerHTML=V.organize()}
+/* 결과 반영 */
+function putLine(i,p,l){
+ const F=TYPES[i.type].f.map(f=>f[0]);let f=l.f,t=l.t;if(!f||!F.includes(f)){if(f)t=LABEL[f].split(" ")[0]+": "+t;f=MAIN[i.type]}
+ const cur=i.fields[f]?i.fields[f].split("\n"):[];
+ if(t.includes("\t")){let k=p.lines.indexOf(l);while(k>0&&p.lines[k-1].t.includes("\t")&&p.lines[k-1].f===l.f)k--;const h=nrm(p.lines[k].t);let at=cur.findIndex(x=>x.includes("\t")&&nrm(x)===h);
+  if(at<0){if(p.lines[k]!==l)cur.push(p.lines[k].t);cur.push(t)}else{while(at+1<cur.length&&cur[at+1].includes("\t"))at++;if(p.lines[k]!==l)cur.splice(at+1,0,t)}}
+ else cur.push(t);
+ i.fields[f]=cur.join("\n")}
+function swapLine(i,old,t){const n=nrm(old);let ok=false;const fix=v=>v.split("\n").map(x=>{if(!ok&&nrm(x)===n){ok=true;return(x.match(BUL)||[""])[0]+t.replace(BUL,"")}return x}).join("\n");
+ for(const k in i.fields)i.fields[k]=fix(i.fields[k]);if(i.summary&&nrm(i.summary)===n){i.summary=t.replace(BUL,"");ok=true}return ok}
+function applyOrg(){
+ const left=ORG.P.reduce((a,p)=>a+pending(p),0);if(left){toast(`내용이 다른 ${left}곳을 먼저 정해 주세요.`);const e=$("select.need");if(e){e.scrollIntoView({block:"center"});e.focus()}return}
+ ORG.snap={db:clone(DB),dirty};const map=new Map(),R={add:0,merge:0,drop:0,skip:0,swap:0,ids:new Set()};const res=r=>r&&(r[0]==="p"?map.get(r):r);
+ const has=t=>{const n=nrm(t);return real().some(i=>itemLines(i).some(x=>nrm(x)===n))};
+ ORG.P.forEach((p,k)=>{const id="p"+k;
+  if(p.act==="drop"){R.drop++;if(p.full)map.set(id,res(p.target));return}
+  let i=p.act==="merge"?byId(res(p.target)):null;const fresh=!i;
+  if(fresh){i={id:nextId(p.type),type:p.type,title:p.title.trim()||"제목 없음",summary:"",stages:p.stages.slice(),keywords:[],related:[],fields:{},owner:"",verified:"",updated:today(),priority:false,sources:[]};DB.items.push(i);R.add++}else R.merge++;
+  map.set(id,i.id);
+  p.lines.forEach(l=>{const kd=l.m&&l.m.kind;
+   if(l.act==="replace"){const t=byId(res(l.m.ref));if(t&&swapLine(t,l.m.t,l.t)){R.swap++;t.verified="";t.updated=today();R.ids.add(t.id);return}putLine(i,p,l);return}
+   if(l.act==="skip"&&(kd==="same"||kd==="near")&&(fresh||!has(l.m.t))){putLine(i,p,l);return}
+   if(l.act==="skip"){R.skip++;return}putLine(i,p,l)});
+  if(fresh){const b=p.lines.filter(l=>!l.t.includes("\t"));if(p.lines.length>1&&b.length)i.summary=b[0].t.replace(BUL,"").slice(0,90);
+   const codes=[...new Set((p.title+"\n"+p.lines.map(l=>l.t).join("\n")).match(/\b[A-Z][A-Z0-9_]{5,}\b/g)||[])].slice(0,6);i.keywords=codes;if(i.type==="system"&&codes[0])i.fields.code=codes[0]}
+  i.sources=[...new Set([...(i.sources||[]),p.src])];i.verified="";i.updated=today();R.ids.add(i.id)});
+ ORG.done=R;ORG.P=null;ORG.docs=[];touch();redraw();scrollTo(0,0)}
+V.organize=function(){
+ if(ORG.done){const R=ORG.done;return `<h1>정리한 내용을 반영했습니다</h1><p>새로 등록 ${R.add}건, 기존 지식에 합침 ${R.merge}건, 넣지 않음 ${R.drop}건입니다.${R.skip?` 겹치는 문장 ${R.skip}개를 뺐습니다.`:""}${R.swap?` 문장 ${R.swap}개를 새 내용으로 바꿨습니다.`:""}</p><p>모두 ‘확인 필요’로 표시했습니다. 하나씩 열어 읽어 본 뒤 ‘오늘 확인함’을 눌러 주세요. 공유폴더에 반영하려면 위의 ‘data.js에 저장’도 눌러야 합니다.</p>
+  <div class="btns"><button class="pri" data-org="again">다른 문서 정리하기</button><button data-org="undo">방금 정리 되돌리기</button></div>${list([...R.ids].map(byId).filter(Boolean),null,"바뀐 지식이 없습니다.")}`}
+ if(ORG.P){const P=ORG.P,need=P.reduce((a,p)=>a+pending(p),0),same=P.reduce((a,p)=>a+(p.rep||0)+p.lines.filter(l=>l.m&&l.m.kind==="same").length,0);
+  return `<h1>정리 결과 확인</h1><p>문서 ${ORG.docs.length}개를 지식 ${P.length}건으로 나눴습니다. 이미 있는 것과 똑같은 문장이 ${same}개 있습니다.${ORG.masked?` 개인정보나 접속정보로 보이는 ${ORG.masked}곳을 [가림]으로 바꿨습니다.`:""}</p>
+  ${need?`<p><span class="chip w">내용이 다른 문장 ${need}곳은 직접 정해야 합니다</span></p>`:""}
+  ${ORG.cut.length?`<details><summary>걷어낸 메일 머리말·인사말 ${ORG.cut.length}줄 보기</summary><p class="mute">${ORG.cut.map(esc).join("<br>")}</p></details>`:""}
+  <div class="btns"><button class="pri" data-org="apply">확인한 내용 반영</button><button data-org="back">문서로 돌아가기</button></div>${P.map(card).join("")}
+  <div class="btns"><button class="pri" data-org="apply">확인한 내용 반영</button></div>`}
+ const dup=pairs();
+ return `<h1>문서 정리</h1><p>메일, 한글, 엑셀 내용을 붙여넣으면 지식 단위로 나누고, 이미 등록된 내용과 겹치는지 비교합니다. 입력한 내용은 이 PC를 벗어나지 않습니다.</p>
+ ${ORG.docs.length?`<h2>담아 둔 문서 ${ORG.docs.length}개</h2><ul>${ORG.docs.map((d,k)=>`<li>${esc(d.name||d.text.trim().split("\n")[0].slice(0,40))} <span class="mute">${d.text.length.toLocaleString()}자</span> <button data-org="rm" data-k="${k}">빼기</button></li>`).join("")}</ul>`:""}
+ <div class="form"><label class="f"><b>문서 이름</b><small>나중에 출처로 남습니다. 예: 2025-03 청약철회 기준 변경 메일</small><input data-cur="name" value="${esc(ORG.cur.name)}"></label>
+ <label class="f"><b>문서 내용</b><small>나눌 곳을 직접 정하려면 그 자리에 === 만 있는 줄을 넣으세요</small><textarea id="orgtext" data-cur="text" rows="14">${esc(ORG.cur.text)}</textarea></label>
+ <div class="checks"><label><input type="checkbox" data-cur="mask" ${ORG.mask?"checked":""}> 주민등록번호, 휴대전화, 이메일, IP, 비밀번호로 보이는 내용 가리기</label></div>
+ <div class="btns"><button data-org="add">이 문서 담고 하나 더</button><button class="pri" data-org="run">정리하기</button>${ORG.docs.length||ORG.cur.text?"":'<button data-org="demo">가상 문서로 연습하기</button>'}</div></div>
+ ${dup.length?`<section style="margin-top:32px">${head("이미 등록된 지식 중 겹치는 것")}<div class="list">${dup.map(([a,b,s])=>`<div class="row">${Math.round(s*100)}% 겹침: <a href="#/doc/${a.id}">${esc(a.title)}</a>, <a href="#/doc/${b.id}">${esc(b.title)}</a></div>`).join("")}</div></section>`:""}`};
+function card(p,k){
+ const df=p.lines.map((l,j)=>[l,j]).filter(([l])=>l.m&&l.m.kind==="diff"),nr=p.lines.map((l,j)=>[l,j]).filter(([l])=>l.m&&l.m.kind==="near"),sm=p.lines.filter(l=>l.m&&l.m.kind==="same").length;
+ const cmp=([l,j])=>`<div class="cmp"><div><small>${esc(refName(l.m.ref))}</small>${esc(l.m.t.replace(BUL,""))}</div><div><small>붙여넣은 문서</small>${esc(l.t.replace(BUL,""))}</div><select data-line="${k},${j}" class="${l.act?"":"need"}" aria-label="처리 방법">${l.m.kind==="diff"?`<option value="">어느 쪽이 맞나요?</option>`:""}<option value="skip" ${l.act==="skip"?"selected":""}>기존 내용 유지</option><option value="replace" ${l.act==="replace"?"selected":""}>새 내용으로 바꾸기</option><option value="add" ${l.act==="add"?"selected":""}>둘 다 남기기</option></select></div>`;
+ return `<article class="sheet pc"><div class="r2"><select data-p="${k}" data-k="act" aria-label="이 지식 처리 방법"><option value="new" ${p.act==="new"?"selected":""}>새로 등록</option>${p.target?`<option value="merge" ${p.act==="merge"?"selected":""}>‘${esc(refName(p.target))}’에 합치기</option>`:""}<option value="drop" ${p.act==="drop"?"selected":""}>넣지 않음</option></select><span class="mute">${esc(p.src)}</span>${k?`<button data-org="join" data-k="${k}">위 지식에 붙이기</button>`:""}</div>
+ ${p.act==="drop"?`<p><b>${esc(p.title)}</b> <span class="mute">${p.full?"모든 문장이 이미 있습니다.":"반영하지 않습니다."}</span></p>`:`
+ ${p.act==="new"?`<label class="f"><b>제목</b><input data-p="${k}" data-k="title" value="${esc(p.title)}"></label><div class="g2"><label class="f"><b>종류</b><select data-p="${k}" data-k="type">${Object.entries(TYPES).map(([a,v])=>`<option value="${a}" ${a===p.type?"selected":""}>${v.n}</option>`).join("")}</select></label><div><b>업무 단계</b><div class="checks">${STAGES.map(s=>`<label><input type="checkbox" data-p="${k}" data-k="stage" value="${s}" ${p.stages.includes(s)?"checked":""}> ${s}</label>`).join("")}</div></div></div>`:`<h2>${esc(p.title)}</h2>`}
+ ${df.length?`<h3 class="hw">숫자나 조건이 다릅니다</h3>${df.map(cmp).join("")}`:""}
+ ${p.act==="merge"?`${nr.length?`<h3>표현만 다른 것 같습니다</h3>${nr.map(cmp).join("")}`:""}${sm?`<p class="mute">똑같은 문장 ${sm}개는 빼고 합칩니다.</p>`:""}<h3>추가할 문장</h3>${p.lines.some(l=>!l.m)?p.lines.map((l,j)=>l.m?"":`<label class="ln"><input type="checkbox" data-line="${k},${j}" ${l.act==="add"?"checked":""}> <span>${esc(l.t)}</span></label>`).join(""):'<p class="mute">새로 추가할 문장이 없습니다.</p>'}`
+ :`<div class="prev">${rich(p.lines.map((l,j)=>(l.f&&(!j||p.lines[j-1].f!==l.f)?`\n[${LABEL[l.f].split(" ")[0]}]\n`:"")+l.t).join("\n"))}</div>`}`}</article>`}
+function pairs(){const pool=new Pool(),out=[];real().forEach(i=>{const w=new Map();let tot=0;const L=itemLines(i);L.forEach(l=>{const z=nrm(l).length,m=pool.find(l);tot+=z;if(m)w.set(m.ref,(w.get(m.ref)||0)+z)});const b=[...w].sort((a,b)=>b[1]-a[1])[0];if(b&&b[1]>=tot*.5)out.push([byId(b[0]),i,Math.min(1,b[1]/tot)]);L.forEach(l=>pool.add(i.id,l))});return out.sort((a,b)=>b[2]-a[2])}
+const OACT={add(){if(!ORG.cur.text.trim()){toast("담을 문서 내용을 붙여넣어 주세요.");return}ORG.docs.push(ORG.cur);ORG.cur={name:"",text:""};redraw();$("#orgtext").focus()},run:runOrg,apply:applyOrg,
+ rm(b){ORG.docs.splice(+b.dataset.k,1);redraw()},back(){if(ORG.P.some(p=>p.user||p.lines.some(l=>l.user))&&!confirm("여기서 고친 내용은 사라집니다. 문서로 돌아갈까요?"))return;ORG.P=null;redraw()},
+ join(b){const k=+b.dataset.k,[p]=ORG.P.splice(k,1),q=ORG.P[k-1];if(nrm(p.title)!==nrm(p.lines[0].t.slice(0,p.title.length+4)))q.lines.push({t:p.title,f:null});q.lines.push(...p.lines);if(!q.src.includes(p.src))q.src+=", "+p.src;q.user=false;ORG.P.slice(k).forEach(x=>x.user=x.user&&x.act!=="merge");analyze();redraw()},
+ again(){ORG.done=ORG.snap=null;redraw()},
+ undo(){if(!ORG.snap)return;const s=ORG.snap;DB=s.db;ORG.done=ORG.snap=null;if(s.dirty)touch();else{dirty=false;store.del(":draft");chrome_()}redraw();toast("정리하기 전으로 되돌렸습니다.")},
+ demo(){ORG.docs=[{name:"(가상) 철회 기준 안내 메일",text:"보낸 사람: 업무담당 A\n받는 사람: 신계약 파트\n제목: RE: 청약철회 기준 안내\n\n안녕하세요, 업무담당 A입니다.\n\n■ 청약철회 접수 기준\n- 증권을 받은 날부터 15일 이내에 철회할 수 있습니다.\n- 철회가 접수되면 3영업일 이내에 보험료를 돌려줍니다.\n- 수령일이 확인되지 않으면 현업에 문의합니다.\n이유: 발송일로 계산하면 고객에게 불리하기 때문입니다.\n\n문의: 010-0000-0000\n감사합니다."},
+  {name:"(가상) 신계약 업무매뉴얼.hwp",text:"1. 청약철회 접수 기준\n- 증권을 받은 날부터 15일 이내에 철회할 수 있습니다.\n- 철회가 접수되면 5영업일 이내에 보험료를 돌려줍니다.\n- 진단계약은 철회할 수 없습니다.\n\n2. 심사 연계 배치 실패\n증상\n- 심사 목록에 청약이 보이지 않습니다.\n원인\n- NBBATCH_SAMPLE_10 배치가 중간에 실패한 경우입니다.\n조치\n- 미전송 건만 골라 다시 실행합니다."},
+  {name:"(가상) 장애대응 정리.xlsx",text:"■ 심사 연계 배치 실패\n- 심사 목록에 청약이 보이지 않습니다.\n- 미전송 건만 골라 다시 실행합니다."}];redraw()}};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-org]");if(b)OACT[b.dataset.org](b)});
+document.addEventListener("input",e=>{const t=e.target,d=t.dataset;if(d.cur){if(d.cur==="mask")ORG.mask=t.checked;else ORG.cur[d.cur]=t.value}
+ if(d.p){const p=ORG.P[+d.p];if(d.k==="stage")p.stages=t.checked?[...p.stages,t.value]:p.stages.filter(s=>s!==t.value);else p[d.k]=t.value;if(d.k==="act"){p.user=true;redraw();const s=document.querySelector(`[data-p="${d.p}"][data-k=act]`);if(s)s.focus()}}
+ if(d.line){const[a,b]=d.line.split(",").map(Number),l=ORG.P[a].lines[b];l.user=true;l.act=t.type==="checkbox"?(t.checked?"add":"skip"):t.value;if(t.type!=="checkbox")t.classList.toggle("need",!t.value)}});
+/* 한글·워드·엑셀 표를 붙여넣을 때 칸 구분을 살린다 */
+function htmlText(h){const d=new DOMParser().parseFromString(h,"text/html"),out=[];d.querySelectorAll("style,script,head").forEach(x=>x.remove());
+ d.querySelectorAll("td br,th br").forEach(x=>x.replaceWith(" "));d.querySelectorAll("td p,td div,td li,th p,th div").forEach(x=>x.append(" "));
+ const flat=n=>n.textContent.replace(/\s+/g," ").trim();let buf="";const nl=()=>{out.push(buf.replace(/\s+/g," ").trim());buf=""};
+ const walk=n=>{for(const c of n.childNodes){if(c.nodeType===3){buf+=c.data;continue}if(c.nodeType!==1)continue;
+  if(c.tagName==="BR"){nl();continue}
+  if(c.tagName==="TABLE"){if(buf.trim())nl();const G=[];[...c.rows].forEach((r,y)=>{G[y]=G[y]||[];let x=0;for(const e of r.cells){while(G[y][x]!==undefined)x++;const v=flat(e);for(let a=0;a<Math.min(e.rowSpan||1,c.rows.length-y);a++)for(let b=0;b<e.colSpan;b++)(G[y+a]=G[y+a]||[])[x+b]=b?"":v;x+=e.colSpan}});
+   if(G.length&&Math.max(...G.map(r=>r.length))===1)G.forEach(r=>out.push(r[0]||""));else G.forEach(r=>out.push(Array.from(r,v=>v??"").join("\t")));continue}
+  const blk=/^(P|DIV|LI|H[1-6]|TR|UL|OL|SECTION|BLOCKQUOTE)$/.test(c.tagName);if(blk&&buf.trim())nl();if(c.tagName==="LI")buf+="- ";walk(c);if(blk)nl()}};
+ walk(d.body);if(buf.trim())nl();return out.join("\n").replace(/\n{3,}/g,"\n\n").trim()}
+document.addEventListener("paste",e=>{if(e.target.id!=="orgtext")return;const h=e.clipboardData.getData("text/html");if(!/<table/i.test(h))return;e.preventDefault();document.execCommand("insertText",false,htmlText(h))});
+window.addEventListener("beforeunload",e=>{if(ORG.P||ORG.docs.length||ORG.cur.text)e.preventDefault()});
 /* ---------- 라우팅 ---------- */
-const EDITONLY=["edit","new","import","fill","handover-edit"];
+const EDITONLY=["organize","edit","new","import","fill","handover-edit"];
 let cur=location.hash;
 function route(){
  const p=location.hash.replace(/^#\/?/,"").split("/").map(x=>{try{return decodeURIComponent(x)}catch(e){return x}});
@@ -276,7 +447,7 @@ function route(){
  chrome_(v)}
 let curV="home";
 function chrome_(v){curV=v||curV;
- const N=[["#/list/all","전체 목록",["list","doc"]],["#/handover","인수인계",["handover","handover-edit"]]];if(editing)N.push(["#/fill","채우기",["fill","new","edit","import"]]);
+ const N=[["#/list/all","전체 목록",["list","doc"]],["#/handover","인수인계",["handover","handover-edit"]]];if(editing)N.push(["#/organize","문서 정리",["organize"]],["#/fill","채우기",["fill","new","edit","import"]]);
  $("#nav").innerHTML=N.map(([h,n,a])=>`<a href="${h}" class="${a.includes(curV)?"on":""}">${n}</a>`).join("")+`<button data-act="mode" aria-pressed="${editing}">${editing?"편집 끝내기":"편집"}</button>`;
  $("#savebar").hidden=!dirty;
  $("#savemsg").textContent=conflict?"이 PC에 저장하지 않은 변경이 있는데, 그 사이 data.js도 바뀌었습니다. 지금 저장하면 새 data.js 내용을 덮어씁니다.":"저장하지 않은 변경이 있습니다. 지금은 이 PC에서만 보입니다.";
@@ -337,11 +508,12 @@ const ACT={
  tpl(){copy(cols($("[name=type]").value).join("\t"),"양식을 복사했습니다. 엑셀 첫 행에 붙여넣으세요.")}};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b)ACT[b.dataset.act](b)});
 document.addEventListener("input",e=>{const f=e.target.closest("[data-form]");if(!f)return;formDirty=true;
+ if(e.target.name==="title"){const g=grams(nrm(e.target.value)),a=DB.items.filter(i=>i.id!==f.dataset.id&&dice(g,grams(nrm(i.title)))>=.5).slice(0,3);$("#simi").innerHTML=a.length?`<p class="mute">비슷한 지식이 있습니다: ${a.map(i=>`<a href="#/doc/${i.id}">${esc(i.title)}</a>`).join(", ")}</p>`:""}
  if(f.dataset.form==="import"){const r=parseImport(f.type.value,f.tsv.value);$("#prev").innerHTML=!f.tsv.value.trim()?"":r.err?`<p class="danger">${r.err}</p>`:`<p><b>${r.items.length}건을 가져옵니다.</b>${r.skip?` 제목이 없는 ${r.skip}행은 건너뜁니다.`:""}${r.ig.length?` 알 수 없는 열은 제외합니다: ${esc(r.ig.join(", "))}`:""}</p><ul>${r.items.slice(0,5).map(i=>`<li>${esc(i.title)}</li>`).join("")}</ul>`}});
 document.addEventListener("submit",e=>{e.preventDefault();const f=e.target,d=new FormData(f),k=f.dataset.form,lines=n=>d.get(n).split("\n").map(x=>x.trim()).filter(Boolean);
  if(!okRisk([...d.values()].join("\n")))return;
  if(k==="item"){const old=byId(f.dataset.id),t=f.dataset.type,i=old||{id:nextId(t),type:t};
-  Object.assign(i,{title:d.get("title").trim(),summary:d.get("summary").trim(),stages:d.getAll("stages"),keywords:csv(d.get("keywords")),related:csv(d.get("related").toUpperCase()).filter(x=>x!==i.id),owner:d.get("owner").trim(),verified:d.get("verified"),updated:today(),priority:!!d.get("priority"),fields:{}});
+  Object.assign(i,{title:d.get("title").trim(),summary:d.get("summary").trim(),stages:d.getAll("stages"),keywords:csv(d.get("keywords")),related:csv(d.get("related").toUpperCase()).filter(x=>x!==i.id),owner:d.get("owner").trim(),verified:d.get("verified"),updated:today(),priority:!!d.get("priority"),fields:{}});delete i.sample;
   TYPES[t].f.forEach(([n])=>{const v=d.get("f_"+n).trim();if(v)i.fields[n]=v});if(t==="routine")i.months=mons(d.get("months"));
   if(!old)DB.items.push(i);formDirty=false;touch();location.hash="#/doc/"+i.id}
  if(k==="handover"){const h=DB.handover,rows=n=>lines(n).map(l=>l.split(/[|\t]/).map(x=>x.trim()));DB.leaveDate=d.get("leaveDate");Object.keys(HO).forEach(n=>h[n]=lines(n));h.delegates=rows("delegates");h.projects=rows("projects");delete h.sample;formDirty=false;touch();location.hash="#/handover"}
