@@ -150,8 +150,17 @@ table.dt{border-collapse:collapse;font-size:12.5px;min-width:100%}
 .res{display:inline-block;border-radius:6px;padding:0 7px;font-weight:800;font-size:12px}
 .res.ok{background:var(--ok-bg);color:var(--ok)} .res.ng{background:var(--bad-bg);color:var(--bad)}
 .more{text-align:center;padding:10px}
+.res.wn{background:var(--warn-bg);color:var(--warn)} .res.na{background:var(--panel2);color:var(--mute)}
+/* ④ 알릴의무 */
+.rt input.mo{width:52px;font-family:var(--mono)}
+.rt td.mh{font-size:11.5px;color:var(--mute);white-space:nowrap}
+.rt input.qt{min-width:320px}
+.rt input.dz{min-width:200px}
+.dzchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:12.5px}
+.dzchips span{border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--panel2)}
+.dzchips code{font-family:var(--mono);color:var(--mute);margin-left:4px}
 
-/* ④ 가이드 */
+/* ⑤ 가이드 */
 .gbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 .gbar label{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:700;color:var(--mute)}
 .gbar input,.gbar select{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:4px 8px;font-size:13.5px}
@@ -186,7 +195,8 @@ table.dt{border-collapse:collapse;font-size:12.5px;min-width:100%}
     <button data-step="read">① 사업방법서 읽기</button>
     <button data-step="cond">② 상품 조건 <span class="cnt" id="condCnt"></span></button>
     <button data-step="gen">③ 테스트데이터 <span class="cnt" id="genCnt"></span></button>
-    <button data-step="guide">④ 나이 → 생년월일 가이드</button>
+    <button data-step="disc">④ 알릴의무 · 질병 <span class="cnt" id="discCnt"></span></button>
+    <button data-step="guide">⑤ 나이 → 생년월일 가이드</button>
   </nav>
 
   <!-- ① 읽기 -->
@@ -310,7 +320,51 @@ table.dt{border-collapse:collapse;font-size:12.5px;min-width:100%}
     </div>
   </section>
 
-  <!-- ④ 가이드 -->
+  <!-- ④ 알릴의무 · 질병 -->
+  <section id="s-disc" hidden>
+    <div id="discEmpty" class="card"><div class="empty">먼저 ① 에서 사업방법서를 읽거나 상품 조건 파일을 여세요. 사업방법서 별첨의 계약전 알릴의무사항도 함께 읽습니다.<br><button class="sbtn" data-go="read" style="margin-top:8px">① 사업방법서 읽기로</button> <button class="sbtn" id="discBlank">문항만 직접 입력</button></div></div>
+    <div id="discBody" hidden>
+      <div class="card">
+        <h3>🩺 계약전 알릴의무 문항 <small>사업방법서 별첨에서 자동으로 찾은 문항 · 고쳐 쓰면 테스트데이터가 바로 바뀜 · 💾 상품 조건 저장에 함께 저장</small></h3>
+        <div class="rtw"><table class="rt"><thead><tr><th>번호</th><th>기간(개월)</th><th></th><th>문항 내용</th><th>질병 <span class="hint">쉼표로 구분</span></th><th>원문</th><th></th></tr></thead><tbody id="discQ"></tbody></table></div>
+        <div class="row" style="margin-top:8px"><button class="sbtn" id="dAdd">＋ 문항 추가</button><button class="sbtn" id="dStd" title="표준 계약전 알릴의무사항 형태의 문항을 넣습니다">표준 문항 넣기</button><button class="sbtn" id="dEasy" title="간편심사(유병자) 3·N·5 형태의 문항을 넣습니다">간편심사(3·N·5) 문항 넣기</button><span class="foot" style="margin:0">기간이 없는 문항(임신·직업·운전 등)은 기간을 비우세요. "5년"은 60개월.</span></div>
+        <div class="dzchips" id="dzKnown"></div>
+      </div>
+      <div class="card">
+        <h3>⚙️ 기준일</h3>
+        <div class="gbar">
+          <label>청약일 <input type="date" id="d_sdate"></label>
+          <label>계약일 <input type="date" id="d_cdate"></label>
+          <label><input type="checkbox" id="d_cov"> 보장 쪽 케이스도 (암 보장개시일·감액기간)</label>
+          <span class="spacer"></span>
+          <button class="sbtn" id="d_copy">📋 표 복사 (엑셀)</button><button class="pbtn" id="d_csv">⬇ CSV 내려받기</button>
+        </div>
+        <p class="foot">알릴의무 기간("최근 N개월 이내")은 <b>청약일</b>부터 거꾸로 셉니다. 나이·보장개시는 <b>계약일</b> 기준입니다. 계약일은 ③과 같은 값입니다.</p>
+      </div>
+      <div id="discWarn"></div>
+      <div class="gres" id="dres"></div>
+      <div class="tw" id="dtable"></div>
+      <p class="foot">⚠ 고지 대상 여부는 문항 문구로 계산한 기대값이고, 심사 결과(표준체·할증·부담보·거절)는 회사 언더라이팅 기준을 따르세요. KCD 코드는 찾기 쉽게 붙인 참고값입니다. 실제 고객의 병력은 넣지 말고 가상 데이터로만 테스트하세요.</p>
+      <div class="card" style="margin-top:14px">
+        <h3>✅ 알릴의무 · 질병 테스트 가이드 <small>빠뜨리기 쉬운 것 · 회사·상품 기준을 함께 확인하세요</small></h3>
+        <ol class="cl">
+          <li><b>기준일은 청약일</b> — 알릴의무 기간은 청약일부터 거꾸로 셉니다(나이는 계약일). 청약 뒤 계약 성립 전에 진단받은 경우 다시 알려야 하는지, 화면·심사 로직이 어느 날짜를 쓰는지 확인합니다.</li>
+          <li><b>기간 경계</b> — "최근 3개월 이내"의 시작일 <b>당일·다음 날·전날</b>. 해당일이 없는 달(예: 5월 31일 청약 → 3개월 전 2월 말일)도 넣습니다.</li>
+          <li><b>일수 조건</b> — "계속하여 7일 이상 치료", "30일 이상 투약"은 <b>6일·7일</b>, <b>29일·30일</b>로. 같은 질병으로 여러 번 통원한 날을 합하는지, 투약 일수를 처방 일수로 세는지 기준을 확인합니다.</li>
+          <li><b>진단만 받은 경우</b> — 10대 질병은 치료·투약 없이 <b>진단확정만</b> 받아도 해당합니다. "의심소견", "추가검사(재검사)" 소견, 건강검진 결과도 문항에 맞는지 넣어 봅니다.</li>
+          <li><b>질병 코드 경계</b> — KCD 로 판정하면 범위 끝 코드(C97/D00, I64/I65 등)를 넣습니다. 제자리암(D00~D09)·경계성종양(D37~D48)·갑상선암(C73)은 일반암과 따로 보는 상품이 많습니다.</li>
+          <li><b>여러 문항 동시 "예"</b> — 한 질병이 3개월·5년 문항에 모두 걸리는 경우, 서로 다른 질병이 여러 개인 경우 심사 결과가 어떻게 합쳐지는지.</li>
+          <li><b>심사 결과 분기</b> — 표준체·할증·부담보(부위·질병, 기간)·보험금 감액·거절. 주계약과 특약에 다르게 적용되는지, 부담보가 증권·청약서에 찍히는지.</li>
+          <li><b>간편심사(유병자) 상품</b> — 3·N·5 의 N(1~10년)이 상품마다 다릅니다. 일반 심사로 가입할 수 있는 고객에게 일반 상품과 보험료를 비교해 안내하는 화면이 있으면 함께 확인합니다.</li>
+          <li><b>기간 없는 문항</b> — 임신, 직업·부업(위험 등급별 가입 한도), 운전 차종(이륜차), 음주·흡연(비흡연 할인), 키·몸무게, 장애.</li>
+          <li><b>보장 쪽</b> — 암 보장개시일(보통 계약일부터 그날을 포함해 90일이 지난 다음 날) 전날·당일 진단, 계약 1년 미만 감액, 유사암 보험금. 알릴의무 위반 때 계약을 해지할 수 있는 기간(보장개시일부터 2년, 계약일부터 3년 등) ⚠ 약관 확인.</li>
+          <li><b>답변이 그대로 넘어가는지</b> — 종이·전자청약에서 고른 답과 질병명·기간이 심사 시스템과 계약 정보에 그대로 저장되는지, 고친 이력이 남는지.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑤ 가이드 -->
   <section id="s-guide" hidden>
     <div class="card">
       <h3>🎂 보험나이 → 생년월일 구간</h3>
@@ -866,6 +920,9 @@ function parseDoc(rawLines){
     if (/해약\s*환급금\s*미지급|무해지|저해지|해약\s*환급금\s*\d+\s*%/.test(l) && misc.indexOf('해약환급금 미지급·저해지형 있음') < 0){ misc.push('해약환급금 미지급·저해지형 있음'); evAdd('misc', i); }
   });
   if (misc.length) P.memo = '자동 확인: ' + misc.join(', ');
+  P.disc = parseDisc(L, NO);
+  if (P.disc.length) evAdd('disc', NO.indexOf(P.disc[0].line) >= 0 ? NO.indexOf(P.disc[0].line) : 0);
+  L.forEach(function(l){ const m = /(\d{2,3})\s*일이?\s*지난\s*날의\s*다음\s*날/.exec(l); if (m && !P.waitDays) P.waitDays = +m[1]; });
   if (riderAges.length) notes.push('특약 부분의 나이 범위(' + riderAges.slice(0, 5).join(', ') + '줄' + (riderAges.length > 5 ? ' 외' : '') + ')는 주계약 규칙에 넣지 않았습니다');
   P.notes = notes;
   return P;
@@ -878,11 +935,11 @@ const CYC_ORDER = ['월납', '2월납', '3월납', '6월납', '연납', '일시�
 function sortCycles(a){ return a.slice().sort(function(x, y){ const i = CYC_ORDER.indexOf(x), j = CYC_ORDER.indexOf(y); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); }); }
 function termInfo(t){ let m; if (!t || t === '*') return null; if (/종신/.test(t)) return { life: 1 }; if ((m = /(\d+)\s*세/.exec(t))) return { a: +m[1] }; if ((m = /(\d+)\s*년/.exec(t))) return { y: +m[1] }; return null; }
 function payInfo(p){ let m; if (!p || p === '*') return null; if (/일시/.test(p)) return { single: 1 }; if (/전기/.test(p)) return { full: 1 }; if ((m = /(\d+)\s*세/.exec(p))) return { a: +m[1] }; if ((m = /(\d+)\s*년/.exec(p))) return { y: +m[1] }; return null; }
-function blankProduct(){ return { name: '', ageKind: 'ins', kinds: [], terms: [], pays: [], cycles: [], sexes: ['남', '여'], rules: [], amtMin: '', amtMax: '', amtUnit: '', payEnd: '', riders: [], memo: '', ev: {}, notes: [] }; }
+function blankProduct(){ return { name: '', ageKind: 'ins', kinds: [], terms: [], pays: [], cycles: [], sexes: ['남', '여'], rules: [], amtMin: '', amtMax: '', amtUnit: '', payEnd: '', riders: [], memo: '', disc: [], waitDays: '', ev: {}, notes: [] }; }
 
 /* ============ 상태 ============ */
 const KEY = 'devdict.testdata'; // 화면 설정만 저장 (문서·상품 조건은 저장하지 않음)
-let ui = { step: 'read', views: { bnd: 1, jump: 1, mid: 1, inner: 0, cyc: 1, amt: 1, bday: 1, rider: 0, bad: 0 }, pick: 'mid', cycMode: 'one', sexMode: 'all', generic: 1 };
+let ui = { step: 'read', views: { bnd: 1, jump: 1, mid: 1, inner: 0, cyc: 1, amt: 1, bday: 1, rider: 0, bad: 0, dcov: 1 }, pick: 'mid', cycMode: 'one', sexMode: 'all', generic: 1 };
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) ui = Object.assign(ui, s, { views: Object.assign(ui.views, s.views || {}) }); } catch (_) {}
 function saveUi(){ try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch (_) {} }
 let SRC = null;    // { name, kind, lines }
@@ -895,9 +952,10 @@ let ROWS = [], shown = 300;
 function setStep(s){
   ui.step = s; saveUi();
   document.querySelectorAll('#steps button').forEach(function(b){ b.classList.toggle('on', b.dataset.step === s); });
-  ['read', 'cond', 'gen', 'guide'].forEach(function(k){ $('s-' + k).hidden = k !== s; });
+  ['read', 'cond', 'gen', 'disc', 'guide'].forEach(function(k){ $('s-' + k).hidden = k !== s; });
   if (s === 'cond') renderCond();
   if (s === 'gen') renderGen();
+  if (s === 'disc') renderDisc();
   if (s === 'guide') renderGuide();
   window.scrollTo(0, 0);
 }
@@ -932,7 +990,7 @@ function renderReadSum(){
   const cnt = function(a){ return a && a.length ? a.length + '개' : '<span style="color:var(--bad)">못 찾음</span>'; };
   $('readSum').hidden = false;
   $('readSum').innerHTML = '<h3>✅ 읽었습니다 <small>' + esc(SRC.name) + ' · ' + esc(SRC.kind) + ' · ' + SRC.lines.length.toLocaleString() + '줄</small></h3>'
-    + '<div class="sumgrid"><div><b>상품명</b>' + (esc(P.name) || '—') + '</div><div><b>가입나이 규칙</b>' + cnt(P.rules) + '</div><div><b>보험기간</b>' + (P.terms.join(', ') || cnt(P.terms)) + '</div><div><b>납입기간</b>' + (P.pays.join(', ') || cnt(P.pays)) + '</div><div><b>납입주기</b>' + (P.cycles.join(', ') || cnt(P.cycles)) + '</div><div><b>특약</b>' + cnt(P.riders) + '</div></div>'
+    + '<div class="sumgrid"><div><b>상품명</b>' + (esc(P.name) || '—') + '</div><div><b>가입나이 규칙</b>' + cnt(P.rules) + '</div><div><b>보험기간</b>' + (P.terms.join(', ') || cnt(P.terms)) + '</div><div><b>납입기간</b>' + (P.pays.join(', ') || cnt(P.pays)) + '</div><div><b>납입주기</b>' + (P.cycles.join(', ') || cnt(P.cycles)) + '</div><div><b>특약</b>' + cnt(P.riders) + '</div><div><b>알릴의무 문항</b>' + (P.disc.length ? P.disc.length + '개' : '<span style="color:var(--mute)">없음</span>') + '</div></div>'
     + '<div class="row"><button class="pbtn" data-go="cond">② 상품 조건 확인하기 →</button><span class="foot" style="margin:0">자동으로 찾은 값이라 틀릴 수 있습니다. ②에서 원문과 나란히 보며 고치세요.</span></div>';
 }
 $('pick').onclick = function(){ $('file').value = ''; $('file').click(); };
@@ -1097,7 +1155,7 @@ $('s-cond').addEventListener('change', function(e){
   else if (e.target.dataset.r !== undefined) renderRules();
 });
 function changed(){ dirty = true; updateCounts(); clearTimeout(changed.t); changed.t = setTimeout(renderCondWarn, 300); }
-function updateCounts(){ $('condCnt').textContent = P ? '· 규칙 ' + P.rules.length : ''; }
+function updateCounts(){ $('condCnt').textContent = P ? '· 규칙 ' + P.rules.length : ''; $('discCnt').textContent = P && P.disc.length ? '· ' + P.disc.length + '문항' : ''; }
 $('reparse').onclick = function(){ if (!SRC) return; if (!confirm('원문에서 다시 추출합니다. 고친 내용은 사라집니다. 계속할까요?')) return; P = parseDoc(SRC.lines); dirty = true; renderCond(); toast('다시 추출했습니다'); };
 
 /* 저장·열기 */
@@ -1344,7 +1402,213 @@ $('s-gen').addEventListener('input', function(e){
   else if (t.id === 'f_q'){ GF.q = t.value; clearTimeout(this.qt); this.qt = setTimeout(function(){ shown = 300; renderRows(); const f = $('f_q'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }, 250); }
 });
 
-/* ============ ④ 가이드 ============ */
+
+/* ============ ④ 계약전 알릴의무 · 질병 ============ */
+const DZ = [ // 질병 → 찾는 말, KCD (참고값)
+  { n: '암', re: /(?:^|[^가-힣])암(?=[\s,·)(/및]|$)|악성\s*신생물|악성\s*종양/, kcd: 'C00~C97', tip: '갑상선암(C73)·기타피부암(C44)·제자리암·경계성종양은 따로 보는 상품이 많음' },
+  { n: '백혈병', re: /백혈병/, kcd: 'C91~C95' },
+  { n: '고혈압', re: /고혈압/, kcd: 'I10~I15' },
+  { n: '협심증', re: /협심증/, kcd: 'I20' },
+  { n: '심근경색', re: /심근\s*경색/, kcd: 'I21~I22' },
+  { n: '심장판막증', re: /심장\s*판막/, kcd: 'I05~I08, I34~I37' },
+  { n: '간경화', re: /간\s*경화|간\s*경변/, kcd: 'K74, K70.3' },
+  { n: '뇌졸중', re: /뇌\s*졸중/, kcd: 'I60~I64' },
+  { n: '뇌출혈', re: /뇌\s*출혈/, kcd: 'I60~I62' },
+  { n: '뇌경색', re: /뇌\s*경색/, kcd: 'I63' },
+  { n: '당뇨병', re: /당뇨/, kcd: 'E10~E14' },
+  { n: '에이즈(HIV)', re: /에이즈|HIV|AIDS/i, kcd: 'B20~B24, Z21' },
+  { n: '갑상선암', re: /갑상선\s*암/, kcd: 'C73' },
+  { n: '제자리암', re: /제자리\s*암|상피\s*내\s*암/, kcd: 'D00~D09' },
+  { n: '경계성종양', re: /경계성\s*종양/, kcd: 'D37~D48' },
+  { n: '결핵', re: /결핵/, kcd: 'A15~A19' },
+  { n: '만성간염', re: /만성\s*간염|[BC]형\s*간염/, kcd: 'B18' },
+  { n: '만성신장질환', re: /만성\s*신장|신부전/, kcd: 'N18' },
+  { n: '파킨슨병', re: /파킨슨/, kcd: 'G20' },
+  { n: '치매', re: /치매/, kcd: 'F00~F03, G30' },
+  { n: '우울증', re: /우울증/, kcd: 'F32~F33' },
+  { n: '추간판탈출증', re: /추간판|디스크/, kcd: 'M50~M51' },
+  { n: '류마티스관절염', re: /류마티스/, kcd: 'M05~M06' },
+  { n: '백내장', re: /백내장/, kcd: 'H25~H26' },
+  { n: '녹내장', re: /녹내장/, kcd: 'H40' }
+];
+function dzInfo(n){ for (let i = 0; i < DZ.length; i++) if (DZ[i].n === n || DZ[i].re.test(n)) return DZ[i]; return null; }
+function dzIn(s){ return DZ.filter(function(d){ return d.re.test(s); }).map(function(d){ return d.n; }); }
+const MED = /진찰|검사|진단|치료|입원|수술|투약|질병|소견|처방|복용/;
+const NOT_Q = /보험금|지급|감액|보장\s*개시|면책|해지|환급|납입\s*면제/;
+const Q_NUM = /^\s*(?:(\d{1,2})\s*[.)]\s*|([①-⑳])\s*|문항\s*(\d{1,2})\s*[.:]?\s*)/;
+function parseDisc(L, NO){
+  let sec = -1;
+  for (let i = 0; i < L.length; i++) if (/알릴\s*의무|고지\s*의무|질문\s*표|청약서\s*질문/.test(L[i])){ sec = i; break; }
+  const out = []; let cur = null, gap = 0;
+  const numOf = function(m){ return !m ? '' : m[1] || m[3] || String('①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳'.indexOf(m[2]) + 1); };
+  for (let i = Math.max(0, sec); i < L.length; i++){
+    const l = (L[i] || '').replace(/\t+/g, ' ').trim(); if (!l) continue;
+    const pm = /(?:최근|지난)?\s*(\d{1,2})\s*(개월|년)\s*(?:이내|동안)/.exec(l), nm = Q_NUM.exec(l);
+    const askish = sec >= 0 || /까|\?|사실|여부|있음/.test(l);
+    if (pm && MED.test(l) && !NOT_Q.test(l) && askish){
+      cur = { no: numOf(nm), months: pm[2] === '년' ? +pm[1] * 12 : +pm[1], text: l.replace(Q_NUM, '').trim(), dz: dzIn(l), line: NO[i] };
+      out.push(cur); gap = 0; continue;
+    }
+    if (sec >= 0 && !pm && /임신|직업|부업|운전|음주|흡연|체중|몸무게|키\s*[와(]|장애|위험한\s*(?:취미|운동)|이륜/.test(l) && /까|\?|여부|사실/.test(l) && !NOT_Q.test(l)){
+      cur = null; out.push({ no: numOf(nm), months: '', text: l.replace(Q_NUM, '').trim(), dz: [], line: NO[i] }); continue;
+    }
+    if (cur && !nm && ++gap <= 3){ // 다음 줄에 이어지는 질병 목록
+      const d = dzIn(l);
+      if (d.length){ cur.text += ' ' + l; d.forEach(function(x){ if (cur.dz.indexOf(x) < 0) cur.dz.push(x); }); continue; }
+    }
+    if (nm) cur = null;
+  }
+  return out.slice(0, 40);
+}
+const DISC_STD = [
+  { no: '1', months: 3, text: '최근 3개월 이내에 의사로부터 진찰 또는 검사를 통하여 질병확정진단, 질병의심소견, 치료, 입원, 수술, 투약을 받은 사실', dz: [] },
+  { no: '2', months: 3, text: '최근 3개월 이내에 혈압강하제, 신경안정제, 수면제, 각성제, 진통제 등 약물을 상시 복용한 사실', dz: [] },
+  { no: '3', months: 12, text: '최근 1년 이내에 의사로부터 진찰 또는 검사를 통하여 추가검사(재검사)를 받은 사실', dz: [] },
+  { no: '4', months: 60, text: '최근 5년 이내에 입원, 수술(제왕절개 포함), 계속하여 7일 이상 치료, 계속하여 30일 이상 투약을 받은 사실', dz: [] },
+  { no: '5', months: 60, text: '최근 5년 이내에 아래 질병으로 진단확정, 치료, 입원, 수술, 투약을 받은 사실', dz: ['암', '백혈병', '고혈압', '협심증', '심근경색', '심장판막증', '간경화', '뇌졸중', '뇌출혈', '뇌경색', '당뇨병', '에이즈(HIV)'] },
+  { no: '6', months: '', text: '현재 임신 중인지 여부', dz: [] },
+  { no: '7', months: '', text: '현재 직업·부업, 운전 여부와 차종(이륜자동차 포함)', dz: [] }
+];
+const DISC_EASY = [
+  { no: '1', months: 3, text: '최근 3개월 이내에 의사로부터 입원 필요소견, 수술 필요소견, 추가검사(재검사) 필요소견을 받은 사실', dz: [] },
+  { no: '2', months: 120, text: '최근 10년 이내에 질병이나 사고로 입원 또는 수술(제왕절개 포함)을 받은 사실 ⚠ N(1~10년)은 상품마다 다름', dz: [] },
+  { no: '3', months: 60, text: '최근 5년 이내에 암으로 진단, 입원, 수술을 받은 사실', dz: ['암'] }
+];
+let SDATE = null, DROWS = [];
+function addMonths(o, n){ const t = o.y * 12 + (o.m - 1) + n, y = Math.floor(t / 12), m = t - y * 12 + 1; return D(y, m, Math.min(o.d, dim(y, m))); }
+function monLabel(m){ return m === '' || m == null ? '기간 없음' : m % 12 === 0 ? (m / 12) + '년' : m + '개월'; }
+function thresholdsIn(t){ // "계속하여 7일 이상 치료", "30일 이상 투약"
+  const r = [], re = /(\d{1,3})\s*일\s*이상\s*(?:의\s*)?(치료|투약|입원|통원|복용)/g; let m;
+  while ((m = re.exec(t))) r.push({ n: +m[1], w: m[2] });
+  return r;
+}
+function hasCancer(){ return /암/.test(P.name + ' ' + P.riders.join(' ')) || P.disc.some(function(q){ return q.dz.indexOf('암') >= 0; }); }
+function genDisc(){
+  const A = SDATE || CDATE, C = CDATE, rows = [];
+  const kind = P.ageKind, rs = P.rules.filter(function(r){ return r.min !== '' && r.max !== ''; });
+  const age = rs.length ? Math.round((+rs[0].min + +rs[0].max) / 2) : 40;
+  const br = birthRange(kind, C, age), bn = DN(Math.floor((br.from.n + br.to.n) / 2));
+  const sexes = P.sexes.length ? P.sexes : ['남', '여']; let si = 0;
+  function add(o){ const s = sexes[si++ % sexes.length]; rows.push(Object.assign({ sex: s, birth: fmt(bn), rrn: rrn7(bn, s), age: age, dz: '', kcd: '', ev: '', gap: '', base: '청약일' }, o)); }
+  function ago(d){ const x = A.n - d.n; return x === 0 ? '청약일 당일' : x > 0 ? x.toLocaleString() + '일 전' : (-x) + '일 뒤'; }
+  const YES = '고지 대상 → 인수심사 (표준체·할증·부담보·거절은 회사 기준)', NO = '고지 대상 아님 → 이 문항으로는 심사하지 않음';
+  add({ q: '전체', view: '모든 문항 아니오', ans: '아니오', exp: '고지할 사항 없음 → 표준 심사로 인수' });
+  P.disc.forEach(function(q){
+    const lab = q.no ? q.no + '번' : '문항', M = q.months === '' ? 0 : +q.months, dz0 = q.dz[0] || '', i0 = dz0 ? dzInfo(dz0) : null;
+    if (!M){
+      add({ q: lab, view: '기간 없는 문항 · 예', ans: '예', exp: '고지 대상 → 직업·운전·임신 등 별도 인수 기준(위험 등급·가입 한도·할증) 확인' });
+      add({ q: lab, view: '기간 없는 문항 · 아니오', ans: '아니오', exp: '해당 없음 → 표준 심사' });
+      return;
+    }
+    const st = addMonths(A, -M), mid = DN(st.n + Math.floor((A.n - st.n) / 2)), ml = monLabel(M);
+    const pz = { dz: dz0, kcd: i0 ? i0.kcd : '' };
+    add(Object.assign({ q: lab, view: ml + ' 기간 · 시작일 다음 날', ev: fmt(DN(st.n + 1)), gap: ago(DN(st.n + 1)), ans: '예', exp: YES }, pz));
+    add(Object.assign({ q: lab, view: ml + ' 기간 · 시작일 당일 (' + ml + ' 전 해당일)', ev: fmt(st), gap: ago(st), ans: '확인', exp: '⚠ 경계 — 시작일 당일을 기간에 넣는지 회사 기준·화면 로직과 대조' }, pz));
+    add(Object.assign({ q: lab, view: ml + ' 기간 · 시작일 전날 (기간 밖)', ev: fmt(DN(st.n - 1)), gap: ago(DN(st.n - 1)), ans: '아니오', exp: NO }, pz));
+    add(Object.assign({ q: lab, view: ml + ' 기간 · 청약일 당일 발생', ev: fmt(A), gap: ago(A), ans: '예', exp: YES }, pz));
+    thresholdsIn(q.text).forEach(function(t){
+      add({ q: lab, view: t.w + ' ' + (t.n - 1) + '일 (기준 ' + t.n + '일 미달)', ev: fmt(mid) + ' 부터 ' + (t.n - 1) + '일', gap: ago(mid), ans: '아니오', exp: '"' + t.n + '일 이상 ' + t.w + '" 미달 → 이 조건으로는 해당 없음 (다른 조건 확인)' });
+      add({ q: lab, view: t.w + ' ' + t.n + '일 (기준 충족)', ev: fmt(mid) + ' 부터 ' + t.n + '일', gap: ago(mid), ans: '예', exp: YES });
+    });
+    q.dz.forEach(function(n){
+      const inf = dzInfo(n);
+      add({ q: lab, view: '질병별 · 기간 안 진단', dz: n, kcd: inf ? inf.kcd : '', ev: fmt(mid), gap: ago(mid), ans: '예', exp: '고지 대상 → 인수심사 · 질병별 인수 기준 확인' + (inf && inf.tip ? ' (' + inf.tip + ')' : '') });
+    });
+    if (q.dz.length > 1) add({ q: lab, view: '질병 여러 개 동시 (' + q.dz.slice(0, 2).join('+') + ')', dz: q.dz.slice(0, 2).join(', '), kcd: q.dz.slice(0, 2).map(function(n){ const f = dzInfo(n); return f ? f.kcd : ''; }).join(' / '), ev: fmt(mid), gap: ago(mid), ans: '예', exp: '고지 대상 → 여러 질병의 심사 결과가 어떻게 합쳐지는지 확인' });
+  });
+  const q3 = P.disc.filter(function(q){ return +q.months === 3; })[0], q5 = P.disc.filter(function(q){ return +q.months >= 60 && q.dz.length; })[0];
+  if (q3 && q5){
+    const d = DN(A.n - 30);
+    add({ q: (q3.no || '') + '번+' + (q5.no || '') + '번', view: '한 질병이 두 문항에 모두 해당', dz: q5.dz[0], kcd: (dzInfo(q5.dz[0]) || {}).kcd || '', ev: fmt(d), gap: ago(d), ans: '예', exp: '두 문항 모두 "예" → 중복 고지가 한 건으로 심사되는지 확인' });
+  }
+  if (ui.views.dcov && hasCancer()){
+    const W = +P.waitDays || 90, cov = DN(C.n + W), y1 = addYears(C, 1);
+    const c = { q: '보장', dz: '암', kcd: 'C00~C97', base: '계약일', ans: '—' };
+    add(Object.assign({}, c, { view: '암 보장개시일 전날 진단', ev: fmt(DN(cov.n - 1)), gap: '계약일 +' + (W - 1) + '일', exp: '보장개시 전 진단 → 암 보험금 지급 안 됨 (계약 무효·납입보험료 반환 등 약관 확인)' }));
+    add(Object.assign({}, c, { view: '암 보장개시일 당일 진단', ev: fmt(cov), gap: '계약일 +' + W + '일', exp: '보장개시일(계약일부터 ' + W + '일이 지난 다음 날) → 보장' }));
+    add(Object.assign({}, c, { view: '계약 1년 해당일 전날 진단', ev: fmt(DN(y1.n - 1)), gap: '계약일 1년 미만', exp: '⚠ 1년 미만 감액(예: 50%) 여부 상품 확인' }));
+    add(Object.assign({}, c, { view: '계약 1년 해당일 진단', ev: fmt(y1), gap: '계약일 1년', exp: '⚠ 감액 기간이 끝났는지 상품 확인' }));
+    add(Object.assign({}, c, { view: '유사암 (갑상선암) 진단', dz: '갑상선암', kcd: 'C73', ev: fmt(DN(cov.n + 30)), gap: '보장개시 후', exp: '⚠ 유사암 보험금(일반암의 일부)으로 지급되는지 확인' }));
+  }
+  return rows;
+}
+const DCOLS = [['no', 'No'], ['ans', '고지 답'], ['q', '문항'], ['view', '테스트 관점'], ['dz', '질병'], ['kcd', 'KCD(참고)'], ['ev', '발생일(진단·치료·입원)'], ['gap', '기준일과 차이'], ['base', '기준'], ['sex', '성별'], ['birth', '생년월일'], ['rrn', '주민번호 앞 7자리'], ['age', '나이'], ['exp', '기대 결과']];
+function dcell(r, k, i){ return k === 'no' ? 'TC-D' + String(i + 1).padStart(3, '0') : r[k] == null ? '' : String(r[k]); }
+function renderDisc(){
+  $('discEmpty').hidden = !!P; $('discBody').hidden = !P;
+  if (!P) return;
+  $('d_sdate').value = fmt(SDATE || CDATE); $('d_cdate').value = fmt(CDATE); $('d_cov').checked = !!ui.views.dcov;
+  renderDiscQ(); regenDisc();
+}
+function renderDiscQ(){
+  $('discQ').innerHTML = P.disc.length ? P.disc.map(function(q, i){
+    return '<tr><td><input class="n" data-q="' + i + '" data-f="no" value="' + esc(q.no) + '"></td>'
+      + '<td><input class="mo" data-q="' + i + '" data-f="months" value="' + esc(q.months) + '" inputmode="numeric"></td><td class="mh" id="mh' + i + '">' + monLabel(q.months) + '</td>'
+      + '<td><input class="qt" data-q="' + i + '" data-f="text" value="' + esc(q.text) + '" spellcheck="false"></td>'
+      + '<td><input class="dz" data-q="' + i + '" data-f="dz" value="' + esc(q.dz.join(', ')) + '" spellcheck="false" placeholder="없으면 비움"></td>'
+      + '<td>' + (q.line && SRC ? '<button class="ev" data-line="' + q.line + '">' + q.line + '줄</button>' : '') + '</td>'
+      + '<td><button class="mini" data-qdel="' + i + '" title="이 문항 지우기">✕</button></td></tr>';
+  }).join('') : '<tr><td colspan="7" class="empty">사업방법서에서 알릴의무 문항을 찾지 못했습니다. 별첨이 따로 있으면 그 내용을 ①에 함께 붙여넣거나, 아래 버튼으로 표준 문항을 넣고 고쳐 쓰세요.</td></tr>';
+  const used = uniq([].concat.apply([], P.disc.map(function(q){ return q.dz; })));
+  $('dzKnown').innerHTML = used.length ? '<b style="color:var(--mute)">질병 · KCD(참고)</b>' + used.map(function(n){ const f = dzInfo(n); return '<span>' + esc(n) + (f ? '<code>' + f.kcd + '</code>' : '') + '</span>'; }).join('') : '';
+}
+function regenDisc(){
+  DROWS = genDisc(); updateCounts();
+  const w = [];
+  if (!P.disc.length) w.push('<div class="msg warn">알릴의무 문항이 없어 "모든 문항 아니오" 케이스만 만들었습니다.</div>');
+  w.unshift('<div class="msg info">📌 청약일 <b>' + fmt(SDATE || CDATE) + '</b> · 계약일 <b>' + fmt(CDATE) + '</b> · 문항 ' + P.disc.length + '개 · 피보험자는 가입나이 가운데 나이로 만듭니다' + (ui.views.dcov && hasCancer() ? ' · 암 보장개시 ' + (+P.waitDays || 90) + '일' + (P.waitDays ? ' (원문)' : ' (기본값 ⚠ 확인)') : '') + '</div>');
+  $('discWarn').innerHTML = w.join('');
+  const n = function(a){ return DROWS.filter(function(r){ return r.ans === a; }).length; };
+  $('dres').innerHTML = '<span class="tag">전체 <b>' + DROWS.length + '</b>건</span><span class="tag bad">예(고지) ' + n('예') + '</span><span class="tag ok">아니오 ' + n('아니오') + '</span><span class="tag">경계 확인 ' + n('확인') + '</span>' + (n('—') ? '<span class="tag">보장 ' + n('—') + '</span>' : '');
+  const cls = { '예': 'ng', '아니오': 'ok', '확인': 'wn', '—': 'na' };
+  $('dtable').innerHTML = '<table class="dt"><thead><tr>' + DCOLS.map(function(c){ return '<th>' + (c[0] === 'age' ? kname(P.ageKind) : c[1]) + '</th>'; }).join('') + '</tr></thead><tbody>'
+    + DROWS.map(function(r, i){ return '<tr>' + DCOLS.map(function(c){
+      const v = dcell(r, c[0], i);
+      if (c[0] === 'ans') return '<td><span class="res ' + cls[v] + '">' + esc(v) + '</span></td>';
+      if (c[0] === 'exp') return '<td class="w">' + esc(v) + '</td>';
+      return '<td' + (/^(no|ev|birth|rrn|kcd|age)$/.test(c[0]) ? ' class="m"' : '') + '>' + esc(v) + '</td>';
+    }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+}
+function discOut(sep){
+  const q = sep === '\t' ? function(v){ v = String(v); return /[\t\n"]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; } : function(v){ v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const h = DCOLS.map(function(c){ return c[0] === 'age' ? kname(P.ageKind) : c[1]; });
+  return [h.map(q).join(sep)].concat(DROWS.map(function(r, i){ return DCOLS.map(function(c){ return q(dcell(r, c[0], i)); }).join(sep); })).join(sep === '\t' ? '\n' : '\r\n');
+}
+$('discBlank').onclick = function(){ P = blankProduct(); P.disc = DISC_STD.map(function(q){ return Object.assign({}, q, { dz: q.dz.slice() }); }); dirty = true; renderDisc(); };
+$('s-disc').addEventListener('click', function(e){
+  const t = e.target, id = t.id;
+  const l = t.closest('[data-line]'); if (l){ setStep('cond'); gotoLine(+l.dataset.line); return; }
+  const d = t.closest('[data-qdel]'); if (d){ P.disc.splice(+d.dataset.qdel, 1); dirty = true; renderDiscQ(); regenDisc(); return; }
+  if (id === 'dAdd'){ P.disc.push({ no: String(P.disc.length + 1), months: 60, text: '', dz: [] }); dirty = true; renderDiscQ(); regenDisc(); }
+  else if (id === 'dStd' || id === 'dEasy'){
+    const src = id === 'dStd' ? DISC_STD : DISC_EASY;
+    if (P.disc.length && !confirm('지금 문항을 지우고 ' + (id === 'dStd' ? '표준' : '간편심사') + ' 문항으로 바꿀까요?\n[취소]를 누르면 뒤에 덧붙입니다.')) P.disc = P.disc.concat(src.map(function(q){ return Object.assign({}, q, { dz: q.dz.slice() }); }));
+    else P.disc = src.map(function(q){ return Object.assign({}, q, { dz: q.dz.slice() }); });
+    dirty = true; renderDiscQ(); regenDisc();
+  }
+  else if (id === 'd_copy') copyText(discOut('\t'), DROWS.length + '건을 복사했습니다 — 엑셀에 붙여넣으세요');
+  else if (id === 'd_csv'){
+    const name = '알릴의무테스트_' + ((P.name || '상품').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40)) + '_' + fmt(SDATE || CDATE).replace(/-/g, '') + '.csv';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + discOut(',')], { type: 'text/csv' })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast(name + ' (' + DROWS.length + '건)');
+  }
+});
+$('s-disc').addEventListener('input', function(e){
+  const t = e.target; if (t.dataset.q == null) return;
+  const q = P.disc[+t.dataset.q], f = t.dataset.f, v = t.value;
+  if (f === 'months'){ q.months = /^\d{1,3}$/.test(v.trim()) ? +v.trim() : ''; $('mh' + t.dataset.q).textContent = monLabel(q.months); }
+  else if (f === 'dz') q.dz = v.split(/[,，·\/]/).map(function(x){ return x.trim(); }).filter(Boolean);
+  else q[f] = v;
+  dirty = true; clearTimeout(this.t); this.t = setTimeout(function(){ regenDisc(); if (f === 'dz'){ const keep = document.activeElement, pos = keep.selectionStart; renderDiscQ(); const n = $('discQ').querySelector('[data-q="' + t.dataset.q + '"][data-f="dz"]'); if (n){ n.focus(); n.setSelectionRange(pos, pos); } } }, 300);
+});
+$('s-disc').addEventListener('change', function(e){
+  const t = e.target;
+  if (t.id === 'd_sdate'){ const d = parseISO(t.value); if (d){ SDATE = d; regenDisc(); } }
+  else if (t.id === 'd_cdate'){ const d = parseISO(t.value); if (d){ CDATE = d; regenDisc(); } }
+  else if (t.id === 'd_cov'){ ui.views.dcov = t.checked ? 1 : 0; saveUi(); regenDisc(); }
+});
+
+/* ============ ⑤ 가이드 ============ */
 let G = { kind: null, from: '', to: '' };
 function prodRange(){
   if (!P || !P.rules.length) return null;
@@ -1426,6 +1690,7 @@ const SAMPLE = [
   '라. 보험가입금액',
   '최저 1,000만원 ~ 최고 5억원 (100만원 단위)',
   '마. 피보험자의 납입만기 나이는 90세 이하로 합니다.',
+  '바. 암보장개시일은 계약일부터 그 날을 포함하여 90일이 지난 날의 다음날로 합니다.',
   '',
   '3. 부가할 수 있는 특약',
   '- (무)재해사망특약',
@@ -1434,7 +1699,16 @@ const SAMPLE = [
   '특약의 가입나이: 15세~60세 (특약 보험기간은 주계약 보험기간 이내)',
   '',
   '4. 보험료 및 책임준비금 산출방법',
-  '보험료 및 책임준비금 산출방법서에 따릅니다.'
+  '보험료 및 책임준비금 산출방법서에 따릅니다.',
+  '',
+  '[별첨] 계약전 알릴의무사항 (예시)',
+  '1. 최근 3개월 이내에 의사로부터 진찰 또는 검사를 통하여 질병확정진단, 질병의심소견, 치료, 입원, 수술, 투약을 받은 사실이 있습니까?',
+  '2. 최근 1년 이내에 의사로부터 진찰 또는 검사를 통하여 추가검사(재검사)를 받은 사실이 있습니까?',
+  '3. 최근 5년 이내에 입원, 수술(제왕절개 포함), 계속하여 7일 이상 치료, 계속하여 30일 이상 투약을 받은 사실이 있습니까?',
+  '4. 최근 5년 이내에 아래 질병으로 의사로부터 진단확정, 치료, 입원, 수술, 투약을 받은 사실이 있습니까?',
+  '   암, 백혈병, 고혈압, 협심증, 심근경색, 심장판막증, 간경화증, 뇌졸중증(뇌출혈, 뇌경색), 당뇨병, 에이즈 및 HIV 보균',
+  '5. 현재 임신 중입니까?',
+  '6. 현재 운전을 하고 있습니까? (승용차, 승합차, 화물차, 이륜자동차 등)'
 ].join('\n');
 
 /* 테마 */
