@@ -268,7 +268,9 @@ tbody tr:hover td{background:var(--panel2)}
       <div class="tblwrap" style="max-height:none"><table><thead><tr><th>연령(대)</th><th>생년월일 (부터)</th><th>생년월일 (까지)</th><th class="r">일수</th><th>참고</th></tr></thead><tbody id="tOut"></tbody></table></div>
       <div class="sqlopts"><span>SQL 설정</span>
         <label>컬럼명 <input class="optin col colName" spellcheck="false"></label>
-        <label>컬럼 형식 <span class="seg colType"><button data-v="str">문자 'YYYYMMDD'</button><button data-v="date">DATE</button></span></label>
+        <label>컬럼 형식 <span class="seg colType"><button data-v="str">문자 'YYYYMMDD'</button><button data-v="date">DATE</button><button data-v="rrn" title="주민번호(13자리, '-' 있어도 됨) 컬럼에서 7번째 자리로 출생 세기를 판단해 생년월일을 만듭니다">주민번호</button></span></label>
+        <label class="rrnOpt">성별 <span class="seg sexF"><button data-v="all">전체</button><button data-v="M">남</button><button data-v="F">여</button></span></label>
+        <label class="rrnOpt">구분 <span class="seg natF"><button data-v="all">전체</button><button data-v="K">내국인</button><button data-v="F">외국인</button></span></label>
       </div>
       <div class="code"><div class="h">SQL CASE · 기준일 고정값 (기준일이 바뀌면 범위도 바뀝니다)</div><pre id="tSqlPre"></pre></div>
     </div>
@@ -310,7 +312,15 @@ tbody tr:hover td{background:var(--panel2)}
       <p>매일 돌리는 쿼리는 고정 범위 대신 식을 쓰는 편이 낫습니다.</p>
       <div class="code"><div class="h">SQL<span class="r"><button class="sbtn" data-copy="oraSql">복사</button></span></div><pre id="oraSql" style="white-space:pre-wrap;word-break:break-all">-- 생년월일이 문자 'YYYYMMDD' 컬럼인 경우
 TRUNC(MONTHS_BETWEEN(:기준일, TO_DATE(BIRTH_DT,'YYYYMMDD')) / 12)       AS 만나이,
-TRUNC((MONTHS_BETWEEN(:기준일, TO_DATE(BIRTH_DT,'YYYYMMDD')) + 6) / 12) AS 보험나이</pre></div>
+TRUNC((MONTHS_BETWEEN(:기준일, TO_DATE(BIRTH_DT,'YYYYMMDD')) + 6) / 12) AS 보험나이
+
+-- 주민번호(13자리, '-' 있어도 됨) 컬럼인 경우: 7번째 자리로 출생 세기 판단
+--   1·2·5·6 → 1900년대, 3·4·7·8 → 2000년대(5~8 외국인), 9·0 → 1800년대
+TO_DATE(DECODE(SUBSTR(REPLACE(RRN_NO,'-',''),7,1),'1','19','2','19','5','19','6','19','3','20','4','20','7','20','8','20','9','18','0','18')
+        || SUBSTR(REPLACE(RRN_NO,'-',''),1,6), 'YYYYMMDD')                  AS 생년월일,
+DECODE(MOD(TO_NUMBER(SUBSTR(REPLACE(RRN_NO,'-',''),7,1)),2),1,'남','여')   AS 성별,
+CASE WHEN SUBSTR(REPLACE(RRN_NO,'-',''),7,1) IN ('5','6','7','8') THEN '외국인' ELSE '내국인' END AS 내외국인
+-- 나이는 위 식의 TO_DATE(BIRTH_DT,'YYYYMMDD') 자리에 이 생년월일 식을 넣으면 됩니다</pre></div>
       <p style="color:var(--mute)">⚠ MONTHS_BETWEEN은 두 날짜가 모두 말일이면 한 달로 봐서, 말일·2월 29일생은 이 계산기보다 하루 일찍 오를 수 있습니다.</p>
     </div>
   </section>
@@ -411,7 +421,7 @@ function parseBirth(s, t){
 
 /* ---------- 상태 ---------- */
 const KEY = 'devdict.agecalc';
-const st = { mode: 'age', kind: 'ins', grp: '10', col: 'BIRTH_DT', ctype: 'str', t1: 0, t2: 100 };
+const st = { mode: 'age', kind: 'ins', grp: '10', col: 'BIRTH_DT', ctype: 'str', sexF: 'all', natF: 'all', t1: 0, t2: 100 };
 try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) {}
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (_) {} } // 생년월일 같은 입력값은 저장하지 않음
 let sex = '';
@@ -441,8 +451,11 @@ document.querySelectorAll('.kindSeg').forEach(function(el){
 });
 const colTypeMarks = [];
 document.querySelectorAll('.colType').forEach(function(el){
-  colTypeMarks.push(segInit(el, st.ctype, function(v){ st.ctype = v; colTypeMarks.forEach(function(f){ f(v); }); save(); renderAll(); }));
+  colTypeMarks.push(segInit(el, st.ctype, function(v){ setCtype(v); colTypeMarks.forEach(function(f){ f(v); }); save(); renderAll(); }));
 });
+const sexFMarks = [], natFMarks = [];
+document.querySelectorAll('.sexF').forEach(function(el){ sexFMarks.push(segInit(el, st.sexF, function(v){ st.sexF = v; sexFMarks.forEach(function(f){ f(v); }); save(); renderAll(); })); });
+document.querySelectorAll('.natF').forEach(function(el){ natFMarks.push(segInit(el, st.natF, function(v){ st.natF = v; natFMarks.forEach(function(f){ f(v); }); save(); renderAll(); })); });
 document.querySelectorAll('.colName').forEach(function(el){
   el.value = st.col;
   el.addEventListener('input', function(){
@@ -466,7 +479,32 @@ function kname(k){ return k === 'ins' ? '보험나이' : '만나이'; }
 function dday(o){ const x = o.n - base.n; return x === 0 ? 'D-DAY' : x > 0 ? 'D-' + x : 'D+' + (-x); }
 function colName(){ return (st.col || 'BIRTH_DT').trim() || 'BIRTH_DT'; }
 function lit(o){ return st.ctype === 'date' ? "TO_DATE('" + ymd(o) + "','YYYYMMDD')" : "'" + ymd(o) + "'"; }
-function between(r){ return colName() + ' BETWEEN ' + lit(r.from) + ' AND ' + lit(r.to); }
+/* 주민번호 컬럼: 7번째 자리로 출생 세기 판단 (1·2·5·6 → 1900년대, 3·4·7·8 → 2000년대, 9·0 → 1800년대; 5~8은 외국인) */
+function rrnX(){ return 'REPLACE(' + colName() + ",'-','')"; }
+function g7(){ return 'SUBSTR(' + rrnX() + ',7,1)'; }
+function birthExpr(){ return 'DECODE(' + g7() + ",'1','19','2','19','5','19','6','19','3','20','4','20','7','20','8','20','9','18','0','18')||SUBSTR(" + rrnX() + ',1,6)'; }
+function lhs(){ return st.ctype === 'rrn' ? birthExpr() : colName(); }
+function between(r){ return lhs() + ' BETWEEN ' + lit(r.from) + ' AND ' + lit(r.to); }
+// 성별·내외국인 조건 (7번째 자리) — 주민번호 형식일 때만
+function digitFilter(){
+  if (st.ctype !== 'rrn') return '';
+  let d = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+  if (st.sexF === 'M') d = d.filter(function(x){ return +x % 2 === 1; });
+  if (st.sexF === 'F') d = d.filter(function(x){ return +x % 2 === 0; });
+  if (st.natF === 'K') d = d.filter(function(x){ return '123490'.indexOf(x) >= 0; });
+  if (st.natF === 'F') d = d.filter(function(x){ return '5678'.indexOf(x) >= 0; });
+  return d.length === 10 ? '' : g7() + ' IN (' + d.map(function(x){ return "'" + x + "'"; }).join(',') + ')';
+}
+function filterLabel(){ return [st.sexF === 'M' ? '남' : st.sexF === 'F' ? '여' : '', st.natF === 'K' ? '내국인' : st.natF === 'F' ? '외국인' : ''].filter(Boolean).join('·'); }
+const RRN_NOTE = '-- 주민번호 7번째 자리로 출생 세기 판단: 1·2·5·6 → 1900년대, 3·4·7·8 → 2000년대, 9·0 → 1800년대 (5~8 외국인)';
+function birthSql(r){ const f = digitFilter(); return (st.ctype === 'rrn' ? RRN_NOTE + '\n' : '') + between(r) + (f ? '\n  AND ' + f + '  -- ' + filterLabel() : ''); }
+function showRrnOpts(){ document.querySelectorAll('.rrnOpt').forEach(function(el){ el.hidden = st.ctype !== 'rrn'; }); }
+// 컬럼명을 안 바꿨으면 형식에 맞는 기본 이름으로
+function setCtype(v){
+  if (v === 'rrn' && (st.col || '').trim() === 'BIRTH_DT') st.col = 'RRN_NO';
+  else if (v !== 'rrn' && (st.col || '').trim() === 'RRN_NO') st.col = 'BIRTH_DT';
+  st.ctype = v; document.querySelectorAll('.colName, .colName2').forEach(function(o){ o.value = st.col; });
+}
 function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(function(){ t.classList.remove('show'); }, 1400); }
 function copyText(text, msg){
   function ok(){ toast(msg || '복사했습니다'); }
@@ -617,18 +655,23 @@ function renderBirth(){
      + (st.kind === 'ins' ? '<li>이 범위의 사람도 계약일이 바뀌면 보험나이가 바뀔 수 있습니다. 계약일 기준으로 다시 확인하세요.</li>' : '')
      + '</ul>';
   h += '<div class="sqlopts"><span>SQL 설정</span><label>컬럼명 <input class="optin col colName2" spellcheck="false" value="' + esc(st.col) + '"></label>'
-     + '<label>컬럼 형식 <span class="seg colType2"><button data-v="str">문자 \'YYYYMMDD\'</button><button data-v="date">DATE</button></span></label></div>';
+     + '<label>컬럼 형식 <span class="seg colType2"><button data-v="str">문자 \'YYYYMMDD\'</button><button data-v="date">DATE</button><button data-v="rrn" title="주민번호(13자리, \'-\' 있어도 됨) 컬럼에서 7번째 자리로 출생 세기를 판단">주민번호</button></span></label>'
+     + '<label class="rrnOpt">성별 <span class="seg sexF2"><button data-v="all">전체</button><button data-v="M">남</button><button data-v="F">여</button></span></label>'
+     + '<label class="rrnOpt">구분 <span class="seg natF2"><button data-v="all">전체</button><button data-v="K">내국인</button><button data-v="F">외국인</button></span></label></div>';
   h += '<div class="code"><div class="h">SQL 조건 · ' + esc(label) + ' (기준일 ' + fmt(base) + ')<span class="r"><button class="sbtn" data-copy="bSql">복사</button></span></div><pre id="bSql">'
-     + esc(between(r)) + '</pre></div>';
+     + esc(birthSql(r)) + '</pre></div>';
   box.innerHTML = h;
+  showRrnOpts();
   const ci = box.querySelector('.colName2');
   ci.addEventListener('input', function(){
     st.col = this.value; document.querySelectorAll('.colName').forEach(function(o){ o.value = st.col; }); save();
-    $('bSql').textContent = between(r); renderTable();
+    $('bSql').textContent = birthSql(r); renderTable();
   });
   segInit(box.querySelector('.colType2'), st.ctype, function(v){
-    st.ctype = v; colTypeMarks.forEach(function(f){ f(v); }); save(); $('bSql').textContent = between(r); renderTable();
+    setCtype(v); colTypeMarks.forEach(function(f){ f(v); }); save(); renderAll();
   });
+  segInit(box.querySelector('.sexF2'), st.sexF, function(v){ st.sexF = v; sexFMarks.forEach(function(f){ f(v); }); save(); renderAll(); });
+  segInit(box.querySelector('.natF2'), st.natF, function(v){ st.natF = v; natFMarks.forEach(function(f){ f(v); }); save(); renderAll(); });
 }
 
 /* ---------- ③ 연령대별 표 ---------- */
@@ -657,10 +700,13 @@ function renderTable(){
     const fy = x.r.from.y, ty = x.r.to.y;
     return '<tr><td><b>' + x.label + '</b></td><td class="mono">' + fmt(x.r.from) + '</td><td class="mono">' + fmt(x.r.to) + '</td><td class="r num">' + x.r.days.toLocaleString() + '</td><td style="color:var(--mute)">' + (fy === ty ? fy + '년생' : fy + '~' + ty + '년생 일부') + '</td></tr>';
   }).join('');
-  const lines = ['CASE  -- ' + kname(st.kind) + ', 기준일 ' + fmt(base)];
+  const lines = (st.ctype === 'rrn' ? [RRN_NOTE] : []).concat(['CASE  -- ' + kname(st.kind) + ', 기준일 ' + fmt(base)]);
   rows.forEach(function(x){ lines.push("  WHEN " + between(x.r) + " THEN '" + x.label + "'"); });
   lines.push("  ELSE '범위 밖'", 'END AS AGE_GRP');
+  const f = digitFilter();
+  if (f) lines.push('', '-- WHERE 절에 함께 (' + filterLabel() + '):', 'AND ' + f);
   $('tSqlPre').textContent = lines.join('\n');
+  showRrnOpts();
 }
 $('tCopy').addEventListener('click', function(){
   const head = ['연령(대)', '생년월일(부터)', '생년월일(까지)', '일수', '구분', '기준일'];
