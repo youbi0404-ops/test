@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>신계약 지식포털</title>
+<style>
+:root{
+  --bg:#f4f5f7;--panel:#fff;--panel2:#f9fafb;--line:#dfe3e8;--text:#1c2430;--mute:#5d6877;
+  --accent:#2457d6;--accent-bg:#e8eefc;--hover:#eef1f5;--mark:#ffe58a;--on-accent:#fff;
+  --warn:#96500a;--warn-bg:#fdf1e0;--ok:#0b7650;--ok-bg:#e3f4ec;--bad:#b0243c;
+  --rule:#2457d6;--incident:#b0243c;--system:#0b727b;--routine:#96500a;--term:#7a35b0;--contact:#0b7650;
+  --mono:Consolas,"D2Coding","Courier New",monospace;
+  --sans:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  color-scheme:dark;
+  --bg:#14171c;--panel:#1b1f26;--panel2:#20252d;--line:#323a45;--text:#e3e7ec;--mute:#9aa4b2;
+  --accent:#7aa2ff;--accent-bg:#22304f;--hover:#262c36;--mark:#6b5600;--on-accent:#10141b;
+  --warn:#f0a34e;--warn-bg:#36291a;--ok:#4fcf9d;--ok-bg:#1a3229;--bad:#f27f95;
+  --rule:#7aa2ff;--incident:#f27f95;--system:#5fd3dc;--routine:#f0a34e;--term:#c58df5;--contact:#4fcf9d;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 var(--sans);word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{display:inline-block;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 13px;cursor:pointer;white-space:nowrap;color:var(--text)}
+button:hover,.btn:hover{background:var(--hover);text-decoration:none}
+.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.pri:hover{background:var(--accent);filter:brightness(1.1)}
+.danger{color:var(--bad)}
+input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 10px;width:100%}
+input[type=checkbox]{width:auto}
+textarea{resize:vertical;line-height:1.6}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+h1,h2,h3{line-height:1.35;margin:0}h1{font-size:25px}h2{font-size:18px}h3{font-size:15px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header{background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:9}
+.top{display:flex;align-items:center;gap:8px 20px;padding-top:10px;padding-bottom:10px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:17px;color:var(--text);white-space:nowrap}
+#q{flex:1 1 260px;width:auto;min-width:0;font-size:16px;padding:9px 14px}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav a{padding:5px 10px;border-radius:6px;color:var(--mute);white-space:nowrap}
+nav a:hover{background:var(--hover);text-decoration:none}nav a.on{color:var(--accent);background:var(--accent-bg);font-weight:600}
+.bar{padding-top:8px;padding-bottom:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
+#savebar{background:var(--warn-bg);border-top:1px solid var(--line)}#savebar span{flex:1 1 260px}
+#samplebar{background:var(--accent-bg);border-top:1px solid var(--line)}
+main{padding-top:26px!important;padding-bottom:70px!important}
+section{margin-bottom:36px}.sh{display:flex;align-items:baseline;gap:12px;margin-bottom:12px;flex-wrap:wrap}.sh small,.mute{color:var(--mute)}
+.flow{display:flex;overflow-x:auto;padding:2px 2px 8px}
+.flow a{flex:1 0 128px;background:var(--panel);border:1px solid var(--line);border-left-width:0;padding:13px 10px 13px 24px;color:var(--text);position:relative}
+.flow a:first-child{border-left-width:1px;border-radius:8px 0 0 8px;padding-left:16px}.flow a:last-child{border-radius:0 8px 8px 0}
+.flow a:not(:last-child)::after{content:"";position:absolute;right:-7px;top:calc(50% - 6px);width:12px;height:12px;background:inherit;border:1px solid var(--line);border-width:1px 1px 0 0;transform:rotate(45deg);z-index:1}
+.flow a:hover,.flow a.on{background:var(--accent-bg);text-decoration:none}
+.flow b{display:block;font-size:16px}.flow span{font-size:13px;color:var(--mute)}
+.situ{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:12px}
+.situ>a{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;color:var(--text)}
+.situ>a:hover{border-color:var(--accent);text-decoration:none}.situ>a b{display:block}.situ>a span{font-size:13.5px;color:var(--mute)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}.two>*{min-width:0}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.row{display:block;padding:12px 16px;color:var(--text);border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.row:hover{background:var(--hover);text-decoration:none}
+.row p{margin:2px 0 0;color:var(--mute);font-size:14px}.row .r1{display:flex;gap:9px;align-items:baseline;flex-wrap:wrap}.row b{font-size:15.5px}
+.ty{font-size:12.5px;font-weight:700;white-space:nowrap}
+.chip{font-size:12.5px;padding:1px 8px;border-radius:4px;background:var(--hover);color:var(--mute);white-space:nowrap}
+.chip.w{background:var(--warn-bg);color:var(--warn)}.chip.o{background:var(--ok-bg);color:var(--ok)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.filters a{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:3px 11px;color:var(--text);font-size:14px}
+.filters a.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.empty{background:var(--panel);border:1px dashed var(--line);border-radius:8px;padding:24px}
+mark{background:var(--mark);color:inherit;border-radius:2px}
+.doc{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:32px;align-items:start}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:26px 30px}
+.sheet h1{margin:5px 0 8px}.lead{font-size:16.5px;margin:0 0 6px}
+.fld{border-top:1px solid var(--line);margin-top:18px;padding-top:15px}.fld h2{font-size:15px;margin-bottom:5px}
+.fld.key{background:var(--accent-bg);border:0;border-radius:8px;padding:14px 18px}
+.body p{margin:0 0 6px}.body ul,.body ol{margin:3px 0 9px;padding-left:23px}.body li{margin:3px 0}
+code{font-family:var(--mono);font-size:.93em;background:var(--hover);padding:1px 5px;border-radius:4px}
+.scroll{overflow-x:auto}table{background:var(--panel);border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--panel2);font-weight:600}
+aside dl{margin:0 0 18px}aside dt{font-size:13px;color:var(--mute)}aside dd{margin:0 0 9px}aside .act{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+aside ul{list-style:none;margin:5px 0;padding:0}aside li{margin:6px 0;line-height:1.5}
+.form{max-width:800px}.form label.f{display:block;margin:0 0 16px}.form label.f>b{display:block;margin-bottom:4px}.form small{color:var(--mute);font-weight:400}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.checks{display:flex;gap:5px 16px;flex-wrap:wrap;margin-bottom:16px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.matrix td{text-align:center}.matrix td a{display:block}.matrix .z{color:var(--mute)}
+.cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.cal div{background:var(--panel);padding:10px 12px;font-size:14px;min-height:74px}.cal .now{background:var(--accent-bg)}.cal a{display:block;line-height:1.45;margin-top:4px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 18px;border-radius:8px;z-index:20;max-width:90vw}
+[hidden]{display:none!important}
+@media(max-width:800px){.doc,.two,.g2{grid-template-columns:minmax(0,1fr)}.sheet{padding:18px}header{position:static}#q{order:3;flex-basis:100%}}
+@media print{header,aside .act,.noprint{display:none!important}body{background:#fff}.doc{display:block}.sheet{border:0;padding:0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <a class="brand" href="#/">신계약 지식포털</a>
+    <input id="q" type="search" placeholder="증상, 화면명, 테이블명, 배치 ID, 용어로 검색" aria-label="지식 검색" autocomplete="off">
+    <nav id="nav"></nav>
+  </div>
+  <div id="savebar" hidden><div class="wrap bar"><span id="savemsg"></span><button class="pri" data-act="save">data.js에 저장</button><button data-act="discard">변경 취소</button></div></div>
+  <div id="samplebar" hidden><div class="wrap bar">지금 보이는 내용은 전부 가상 예시입니다. 실제 업무 기준으로 쓰지 마세요.</div></div>
+</header>
+<main id="main" class="wrap"></main>
+<script src="data.js"></script>
+<script>
+"use strict";
+/* ---------- 정의 ---------- */
+const STAGES=["설계","청약","심사","초회보험료","성립","증권발행","공통"];
+const TYPES={
+ rule:{n:"업무 규칙",p:"R",d:"규칙과 그 배경",f:[["rule","규칙","지켜야 하는 기준을 한 문장씩"],["exception","예외","규칙대로 안 되는 경우"],["why","이렇게 된 이유","언제, 누가, 왜 이렇게 정했는지. 후임자가 가장 궁금해합니다"],["source","근거","약관, 회의록, 공문 이름과 위치"]],key:"why"},
+ incident:{n:"장애·문의",p:"I",d:"증상부터 조치까지",f:[["symptom","증상","현업이 실제로 하는 말 그대로"],["check","확인 방법","1. 처럼 번호를 붙이면 순서로 보입니다"],["cause","원인",""],["action","조치",""],["escalate","해결이 안 되면","누구에게, 무엇을 들고 연락하는지"]],key:"action"},
+ system:{n:"시스템 정보",p:"S",d:"화면, 배치, 테이블, 연계",f:[["kind","구분","화면 / 배치 / 테이블 / 인터페이스"],["code","ID",""],["desc","하는 일",""],["deps","앞뒤 연관","선행 배치, 호출하는 화면 등"],["caution","주의할 점",""]],key:"caution"},
+ routine:{n:"정기 업무",p:"C",d:"일·월·연 단위 할 일",f:[["cycle","주기","매일 / 매월 / 매년"],["when","시기","예: 매월 마지막 영업일 18시 이후"],["steps","절차",""],["done","완료 확인","무엇을 보면 끝난 것인지"],["risk","놓치면 생기는 일",""]],key:"risk"},
+ term:{n:"용어집",p:"T",d:"용어, 약어, 코드값",f:[["meaning","뜻",""],["confuse","헷갈리기 쉬운 점",""],["codes","코드값","엑셀에서 붙여넣으면 표로 보입니다"]],key:"confuse"},
+ contact:{n:"연락·담당",p:"P",d:"어떤 일로 어디에 연락하는지",f:[["whenTo","이럴 때 연락",""],["how","연락 방법","개인 번호 대신 부서와 직책으로"],["prep","미리 준비할 것",""]],key:"prep"}
+};
+const HO={firstDay:"첫날",firstWeek:"첫 주",firstMonth:"첫 달"};
+const STALE=180;
+/* ---------- 상태 ---------- */
+const LS="nbkb:"+location.pathname;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const blank=()=>({rev:0,savedAt:"",leaveDate:"",items:[],synonyms:[],handover:{delegates:[],firstDay:[],firstWeek:[],firstMonth:[],projects:[]}});
+const loaded=!!window.KB_DATA;
+const BASE=Object.assign(blank(),window.KB_DATA||{});
+let DB=clone(BASE),dirty=false,formDirty=false,fileHandle=null,conflict=false,editing=false;
+const store={get(k){try{return localStorage.getItem(LS+k)}catch(e){return null}},set(k,v){try{localStorage.setItem(LS+k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(LS+k)}catch(e){}}};
+editing=store.get(":edit")==="1";
+try{const d=JSON.parse(store.get(":draft")||"null");if(d&&d.pending&&d.pending===BASE.rev)store.del(":draft");else if(d){DB=Object.assign(blank(),d.db);dirty=true;conflict=d.rev!==BASE.rev}}catch(e){}
+const byId=id=>DB.items.find(i=>i.id===id);
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const today=()=>ymd(new Date());
+const days=(a,b)=>Math.round((new Date(b+"T00:00")-new Date(a+"T00:00"))/864e5);
+const stale=i=>!i.verified||!(days(i.verified,today())<=STALE);
+let tt;function toast(m){document.querySelectorAll(".toast").forEach(e=>e.remove());const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=m;document.body.append(t);clearTimeout(tt);tt=setTimeout(()=>t.remove(),3500)}
+function touch(){dirty=true;if(!store.set(":draft",JSON.stringify({rev:BASE.rev,db:DB})))toast("임시 보관에 실패했습니다. 지금 data.js에 저장해 주세요.");chrome_()}
+/* ---------- 본문 표시 ---------- */
+function inline(s){return esc(s).replace(/\[\[([A-Z]\d+)\]\]/g,(m,id)=>{const i=byId(id);return i?`<a href="#/doc/${id}">${esc(i.title)}</a>`:m}).replace(/`([^`]+)`/g,"<code>$1</code>")}
+function rich(t){
+  const out=[];let list=null,tbl=null;
+  const flush=()=>{if(list){out.push(`<${list.t}${list.t==="ol"?` start="${list.s}"`:""}>${list.r.map(x=>`<li>${x}</li>`).join("")}</${list.t}>`);list=null}
+    if(tbl){out.push(`<div class="scroll"><table>${tbl.map((r,k)=>`<tr>${r.map(c=>k?`<td>${inline(c)}</td>`:`<th>${inline(c)}</th>`).join("")}</tr>`).join("")}</table></div>`);tbl=null}};
+  for(const l of String(t).replace(/\r/g,"").split("\n")){let m;
+    if(l.includes("\t")){if(!tbl){flush();tbl=[]}tbl.push(l.split("\t"));continue}
+    if(m=l.match(/^\s*[-•·]\s+(.*)/)){if(!list||list.t!=="ul"){flush();list={t:"ul",r:[]}}list.r.push(inline(m[1]));continue}
+    if(m=l.match(/^\s*(\d+)[.)]\s+(.*)/)){if(!list||list.t!=="ol"){flush();list={t:"ol",s:+m[1],r:[]}}list.r.push(inline(m[2]));continue}
+    flush();if(l.trim())out.push(`<p>${inline(l)}</p>`)}
+  flush();return `<div class="body">${out.join("")}</div>`}
+/* ---------- 검색 ---------- */
+const norm=s=>String(s||"").toLowerCase(),tight=s=>norm(s).replace(/\s+/g,"");
+const STOP=new Set("안 왜 때 좀 못 어떻게 어떡하지 어떡해 어떻게해 하나요 되나요 돼요 되요 뭐 뭔가요 뭐야 무엇 방법 있는데 안돼 안돼요 안됨 해야 누구 어디 언제 하는 하는법 경우 그리고 또는 할 수 있나요".split(" "));
+const strip=t=>{const s=t.replace(/(에서는|으로|에서|에게|까지|부터|이랑|하고|은|는|이|가|을|를|로|에|의|도|와|과|만)$/,"");return s.length>=2?s:t};
+function groups(){return DB.synonyms.concat(DB.items.filter(i=>i.type==="term").map(i=>[i.title,...(i.keywords||[])])).map(g=>g.map(tight).filter(Boolean))}
+function parseQ(q){
+  let ts=norm(q).split(/[\s,?!]+/).filter(Boolean);const f=ts.filter(t=>!STOP.has(t));if(f.length)ts=f;
+  const gs=groups();
+  return ts.map(t=>{const m=new Map([[t,1]]),s=strip(t);if(s!==t)m.set(s,.95);
+    gs.forEach(g=>{if(g.includes(t)||g.includes(s))g.forEach(x=>{if(!m.has(x))m.set(x,.6)})});
+    if(/^[가-힣]+$/.test(t)&&s===t&&t.length>=3){const p=t.slice(0,t.length>3?3:2);if(!m.has(p))m.set(p,.3)}
+    return[...m]})}
+function search(q){
+  const T=parseQ(q);if(!T.length)return{hits:[],words:[]};
+  const hits=[],full=tight(q);
+  for(const i of DB.items){
+    const F=[[i.title,10],[(i.keywords||[]).join(" "),8],[i.fields.code,10],[i.id,10],[i.fields.symptom,6],[i.summary,5],[(i.stages||[]).join(" ")+" "+TYPES[i.type].n,2],[Object.values(i.fields).join(" "),2]].map(([x,w])=>[tight(x),w]);
+    let sc=0,ok=0;
+    for(const vs of T){let b=0;for(const[v,k]of vs){let s=0;for(const[x,w]of F)if(x.includes(v))s+=w;b=Math.max(b,s*k)}if(b){ok++;sc+=b}}
+    if(ok<Math.ceil(T.length/2))continue;
+    sc*=ok/T.length;if(tight(i.title)===full)sc+=40;else if(full.length>1&&F[0][0].includes(full))sc+=15;
+    if((i.keywords||[]).some(k=>tight(k)===full))sc+=i.type==="term"?40:12;
+    hits.push({i,sc})}
+  hits.sort((a,b)=>b.sc-a.sc);const top=hits.length?hits[0].sc:0;
+  return{hits:hits.filter(h=>h.sc>=top*.15).map(h=>h.i),words:T.flat().map(x=>x[0]).filter(w=>w.length>1)}}
+function hl(s,ws){s=String(s||"");if(!ws||!ws.length)return esc(s);
+  const re=new RegExp("("+[...new Set(ws)].sort((a,b)=>b.length-a.length).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")","gi");
+  return s.split(re).map((x,k)=>k%2?`<mark>${esc(x)}</mark>`:esc(x)).join("")}
+/* ---------- 조각 ---------- */
+const ty=t=>`<span class="ty" style="color:var(--${t})">${TYPES[t].n}</span>`;
+const row=(i,ws)=>`<a class="row" href="#/doc/${i.id}"><span class="r1">${ty(i.type)}<b>${hl(i.title,ws)}</b>${i.priority?'<span class="chip o">필독</span>':""}${stale(i)?'<span class="chip w">확인 필요</span>':""}</span><p>${hl(i.summary,ws)}</p></a>`;
+const list=(a,ws,e)=>a.length?`<div class="list">${a.map(i=>row(i,ws)).join("")}</div>`:`<div class="empty">${e||"아직 등록된 지식이 없습니다."}</div>`;
+const flow=on=>`<div class="flow">${STAGES.slice(0,6).map(s=>`<a href="#/list/all/${encodeURIComponent(s)}" class="${on===s?"on":""}"><b>${s}</b><span>${DB.items.filter(i=>i.stages.includes(s)).length}건</span></a>`).join("")}</div>`;
+const head=(h,s)=>`<div class="sh"><h2>${h}</h2>${s?`<small>${s}</small>`:""}</div>`;
+/* ---------- 화면 ---------- */
+const V={
+ home(){
+  const pr=DB.items.filter(i=>i.priority),st=DB.items.filter(stale),rc=DB.items.slice().sort((a,b)=>(b.updated||"").localeCompare(a.updated||"")).slice(0,6);
+  return `<section>${head("신계약 업무 흐름","단계를 누르면 관련 지식이 모두 나옵니다")}${flow()}</section>
+  <section>${head("지금 어떤 상황인가요?")}<div class="situ">
+   <a href="#/list/incident"><b>장애나 문의가 들어왔다</b><span>증상별 확인 방법과 조치</span></a>
+   <a href="#/list/routine"><b>마감·정기 작업을 해야 한다</b><span>일·월·연 단위 절차</span></a>
+   <a href="#/list/rule"><b>왜 이렇게 되어 있는지 궁금하다</b><span>업무 규칙과 정해진 배경</span></a>
+   <a href="#/handover"><b>업무를 처음 맡았다</b><span>첫날, 첫 주, 첫 달에 볼 것</span></a></div></section>
+  <div class="two"><section>${head("먼저 읽을 것")}${list(pr)}</section><section>${head("최근 수정")}${list(rc)}</section></div>
+  <section>${head("종류별로 보기")}<div class="situ">${Object.keys(TYPES).map(t=>`<a href="#/list/${t}"><b style="color:var(--${t})">${TYPES[t].n} ${DB.items.filter(i=>i.type===t).length}</b><span>${TYPES[t].d}</span></a>`).join("")}</div></section>
+  ${st.length?`<p class="mute">확인한 지 ${STALE}일이 넘은 지식이 ${st.length}건 있습니다. <a href="#/list/stale">목록 보기</a></p>`:""}`},
+ list(t="all",s=""){
+  if(t!=="stale"&&!TYPES[t])t="all";
+  let a=DB.items.filter(i=>(t==="all"||(t==="stale"?stale(i):i.type===t))&&(!s||i.stages.includes(s)));
+  a.sort((x,y)=>(y.priority?1:0)-(x.priority?1:0)||x.title.localeCompare(y.title,"ko"));
+  const u=(a,b)=>`#/list/${a}${b?"/"+encodeURIComponent(b):""}`;
+  return `<h1>${s?esc(s)+" ":""}${t==="all"?"지식 전체":t==="stale"?"확인 필요":TYPES[t].n}</h1>
+  <div class="filters" aria-label="종류">${[["all","전체"],...Object.entries(TYPES).map(([k,v])=>[k,v.n]),["stale","확인 필요"]].map(([k,n])=>`<a href="${u(k,s)}" class="${k===t?"on":""}">${n}</a>`).join("")}</div>
+  <div class="filters" aria-label="단계">${["",...STAGES].map(x=>`<a href="${u(t,x)}" class="${x===s?"on":""}">${x||"모든 단계"}</a>`).join("")}</div>
+  <p class="mute">${a.length}건</p>${list(a,null,"이 조건에 맞는 지식이 아직 없습니다."+(editing&&TYPES[t]?` <a href="#/new/${t}">새로 등록하기</a>`:""))}`},
+ search(q=""){
+  const r=search(q);
+  return `<h1>‘${esc(q)}’ 검색 결과 ${r.hits.length}건</h1><div style="margin-top:14px">${r.hits.length?list(r.hits,r.words):`<div class="empty"><b>찾는 내용이 없습니다.</b><p>화면명이나 업무용어처럼 짧은 단어로 다시 검색해 보세요. 그래도 없으면 아래 문구를 복사해 담당자에게 보내 주세요.</p></div>`}</div>
+  <p class="mute noprint" style="margin-top:16px">원하는 답이 없나요? <button data-act="ask" data-q="${esc(q)}">지식 등록 요청 문구 복사</button></p>`},
+ doc(id){
+  const i=byId(id);if(!i)return `<div class="empty">없는 지식입니다: ${esc(id)}. <a href="#/list/all">전체 목록 보기</a></div>`;
+  const T=TYPES[i.type],back=DB.items.filter(x=>x.id!==id&&((x.related||[]).includes(id)||JSON.stringify(x.fields).includes(`[[${id}]]`)));
+  const rel=[...new Set([...(i.related||[]).map(byId).filter(Boolean),...back])];
+  return `<div class="doc"><article class="sheet">${ty(i.type)}<h1>${esc(i.title)}</h1><p class="lead">${esc(i.summary)}</p>
+   ${stale(i)?`<p><span class="chip w">마지막 확인이 ${STALE}일을 넘었습니다. 그대로 적용하기 전에 확인하세요.</span></p>`:""}
+   ${T.f.filter(([k])=>i.fields[k]).map(([k,n])=>`<div class="fld ${k===T.key?"key":""}"><h2>${n}</h2>${rich(i.fields[k])}</div>`).join("")}</article>
+  <aside><div class="act">${editing?`<a class="btn pri" href="#/edit/${id}">수정</a><button data-act="verify" data-id="${id}">오늘 확인함</button><button class="danger" data-act="del" data-id="${id}">삭제</button>`:""}<button data-act="print">인쇄</button></div>
+   <dl><dt>업무 단계</dt><dd>${i.stages.map(s=>`<a href="#/list/all/${encodeURIComponent(s)}">${esc(s)}</a>`).join(", ")||"미지정"}</dd><dt>담당</dt><dd>${esc(i.owner||"미지정")}</dd><dt>마지막 확인</dt><dd>${esc(i.verified||"없음")}</dd><dt>문서 번호</dt><dd>${id}</dd>${(i.keywords||[]).length?`<dt>검색어</dt><dd>${i.keywords.map(k=>`<a href="#/search/${encodeURIComponent(k)}">${esc(k)}</a>`).join(", ")}</dd>`:""}</dl>
+   ${rel.length?`<h3>함께 볼 지식</h3><ul>${rel.map(x=>`<li>${ty(x.type)}<br><a href="#/doc/${x.id}">${esc(x.title)}</a></li>`).join("")}</ul>`:""}</aside></div>`},
+ handover(){
+  const h=DB.handover,m=new Date().getMonth()+1,rt=DB.items.filter(i=>i.type==="routine");
+  const li=a=>a.length?`<ul>${a.map(x=>`<li>${inline(x)}</li>`).join("")}</ul>`:'<p class="mute">아직 내용이 없습니다.</p>';
+  const tb=(hd,rs)=>rs.length?`<div class="scroll"><table><tr>${hd.map(x=>`<th>${x}</th>`).join("")}</tr>${rs.map(r=>`<tr>${hd.map((_,k)=>`<td>${inline(r[k]||"")}</td>`).join("")}</tr>`).join("")}</table></div>`:'<p class="mute">아직 내용이 없습니다.</p>';
+  return `<div class="sh"><h1>인수인계</h1>${DB.leaveDate?`<small>휴직 시작 예정 ${esc(DB.leaveDate)}</small>`:""}${editing?'<a class="btn" href="#/handover-edit">수정</a>':""}<button class="noprint" data-act="print">인쇄</button></div>
+  <section style="margin-top:20px"><div class="situ">${Object.entries(HO).map(([k,n])=>`<div class="sheet" style="padding:16px 20px"><h2>${n}</h2><div class="body">${li(h[k])}</div></div>`).join("")}</div></section>
+  <section>${head("업무별 대행자","막히면 이 순서로 물어보세요")}${tb(["업무","주 대행","부 대행","비고"],h.delegates)}</section>
+  <section>${head("진행 중인 과제")}${tb(["과제","현재 상태","다음 할 일","기한"],h.projects)}</section>
+  <section>${head("연간 일정","정기 업무에 적은 해당 월이 자동으로 표시됩니다")}<div class="cal">${Array.from({length:12},(_,k)=>k+1).map(n=>`<div class="${n===m?"now":""}"><b>${n}월${n===m?" (이번 달)":""}</b>${rt.filter(i=>(i.months||[]).includes(n)).map(i=>`<a href="#/doc/${i.id}">${esc(i.title)}</a>`).join("")}</div>`).join("")}</div></section>
+  <section>${head("매일·매월 반복하는 일")}${list(rt.filter(i=>!(i.months||[]).length))}</section>`},
+ "handover-edit"(){
+  const h=DB.handover;
+  const ta=(n,l,hint,v)=>`<label class="f"><b>${l}</b><small>${hint}</small><textarea name="${n}" rows="5">${esc(v)}</textarea></label>`;
+  return `<h1>인수인계 수정</h1><form class="form" data-form="handover" style="margin-top:16px"><label class="f"><b>휴직 시작 예정일</b><input type="date" name="leaveDate" value="${esc(DB.leaveDate)}"></label>
+  ${Object.entries(HO).map(([k,n])=>ta(k,n+"에 할 일","한 줄에 하나씩. [[I1]]처럼 문서 번호를 쓰면 링크가 됩니다",h[k].join("\n"))).join("")}
+  ${ta("delegates","업무별 대행자","업무 | 주 대행 | 부 대행 | 비고",h.delegates.map(r=>r.join(" | ")).join("\n"))}
+  ${ta("projects","진행 중인 과제","과제 | 현재 상태 | 다음 할 일 | 기한",h.projects.map(r=>r.join(" | ")).join("\n"))}
+  <div class="btns"><button class="pri">적용</button><a class="btn" href="#/handover">취소</a></div></form>`},
+ edit(id){const i=byId(id);return i?form(i):V.doc(id)},
+ new(t,g){if(!TYPES[t])return `<h1>무엇을 등록할까요?</h1><div class="situ" style="margin-top:16px">${Object.entries(TYPES).map(([k,v])=>`<a href="#/new/${k}"><b style="color:var(--${k})">${v.n}</b><span>${v.d}</span></a>`).join("")}</div><p>엑셀에 정리해 둔 목록은 <a href="#/import">한꺼번에 가져올 수 있습니다</a>.</p>`;
+  return form({id:"",type:t,title:"",stages:STAGES.includes(g)?[g]:[],keywords:[],summary:"",fields:{},owner:"",verified:today(),related:[]})},
+ import(){return `<h1>엑셀에서 가져오기</h1><ol><li>종류를 고르고 양식을 복사해 빈 엑셀에 붙여넣습니다.</li><li>한 행에 지식 하나씩 채웁니다. 제목만 있어도 등록됩니다.</li><li>제목 행까지 선택해 복사한 뒤 아래에 붙여넣습니다.</li></ol>
+  <form class="form" data-form="import"><label class="f"><b>종류</b><select name="type">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join("")}</select></label>
+  <div class="btns"><button type="button" data-act="tpl">양식 복사</button></div>
+  <label class="f"><b>붙여넣기</b><textarea name="tsv" rows="9" placeholder="엑셀에서 복사한 내용을 여기에 붙여넣으세요"></textarea></label>
+  <div id="prev"></div><div class="btns"><button class="pri">가져오기</button></div></form>
+  <section style="margin-top:30px"><h2>한글 문서와 메일은</h2><p>문서를 통째로 옮기지 말고, 질문 하나에 답이 되는 부분만 새 지식으로 등록하세요. 본문을 복사해 입력칸에 붙여넣으면 되고, 표는 엑셀을 한 번 거쳐 붙여넣으면 표로 보입니다. 원본 위치는 근거에 적어 두세요.</p></section>`},
+ fill(){
+  const n=DB.items.length,s=DB.leaveDate?days(today(),DB.leaveDate):null,ex=DB.items.filter(i=>i.sample).length,st=DB.items.filter(stale);
+  const noKey=DB.items.filter(i=>!i.fields[TYPES[i.type].key]);
+  return `<h1>채우기 현황</h1><p>등록된 지식 ${n}건${ex?` (이 중 가상 예시 ${ex}건)`:""}${s>0?`, 휴직까지 ${s}일 남았습니다.`:"."}</p>
+  <div class="btns" style="margin-bottom:30px"><a class="btn pri" href="#/new">새 지식 등록</a><a class="btn" href="#/import">엑셀에서 가져오기</a><button data-act="backup">백업 내려받기</button>${ex?'<button class="danger" data-act="clear">가상 예시 모두 지우기</button>':""}</div>
+  <section>${head("단계별 빈 곳","0을 누르면 바로 등록할 수 있습니다")}<div class="scroll"><table class="matrix"><tr><th>단계</th>${Object.values(TYPES).map(t=>`<th>${t.n}</th>`).join("")}</tr>${STAGES.map(g=>`<tr><th>${g}</th>${Object.keys(TYPES).map(t=>{const c=DB.items.filter(i=>i.type===t&&i.stages.includes(g)).length;return `<td><a class="${c?"":"z"}" href="${c?`#/list/${t}/${encodeURIComponent(g)}`:`#/new/${t}/${encodeURIComponent(g)}`}">${c}</a></td>`}).join("")}</tr>`).join("")}</table></div></section>
+  <div class="two"><section>${head("핵심 항목이 빈 지식","이유, 조치, 주의점 등")}${list(noKey,null,"빈 항목이 없습니다.")}</section><section>${head("확인 필요",STALE+"일 경과")}${list(st,null,"모두 최근에 확인했습니다.")}</section></div>
+  <section>${head("검색 동의어")}<form class="form" data-form="syn"><label class="f"><small>같은 뜻으로 쓰는 말을 쉼표로 이어 한 줄에 한 묶음씩 적습니다. 용어집의 검색어는 자동으로 포함됩니다.</small><textarea name="syn" rows="6">${esc(DB.synonyms.map(g=>g.join(", ")).join("\n"))}</textarea></label><button>동의어 적용</button></form></section>`}
+};
+function form(i){const T=TYPES[i.type];
+ return `<h1>${i.id?"지식 수정":"새 "+T.n}</h1><form class="form" data-form="item" data-id="${i.id}" data-type="${i.type}" style="margin-top:16px">
+ <label class="f"><b>제목</b><small>후임자가 물어볼 말로 적으면 잘 찾아집니다</small><input name="title" required value="${esc(i.title)}"></label>
+ <label class="f"><b>한 줄 요약</b><input name="summary" value="${esc(i.summary)}"></label>
+ <b>업무 단계</b><div class="checks">${STAGES.map(s=>`<label><input type="checkbox" name="stages" value="${s}" ${i.stages.includes(s)?"checked":""}> ${s}</label>`).join("")}</div>
+ ${T.f.map(([k,n,h])=>`<label class="f"><b>${n}</b>${h?`<small>${h}</small>`:""}${["kind","code","cycle","when"].includes(k)?`<input name="f_${k}" value="${esc(i.fields[k])}">`:`<textarea name="f_${k}" rows="4">${esc(i.fields[k])}</textarea>`}</label>`).join("")}
+ ${i.type==="routine"?`<label class="f"><b>해당 월</b><small>특정 월에만 하면 숫자로 적습니다. 예: 3, 9. 매월이면 비워 두세요</small><input name="months" value="${esc((i.months||[]).join(", "))}"></label>`:""}
+ <label class="f"><b>검색어</b><small>쉼표로 구분. 현업이 부르는 다른 이름, 에러 문구, 약어</small><input name="keywords" value="${esc((i.keywords||[]).join(", "))}"></label>
+ <label class="f"><b>함께 볼 문서 번호</b><small>쉼표로 구분. 예: R1, I2</small><input name="related" value="${esc((i.related||[]).join(", "))}"></label>
+ <div class="g2"><label class="f"><b>담당</b><input name="owner" value="${esc(i.owner)}"></label><label class="f"><b>마지막 확인일</b><input type="date" name="verified" value="${esc(i.verified)}"></label></div>
+ <div class="checks"><label><input type="checkbox" name="priority" ${i.priority?"checked":""}> 필독으로 표시 (첫 화면에 나옵니다)</label></div>
+ <div class="btns"><button class="pri">적용</button><a class="btn" href="${i.id?"#/doc/"+i.id:"#/fill"}">취소</a></div></form>`}
+/* ---------- 라우팅 ---------- */
+const EDITONLY=["edit","new","import","fill","handover-edit"];
+let cur=location.hash;
+function route(){
+ const p=location.hash.replace(/^#\/?/,"").split("/").map(x=>{try{return decodeURIComponent(x)}catch(e){return x}});
+ let v=p[0]||"home";if(!Object.hasOwn(V,v))v="home";
+ formDirty=false;cur=location.hash;
+ $("#main").innerHTML=EDITONLY.includes(v)&&!editing?'<div class="empty">편집 모드에서만 볼 수 있습니다. <button data-act="mode">편집 모드 켜기</button></div>':V[v](...p.slice(1));
+ if(document.activeElement!==$("#q"))$("#q").value=v==="search"?p[1]||"":"";
+ chrome_(v)}
+let curV="home";
+function chrome_(v){curV=v||curV;
+ const N=[["#/list/all","전체 목록",["list","doc"]],["#/handover","인수인계",["handover","handover-edit"]]];if(editing)N.push(["#/fill","채우기",["fill","new","edit","import"]]);
+ $("#nav").innerHTML=N.map(([h,n,a])=>`<a href="${h}" class="${a.includes(curV)?"on":""}">${n}</a>`).join("")+`<button data-act="mode" aria-pressed="${editing}">${editing?"편집 끝내기":"편집"}</button>`;
+ $("#savebar").hidden=!dirty;
+ $("#savemsg").textContent=conflict?"이 PC에 저장하지 않은 변경이 있는데, 그 사이 data.js도 바뀌었습니다. 지금 저장하면 새 data.js 내용을 덮어씁니다.":"저장하지 않은 변경이 있습니다. 지금은 이 PC에서만 보입니다.";
+ $("#samplebar").hidden=!DB.items.some(i=>i.sample)}
+window.addEventListener("hashchange",()=>{if(location.hash===cur)return;
+ if(formDirty&&!confirm("입력 중인 내용이 사라집니다. 이동할까요?")){history.replaceState(null,"",cur||"#/");$("#q").value="";return}
+ const was=cur;route();if(!(location.hash.startsWith("#/search")&&was.startsWith("#/search")))scrollTo(0,0)});
+window.addEventListener("beforeunload",e=>{if(formDirty)e.preventDefault()});
+$("#q").addEventListener("input",e=>{const q=e.target.value.trim();const h=q?"#/search/"+encodeURIComponent(q):"#/";
+ if(location.hash.startsWith("#/search"))location.replace(h);else if(q)location.hash=h});
+$("#q").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){const a=$("#main .row");if(a)a.focus()}});
+document.addEventListener("keydown",e=>{if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();$("#q").focus()}});
+/* ---------- 저장 ---------- */
+const fileText=db=>"window.KB_DATA = "+JSON.stringify(db,null,1).replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029")+";\n";
+function download(name,text){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([text],{type:"text/javascript"}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+async function save(){
+ if(formDirty){toast("입력 중인 내용을 먼저 적용해 주세요.");return}
+ if(conflict&&!confirm("data.js가 다른 곳에서 바뀌었습니다. 그래도 이 PC의 내용으로 덮어쓸까요?"))return;
+ const next=clone(DB);next.rev=Date.now();next.savedAt=today();const text=fileText(next);let direct=false;
+ if(window.showSaveFilePicker){try{
+   if(!fileHandle)fileHandle=await showSaveFilePicker({suggestedName:"data.js",types:[{description:"지식 데이터",accept:{"text/javascript":[".js"]}}]});
+   const w=await fileHandle.createWritable();await w.write(text);await w.close();direct=true}
+  catch(e){fileHandle=null;if(e.name==="AbortError")return}}
+ if(direct){DB=next;BASE.rev=next.rev;Object.assign(BASE,clone(next));dirty=false;conflict=false;store.del(":draft");chrome_();toast("저장했습니다. 다른 사람은 새로고침하면 보입니다.")}
+ else{download("data.js",text);store.set(":draft",JSON.stringify({rev:BASE.rev,db:DB,pending:next.rev}));toast("data.js를 내려받았습니다. index.html과 같은 폴더의 data.js를 이 파일로 바꾼 뒤 새로고침하세요.")}}
+async function copy(t,m){try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement("textarea");x.value=t;document.body.append(x);x.select();document.execCommand("copy");x.remove()}toast(m)}
+/* 민감정보로 보이는 글자 */
+function risky(t){const r=[];
+ if(/\b\d{6}\s*-\s*[1-8]\d{6}\b/.test(t))r.push("주민등록번호");if(/\b01[016789][-. ]?\d{3,4}[-. ]?\d{4}\b/.test(t))r.push("휴대전화 번호");
+ if(/\b(?:\d{1,3}\.){3}\d{1,3}\b/.test(t))r.push("IP 주소");if(/(비밀번호|패스워드|password|passwd|pwd)\s*[:=]\s*\S+/i.test(t))r.push("비밀번호");if(/\b\d{4}-\d{4}-\d{4}-\d{4}\b/.test(t))r.push("카드번호");return r}
+const okRisk=t=>{const r=risky(t);return !r.length||confirm(r.join(", ")+"(으)로 보이는 내용이 있습니다. 여러 사람이 보는 페이지이니 지우는 것이 안전합니다. 그대로 등록할까요?")};
+const nextId=t=>{const p=TYPES[t].p;return p+(Math.max(0,...DB.items.filter(i=>i.id[0]===p).map(i=>+i.id.slice(1)||0))+1)};
+const csv=s=>String(s||"").split(/[,\n;]/).map(x=>x.trim()).filter(Boolean);
+const mons=s=>[...new Set((String(s||"").match(/\d+/g)||[]).map(Number).filter(n=>n>=1&&n<=12))];
+/* 엑셀 붙여넣기: 셀 안 줄바꿈은 따옴표로 감싸져 온다 */
+function tsv(t){const R=[[]];let c="",q=false;t=t.replace(/\r\n?/g,"\n");
+ for(let k=0;k<t.length;k++){const h=t[k];if(q){if(h==='"'){if(t[k+1]==='"'){c+='"';k++}else q=false}else c+=h}
+  else if(h==='"'&&c==="")q=true;else if(h==="\t"){R.at(-1).push(c);c=""}else if(h==="\n"){R.at(-1).push(c);c="";R.push([])}else c+=h}
+ R.at(-1).push(c);return R.map(r=>r.map(x=>x.trim())).filter(r=>r.some(Boolean))}
+const cols=t=>["제목","한 줄 요약","업무 단계",...TYPES[t].f.map(f=>f[1]),...(t==="routine"?["해당 월"]:[]),"검색어","담당"];
+function parseImport(t,text){const R=tsv(text);if(!R.length)return{items:[],err:"붙여넣은 내용이 없습니다."};
+ const H=R[0],C=cols(t),ig=H.filter(h=>h&&!C.includes(h));if(!H.includes("제목"))return{items:[],err:"첫 행에 ‘제목’ 열이 없습니다. 양식의 제목 행까지 함께 복사해 주세요."};
+ const g=(r,n)=>{const k=H.indexOf(n);return k<0?"":r[k]||""};let skip=0;const items=[];
+ for(const r of R.slice(1)){if(!g(r,"제목")){skip++;continue}
+  const i={type:t,title:g(r,"제목"),summary:g(r,"한 줄 요약"),stages:csv(g(r,"업무 단계")).filter(s=>STAGES.includes(s)),keywords:csv(g(r,"검색어")),owner:g(r,"담당"),fields:{},related:[],verified:"",updated:today()};
+  TYPES[t].f.forEach(([k,n])=>{const v=g(r,n);if(v)i.fields[k]=v});if(t==="routine")i.months=mons(g(r,"해당 월"));items.push(i)}
+ return{items,ig,skip}}
+/* ---------- 동작 ---------- */
+const ACT={
+ mode(){if(formDirty&&!confirm("입력 중인 내용이 사라집니다. 편집을 끝낼까요?"))return;editing=!editing;store.set(":edit",editing?"1":"0");route()},
+ save,print(){window.print()},
+ discard(){if(!confirm("저장하지 않은 변경을 모두 버리고 data.js 내용으로 되돌릴까요?"))return;DB=clone(BASE);dirty=conflict=false;store.del(":draft");route()},
+ ask(b){copy(`[신계약 지식포털 등록 요청]\n검색한 말: ${b.dataset.q}\n알고 싶은 내용: \n필요한 이유: `,"요청 문구를 복사했습니다.")},
+ verify(b){const i=byId(b.dataset.id);i.verified=today();touch();route()},
+ del(b){const i=byId(b.dataset.id);if(!confirm(`‘${i.title}’을(를) 삭제할까요?`))return;DB.items=DB.items.filter(x=>x!==i);DB.items.forEach(x=>x.related=(x.related||[]).filter(r=>r!==i.id));touch();location.hash="#/list/"+i.type},
+ clear(){if(!confirm("가상 예시 지식과 예시 인수인계 내용을 모두 지웁니다. 직접 등록한 지식은 남습니다. 계속할까요?"))return;DB.items=DB.items.filter(i=>!i.sample);if(DB.handover.sample)DB.handover=blank().handover;touch();route()},
+ backup(){download(`data-백업-${today()}.js`,fileText(DB))},
+ tpl(){copy(cols($("[name=type]").value).join("\t"),"양식을 복사했습니다. 엑셀 첫 행에 붙여넣으세요.")}};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b)ACT[b.dataset.act](b)});
+document.addEventListener("input",e=>{const f=e.target.closest("[data-form]");if(!f)return;formDirty=true;
+ if(f.dataset.form==="import"){const r=parseImport(f.type.value,f.tsv.value);$("#prev").innerHTML=!f.tsv.value.trim()?"":r.err?`<p class="danger">${r.err}</p>`:`<p><b>${r.items.length}건을 가져옵니다.</b>${r.skip?` 제목이 없는 ${r.skip}행은 건너뜁니다.`:""}${r.ig.length?` 알 수 없는 열은 제외합니다: ${esc(r.ig.join(", "))}`:""}</p><ul>${r.items.slice(0,5).map(i=>`<li>${esc(i.title)}</li>`).join("")}</ul>`}});
+document.addEventListener("submit",e=>{e.preventDefault();const f=e.target,d=new FormData(f),k=f.dataset.form,lines=n=>d.get(n).split("\n").map(x=>x.trim()).filter(Boolean);
+ if(!okRisk([...d.values()].join("\n")))return;
+ if(k==="item"){const old=byId(f.dataset.id),t=f.dataset.type,i=old||{id:nextId(t),type:t};
+  Object.assign(i,{title:d.get("title").trim(),summary:d.get("summary").trim(),stages:d.getAll("stages"),keywords:csv(d.get("keywords")),related:csv(d.get("related").toUpperCase()).filter(x=>x!==i.id),owner:d.get("owner").trim(),verified:d.get("verified"),updated:today(),priority:!!d.get("priority"),fields:{}});
+  TYPES[t].f.forEach(([n])=>{const v=d.get("f_"+n).trim();if(v)i.fields[n]=v});if(t==="routine")i.months=mons(d.get("months"));
+  if(!old)DB.items.push(i);formDirty=false;touch();location.hash="#/doc/"+i.id}
+ if(k==="handover"){const h=DB.handover,rows=n=>lines(n).map(l=>l.split(/[|\t]/).map(x=>x.trim()));DB.leaveDate=d.get("leaveDate");Object.keys(HO).forEach(n=>h[n]=lines(n));h.delegates=rows("delegates");h.projects=rows("projects");delete h.sample;formDirty=false;touch();location.hash="#/handover"}
+ if(k==="syn"){DB.synonyms=lines("syn").map(csv).filter(g=>g.length>1);formDirty=false;touch();toast("동의어를 적용했습니다.")}
+ if(k==="import"){const r=parseImport(d.get("type"),d.get("tsv"));if(r.err||!r.items.length){toast(r.err||"가져올 행이 없습니다.");return}
+  r.items.forEach(i=>{i.id=nextId(i.type);DB.items.push(i)});formDirty=false;touch();toast(r.items.length+"건을 가져왔습니다. 내용을 확인한 뒤 ‘오늘 확인함’을 눌러 주세요.");location.hash="#/list/"+d.get("type")}});
+route();
+if(!loaded)$("#main").insertAdjacentHTML("afterbegin",'<p class="chip w" style="white-space:normal">data.js를 읽지 못했습니다. index.html과 같은 폴더에 있는지 확인해 주세요. 이 상태로 저장하면 빈 내용으로 덮어쓸 수 있습니다.</p>');
+</script>
+</body>
+</html>
