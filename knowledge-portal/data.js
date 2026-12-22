@@ -1,5 +1,139 @@
 window.KB_DATA = {
- "rev": 1,
+ "rev": 2,
+ "categories": [
+  {
+   "name": "청약",
+   "flow": true,
+   "subs": [
+    "전자청약",
+    "서면청약",
+    "고지·서명",
+    "철회·반송"
+   ],
+   "words": [
+    "설계",
+    "자필서명"
+   ]
+  },
+  {
+   "name": "진단",
+   "flow": true,
+   "subs": [
+    "대상 선정",
+    "진단 의뢰",
+    "결과 수신"
+   ],
+   "words": [
+    "건강검진",
+    "병원"
+   ]
+  },
+  {
+   "name": "적부",
+   "flow": true,
+   "subs": [
+    "대상 선정",
+    "적부 의뢰",
+    "결과 처리"
+   ],
+   "words": [
+    "적부조사",
+    "방문조사"
+   ]
+  },
+  {
+   "name": "심사",
+   "flow": true,
+   "subs": [
+    "자동심사",
+    "수기심사",
+    "조건부 인수"
+   ],
+   "words": [
+    "언더라이팅",
+    "승낙"
+   ]
+  },
+  {
+   "name": "청약보험료",
+   "flow": true,
+   "subs": [
+    "보험료 산출",
+    "입금·수납",
+    "환급"
+   ],
+   "words": [
+    "초회보험료",
+    "초회",
+    "미입금",
+    "요율",
+    "출금"
+   ]
+  },
+  {
+   "name": "보험증권",
+   "flow": true,
+   "subs": [
+    "발행",
+    "재발행",
+    "전자증권"
+   ],
+   "words": [
+    "증권"
+   ]
+  },
+  {
+   "name": "정책보험",
+   "flow": false,
+   "subs": [],
+   "words": []
+  },
+  {
+   "name": "신용정보원",
+   "flow": false,
+   "subs": [
+    "조회",
+    "정보 등록",
+    "오류 재전송"
+   ],
+   "words": [
+    "신정원"
+   ]
+  },
+  {
+   "name": "코드관리",
+   "flow": false,
+   "subs": [],
+   "words": [
+    "공통코드",
+    "코드값"
+   ]
+  },
+  {
+   "name": "배치",
+   "flow": false,
+   "subs": [
+    "일배치",
+    "월배치"
+   ],
+   "words": [
+    "재실행"
+   ]
+  },
+  {
+   "name": "인터페이스",
+   "flow": false,
+   "subs": [
+    "대내 연계",
+    "대외 연계"
+   ],
+   "words": [
+    "전문",
+    "EAI",
+    "FEP"
+   ]
+  }
+ ],
  "savedAt": "2026-12-22",
  "leaveDate": "2027-03-01",
  "items": [
@@ -9,8 +143,8 @@ window.KB_DATA = {
    "title": "청약이 심사로 넘어가지 않아요",
    "summary": "서류 상태가 미완료이거나 심사 연계 배치가 밀린 경우가 대부분입니다.",
    "stages": [
-    "청약",
-    "심사"
+    "심사",
+    "배치"
    ],
    "fields": {
     "symptom": "- 설계사: \"청약 다 했는데 심사 목록에 안 보여요\"\n- 청약 상태가 '접수완료'에서 멈춰 있음",
@@ -33,7 +167,10 @@ window.KB_DATA = {
    "verified": "2026-12-18",
    "updated": "2026-12-18",
    "priority": true,
-   "sample": true
+   "sample": true,
+   "subs": [
+    "배치/일배치"
+   ]
   },
   {
    "id": "I2",
@@ -41,7 +178,8 @@ window.KB_DATA = {
    "title": "초회보험료를 냈는데 미입금으로 보여요",
    "summary": "수납 결과가 아직 반영되지 않았거나 금액이 서로 다른 경우입니다.",
    "stages": [
-    "초회보험료"
+    "청약보험료",
+    "인터페이스"
    ],
    "fields": {
     "symptom": "- 고객 계좌에서는 출금됐는데 청약 화면은 '미입금'\n- 고객센터로 같은 문의가 몰림",
@@ -64,7 +202,10 @@ window.KB_DATA = {
    "verified": "2026-12-01",
    "updated": "2026-12-15",
    "priority": true,
-   "sample": true
+   "sample": true,
+   "subs": [
+    "청약보험료/입금·수납"
+   ]
   },
   {
    "id": "I3",
@@ -72,7 +213,7 @@ window.KB_DATA = {
    "title": "증권이 발행되지 않거나 두 번 나갔어요",
    "summary": "재발행하기 전에 발행 이력부터 확인해야 합니다.",
    "stages": [
-    "증권발행"
+    "보험증권"
    ],
    "fields": {
     "symptom": "- 성립된 계약인데 증권이 도착하지 않음\n- 같은 증권이 두 번 발송됨",
@@ -94,7 +235,11 @@ window.KB_DATA = {
    "verified": "2026-12-01",
    "updated": "2026-12-01",
    "priority": false,
-   "sample": true
+   "sample": true,
+   "subs": [
+    "보험증권/발행",
+    "보험증권/재발행"
+   ]
   },
   {
    "id": "I4",
@@ -102,7 +247,7 @@ window.KB_DATA = {
    "title": "설계 화면에서 보험료 계산이 안 돼요",
    "summary": "신상품 오픈 직후라면 요율 반영 누락을 먼저 의심합니다.",
    "stages": [
-    "설계"
+    "청약보험료"
    ],
    "fields": {
     "symptom": "- 특정 상품에서만 계산 오류 메시지가 나옴",
@@ -122,7 +267,10 @@ window.KB_DATA = {
    "verified": "2026-12-01",
    "updated": "2026-12-01",
    "priority": false,
-   "sample": true
+   "sample": true,
+   "subs": [
+    "청약보험료/보험료 산출"
+   ]
   },
   {
    "id": "R1",
@@ -130,8 +278,7 @@ window.KB_DATA = {
    "title": "청약철회 기간은 어떻게 계산하나요",
    "summary": "증권을 받은 날부터 15일 이내이며, 청약일부터 30일이 지나면 할 수 없습니다.",
    "stages": [
-    "증권발행",
-    "공통"
+    "청약"
    ],
    "fields": {
     "rule": "- 증권을 받은 날부터 15일 이내에 철회할 수 있습니다.\n- 청약한 날부터 30일이 지나면 철회할 수 없습니다.",
@@ -153,7 +300,10 @@ window.KB_DATA = {
    "verified": "2026-12-01",
    "updated": "2026-12-01",
    "priority": true,
-   "sample": true
+   "sample": true,
+   "subs": [
+    "청약/철회·반송"
+   ]
   },
   {
    "id": "R2",
@@ -182,7 +332,10 @@ window.KB_DATA = {
    "verified": "2026-12-01",
    "updated": "2026-12-01",
    "priority": false,
-   "sample": true
+   "sample": true,
+   "subs": [
+    "청약/철회·반송"
+   ]
   },
   {
    "id": "R3",
@@ -190,8 +343,7 @@ window.KB_DATA = {
    "title": "보장은 언제부터 시작되나요",
    "summary": "회사가 승낙하면 초회보험료를 받은 때부터 보장합니다.",
    "stages": [
-    "초회보험료",
-    "성립"
+    "청약보험료"
    ],
    "fields": {
     "rule": "청약을 승낙하면 초회보험료를 받은 때부터 보장이 시작됩니다.",
@@ -212,7 +364,8 @@ window.KB_DATA = {
    "verified": "2026-12-01",
    "updated": "2026-12-01",
    "priority": false,
-   "sample": true
+   "sample": true,
+   "subs": []
   },
   {
    "id": "S1",
@@ -241,7 +394,8 @@ window.KB_DATA = {
    "verified": "2026-12-01",
    "updated": "2026-12-01",
    "priority": false,
-   "sample": true
+   "sample": true,
+   "subs": []
   },
   {
    "id": "S2",
@@ -249,7 +403,9 @@ window.KB_DATA = {
    "title": "심사 연계 배치",
    "summary": "접수가 끝난 청약을 심사 시스템으로 보냅니다.",
    "stages": [
-    "심사"
+    "심사",
+    "배치",
+    "인터페이스"
    ],
    "fields": {
     "kind": "배치",
@@ -269,7 +425,11 @@ window.KB_DATA = {
    "verified": "2026-12-01",
    "updated": "2026-12-01",
    "priority": false,
-   "sample": true
+   "sample": true,
+   "subs": [
+    "배치/일배치",
+    "인터페이스/대내 연계"
+   ]
   },
   {
    "id": "S3",
@@ -277,8 +437,8 @@ window.KB_DATA = {
    "title": "증권 발행 배치",
    "summary": "성립된 계약의 증권을 만들고 발송을 요청합니다.",
    "stages": [
-    "성립",
-    "증권발행"
+    "보험증권",
+    "배치"
    ],
    "fields": {
     "kind": "배치",
@@ -297,7 +457,11 @@ window.KB_DATA = {
    "verified": "2026-12-01",
    "updated": "2026-12-01",
    "priority": false,
-   "sample": true
+   "sample": true,
+   "subs": [
+    "보험증권/발행",
+    "배치/일배치"
+   ]
   },
   {
    "id": "C1",
@@ -305,7 +469,7 @@ window.KB_DATA = {
    "title": "아침 배치 결과 점검",
    "summary": "업무 시작 전에 밤사이 배치가 정상으로 끝났는지 봅니다.",
    "stages": [
-    "공통"
+    "배치"
    ],
    "fields": {
     "cycle": "매일",
@@ -326,7 +490,10 @@ window.KB_DATA = {
    "verified": "2026-12-01",
    "updated": "2026-12-10",
    "priority": true,
-   "sample": true
+   "sample": true,
+   "subs": [
+    "배치/일배치"
+   ]
   },
   {
    "id": "C2",
@@ -334,8 +501,7 @@ window.KB_DATA = {
    "title": "월마감 신계약 실적 확정",
    "summary": "마지막 영업일에 성립 건을 확정하고 실적 자료를 넘깁니다.",
    "stages": [
-    "성립",
-    "공통"
+    "배치"
    ],
    "fields": {
     "cycle": "매월",
@@ -356,7 +522,10 @@ window.KB_DATA = {
    "verified": "2026-12-01",
    "updated": "2026-12-01",
    "priority": false,
-   "sample": true
+   "sample": true,
+   "subs": [
+    "배치/월배치"
+   ]
   },
   {
    "id": "C3",
@@ -364,8 +533,8 @@ window.KB_DATA = {
    "title": "상품 개정 반영 점검",
    "summary": "개정 시기에 상품, 요율, 서식이 함께 바뀌었는지 확인합니다.",
    "stages": [
-    "설계",
-    "청약"
+    "청약보험료",
+    "코드관리"
    ],
    "fields": {
     "cycle": "매년",
@@ -390,6 +559,9 @@ window.KB_DATA = {
    "months": [
     1,
     4
+   ],
+   "subs": [
+    "청약보험료/보험료 산출"
    ]
   },
   {
@@ -397,9 +569,7 @@ window.KB_DATA = {
    "type": "routine",
    "title": "재해복구 훈련 참여",
    "summary": "신계약 핵심 업무가 복구 환경에서 되는지 시험합니다.",
-   "stages": [
-    "공통"
-   ],
+   "stages": [],
    "fields": {
     "cycle": "매년",
     "when": "훈련 일정 공지 후",
@@ -419,7 +589,8 @@ window.KB_DATA = {
    "sample": true,
    "months": [
     10
-   ]
+   ],
+   "subs": []
   },
   {
    "id": "T1",
@@ -445,7 +616,8 @@ window.KB_DATA = {
    "verified": "2026-12-01",
    "updated": "2026-12-01",
    "priority": false,
-   "sample": true
+   "sample": true,
+   "subs": []
   },
   {
    "id": "T2",
@@ -453,7 +625,7 @@ window.KB_DATA = {
    "title": "청약철회",
    "summary": "가입한 고객이 정해진 기간 안에 청약을 거두는 것입니다.",
    "stages": [
-    "증권발행"
+    "청약"
    ],
    "fields": {
     "meaning": "철회하면 낸 보험료를 돌려받고 계약은 처음부터 없던 것이 됩니다.",
@@ -469,7 +641,10 @@ window.KB_DATA = {
    "verified": "2026-12-01",
    "updated": "2026-12-01",
    "priority": false,
-   "sample": true
+   "sample": true,
+   "subs": [
+    "청약/철회·반송"
+   ]
   },
   {
    "id": "T3",
@@ -477,7 +652,8 @@ window.KB_DATA = {
    "title": "성립",
    "summary": "회사가 청약을 승낙해 계약이 만들어진 상태입니다.",
    "stages": [
-    "성립"
+    "심사",
+    "코드관리"
    ],
    "fields": {
     "meaning": "심사 승낙과 초회보험료 입금이 모두 끝나면 성립 처리합니다.",
@@ -495,16 +671,15 @@ window.KB_DATA = {
    "verified": "2026-12-01",
    "updated": "2026-12-01",
    "priority": false,
-   "sample": true
+   "sample": true,
+   "subs": []
   },
   {
    "id": "P1",
    "type": "contact",
    "title": "신계약 현업 부서",
    "summary": "업무 기준을 정하거나 고객 안내가 필요할 때 연락합니다.",
-   "stages": [
-    "공통"
-   ],
+   "stages": [],
    "fields": {
     "whenTo": "- 업무 규칙을 새로 정하거나 바꿔야 할 때\n- 장애로 고객 안내가 필요할 때",
     "how": "신계약 운영 담당 (예시). 급하면 전화, 기준 변경은 반드시 메일로 남깁니다.",
@@ -521,7 +696,8 @@ window.KB_DATA = {
    "verified": "2026-12-01",
    "updated": "2026-12-01",
    "priority": false,
-   "sample": true
+   "sample": true,
+   "subs": []
   },
   {
    "id": "P2",
@@ -529,7 +705,7 @@ window.KB_DATA = {
    "title": "수납 파트",
    "summary": "초회보험료 입금 결과가 맞지 않을 때 연락합니다.",
    "stages": [
-    "초회보험료"
+    "청약보험료"
    ],
    "fields": {
     "whenTo": "입금 결과가 오지 않거나 금액이 다를 때",
@@ -547,7 +723,70 @@ window.KB_DATA = {
    "verified": "2026-05-20",
    "updated": "2026-05-20",
    "priority": false,
-   "sample": true
+   "sample": true,
+   "subs": [
+    "청약보험료/입금·수납"
+   ]
+  },
+  {
+   "id": "R4",
+   "type": "rule",
+   "title": "진단 결과는 언제까지 쓸 수 있나요",
+   "summary": "유효 기간이 지난 진단 결과는 심사에 쓸 수 없어 다시 진단해야 합니다.",
+   "stages": [
+    "진단",
+    "심사"
+   ],
+   "fields": {
+    "rule": "진단일부터 정해진 기간 안에 심사가 끝나야 합니다. 기간은 실제 기준으로 채우세요.",
+    "why": "건강 상태는 시간이 지나면 바뀌기 때문에 오래된 결과로 승낙하지 않으려는 규칙입니다."
+   },
+   "keywords": [
+    "재진단",
+    "진단 유효기간"
+   ],
+   "related": [],
+   "owner": "신계약 파트",
+   "verified": "2026-12-01",
+   "updated": "2026-12-01",
+   "priority": false,
+   "sample": true,
+   "subs": [
+    "진단/결과 수신"
+   ]
+  },
+  {
+   "id": "S4",
+   "type": "system",
+   "title": "신용정보원 조회 전문",
+   "summary": "가입 심사에 필요한 정보를 신용정보원에 요청하고 결과를 받습니다.",
+   "stages": [
+    "신용정보원",
+    "인터페이스"
+   ],
+   "fields": {
+    "kind": "인터페이스",
+    "code": "IFSAMPLE_KCI_01",
+    "desc": "청약번호 기준으로 조회를 요청하고 응답을 저장합니다.",
+    "deps": "응답이 와야 심사를 시작할 수 있습니다.",
+    "caution": "응답이 없을 때 자동으로 다시 보내면 중복 조회가 됩니다. 응답 이력을 먼저 확인하세요."
+   },
+   "keywords": [
+    "신정원",
+    "대외기관"
+   ],
+   "related": [
+    "I1"
+   ],
+   "owner": "신계약 파트",
+   "verified": "2026-12-01",
+   "updated": "2026-12-01",
+   "priority": false,
+   "sample": true,
+   "subs": [
+    "신용정보원/조회",
+    "인터페이스/대외 연계"
+   ]
   }
  ],
  "synonyms": [
@@ -587,7 +826,7 @@ window.KB_DATA = {
    "필요한 시스템 권한 신청 여부 확인"
   ],
   "firstWeek": [
-   "업무 단계별 규칙 읽기",
+   "업무 분류별 규칙 읽기",
    "[[P1]], [[P2]] 담당자와 인사",
    "문의 한 건을 이 페이지만 보고 처리해 보기"
   ],
