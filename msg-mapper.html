@@ -92,6 +92,10 @@ details.pastebox summary{cursor:pointer;color:var(--mute)}
 .band .k0{background:var(--b1)} .band .k1{background:var(--b2)} .band .k2{background:var(--b3)} .band .k3{background:var(--b4)} .band .k4{background:var(--b5)}
 .band .hd{color:var(--faint);background:repeating-linear-gradient(45deg,transparent 0 4px,color-mix(in srgb,var(--faint) 20%,transparent) 4px 8px)}
 .band .rest{background:var(--bad-bg);color:var(--bad);outline:1px dashed var(--bad)}
+.band .kh{background:var(--warn-bg,#fff1e0);color:var(--warn,#b35c00);outline:1px dashed var(--warn,#b35c00);font-weight:700}
+tr.hid td{background:color-mix(in srgb,var(--warn,#b35c00) 7%,transparent)}
+tr.hid .key,tr.hid .ko{font-style:italic}
+.hidtag{display:inline-block;margin-left:6px;border-radius:5px;padding:0 6px;font:700 11px var(--sans);font-style:normal;background:var(--warn-bg,#fff1e0);color:var(--warn,#b35c00)}
 .band span.hl{outline:2px solid var(--accent);outline-offset:0;position:relative;z-index:1}
 .legend{font-size:12px;color:var(--mute);margin-top:6px;display:flex;flex-wrap:wrap;gap:12px}
 .legend i{display:inline-block;width:12px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:3px}
@@ -170,7 +174,8 @@ td.len input.ov{border-color:var(--accent);color:var(--accent);font-weight:700}
       <textarea id="msg" spellcheck="false" autocomplete="off" placeholder="전문을 그대로 붙여 넣으세요"></textarea>
       <div class="row">
         <label title="전문 길이를 세는 단위">길이 단위 <select id="enc"><option value="euckr">EUC-KR 바이트 (한글 2)</option><option value="utf8">UTF-8 바이트 (한글 3)</option><option value="char">글자 수</option></select></label>
-        <label title="전문 앞쪽의 공통 헤더처럼 레이아웃에 없는 부분의 길이">앞에서 건너뛸 길이 <input class="num" type="number" id="skip" min="0" value="0"></label>
+        <label title="전문 맨 앞의 시스템 헤더부처럼 VO에 정의되지 않은 앞부분 길이. 이 길이만큼 건너뛰고 VO 첫 항목부터 맞춥니다 (기본 571)">시스템 헤더 (건너뛸 길이) <input class="num" type="number" id="skip" min="0" value="571"></label>
+        <label title="반복부(List·배열) 바로 앞에 전문에는 있지만 VO에는 정의하지 않은 반복 건수의 자리수. 이 값을 읽어 반복 건수로 씁니다. 0이면 없음. VO에 건수 항목(cnt·건수 등)이 바로 앞에 정의돼 있으면 그 반복부에는 넣지 않습니다">반복부 앞 숨은 건수 <input class="num" type="number" id="hcnt" min="0" max="9" value="3"> 자리</label>
         <label>줄바꿈 <select id="nl"><option value="auto">자동 (길이가 맞는 쪽)</option><option value="strip">제거</option><option value="lf">전문 내용 (1바이트)</option><option value="crlf">전문 내용 (2바이트)</option></select></label>
       </div>
     </section>
@@ -181,7 +186,7 @@ td.len input.ov{border-color:var(--accent);color:var(--accent);font-weight:700}
   <section class="card" id="bandCard" hidden>
     <h3>전문 보기 <small>항목마다 색을 바꿔 칠했습니다. 글자를 누르면 아래 표의 그 항목으로 갑니다</small></h3>
     <div class="band" id="band"></div>
-    <div class="legend"><span><i class="k0" style="background:var(--b1)"></i><i style="background:var(--b2)"></i><i style="background:var(--b3)"></i> 항목</span><span><i style="background:repeating-linear-gradient(45deg,transparent 0 3px,var(--faint) 3px 5px)"></i>건너뛴 앞부분</span><span><i style="background:var(--bad-bg);outline:1px dashed var(--bad)"></i>레이아웃보다 남는 부분</span></div>
+    <div class="legend"><span><i class="k0" style="background:var(--b1)"></i><i style="background:var(--b2)"></i><i style="background:var(--b3)"></i> 항목</span><span><i style="background:repeating-linear-gradient(45deg,transparent 0 3px,var(--faint) 3px 5px)"></i>시스템 헤더 (건너뛴 앞부분)</span><span><i style="background:var(--warn-bg,#fff1e0);outline:1px dashed var(--warn,#b35c00)"></i>VO에 없는 반복 건수</span><span><i style="background:var(--bad-bg);outline:1px dashed var(--bad)"></i>레이아웃보다 남는 부분</span></div>
   </section>
 
   <section class="card" style="margin-top:14px">
@@ -205,6 +210,7 @@ td.len input.ov{border-color:var(--accent);color:var(--accent);font-weight:700}
     <div>
       <h4>🔁 반복부 (List·배열) 건수</h4>
       <ul>
+        <li><b>반복부 앞 숨은 건수</b>(기본 3자리): 전문에는 있고 VO에는 없는 건수를 반복부 바로 앞에서 읽어 그 값만큼 반복. 표에 <i>VO에 없음</i>으로 표시 (바로 앞 VO 항목이 건수면 넣지 않음, 0이면 끔)</li>
         <li><code>@ArraySize(5)</code> → 5건 고정</li>
         <li>바로 앞 항목이 <b>건수</b>(이름에 cnt·count·건수 등)면 그 값</li>
         <li><code>@ArraySize(variable=true)</code> 등 정해지지 않은 반복부가 하나면 <b>남은 길이 ÷ 1건 길이</b></li>
@@ -383,9 +389,17 @@ const NUM_TYPES = /^(int|long|short|byte|double|float|Integer|Long|Short|Double|
    상태
    ===================================================================== */
 const KEY = 'devdict.msgmapper';
-const st = { enc: 'euckr', nl: 'auto' };
+const st = { enc: 'euckr', nl: 'auto', skip: 571, hcnt: 3 };
 try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) {}
-function saveSt(){ try { localStorage.setItem(KEY, JSON.stringify({ enc: st.enc, nl: st.nl })); } catch (_) {} } // 소스·전문은 저장하지 않음
+function saveSt(){ try { localStorage.setItem(KEY, JSON.stringify({ enc: st.enc, nl: st.nl, skip: st.skip, hcnt: st.hcnt })); } catch (_) {} } // 화면 설정만 저장 (소스·전문은 저장하지 않음)
+// 반복부 앞 숨은 건수: 전문에는 있지만 VO에는 없는 반복 건수 자리 (바로 앞 VO 항목이 건수면 VO에 정의된 것으로 보고 넣지 않음)
+const CNT_NAME = /(cnt|count|건수|개수|횟수)/i;
+function hidLen(fs, idx){
+  const h = Math.max(0, Math.min(9, st.hcnt | 0)); if (!h) return 0;
+  const pv = idx > 0 ? fs[idx - 1] : null;
+  if (pv && !subOf(pv)){ const nm = koName(pv); if (CNT_NAME.test(pv.name + ' ' + (nm.ko || '') + ' ' + (nm.desc || ''))) return 0; }
+  return h;
+}
 $('enc').value = st.enc; $('nl').value = st.nl;
 let files = [];          // {name, classes}
 let CLS = {};            // 이름 → 클래스
@@ -492,16 +506,17 @@ function guessCount(f, unit){
 // 한 건(인스턴스)의 정적 길이 — 건수를 모르는 반복부는 1건으로 계산
 function instLen(c, prefix, depth){
   if (depth > 6) return 0;
-  return allFields(c).reduce(function(a, f){ return a + fieldLen(f, prefix + f.name, depth); }, 0);
+  const fs = allFields(c);
+  return fs.reduce(function(a, f, idx){ return a + fieldLen(f, prefix + f.name, depth, fs, idx); }, 0);
 }
-function fieldLen(f, key, depth){
+function fieldLen(f, key, depth, fs, idx){
   const sub = subOf(f);
   if (!sub){ return ov[key] != null ? ov[key] : autoLen(f).len; }
   const unit = instLen(sub, key + (f.isArr ? '[0].' : '.'), depth + 1);
   if (!f.isArr) return unit;
   const g = guessCount(f, unit);
   const n = ov[key + '#'] != null ? ov[key + '#'] : g ? g.n : 1;
-  return n * unit;
+  return n * unit + (fs ? hidLen(fs, idx) : 0);
 }
 function layout(root, msgChars, enc, skip){
   const rows = [], warns = [];
@@ -524,7 +539,7 @@ function layout(root, msgChars, enc, skip){
     fs.forEach(function(f, idx){
       const key = prefix + f.name, nm = koName(f), sub = subOf(f);
       let rest = 0;
-      for (let j = idx + 1; j < fs.length; j++) rest += fieldLen(fs[j], prefix + fs[j].name, depth);
+      for (let j = idx + 1; j < fs.length; j++) rest += fieldLen(fs[j], prefix + fs[j].name, depth, fs, j);
       if (!sub){
         const t = f.isArr ? f.elem : f.base;
         if (t && /VO$|Vo$|DTO$|Dto$/.test(t) && !CLS[t]) missing[t] = 1;
@@ -542,11 +557,22 @@ function layout(root, msgChars, enc, skip){
         walk(sub, key + '.', depth + 1, rest + tail);
         prevLeaf = null; return;
       }
-      let n, src, fixed = false;
+      let n, src, fixed = false, hidRow = null, hidN = null;
+      const H = hidLen(fs, idx);
+      if (H){
+        const off = pos, r = read(H);
+        if (r) pos += r.got;
+        hidRow = { grp: false, hid: true, key: key + '#건수', depth: depth, name: '(' + f.name + ' 건수)', ko: '반복 건수', desc: 'VO에 없음 · 전문에만 있는 ' + H + '자리', type: '숨은 건수', base: 'int', len: H, auto: H, asrc: '반복부 앞 숨은 건수 설정',
+          off: off, val: r ? r.v : null, got: r ? r.got : 0, ci: r ? r.ci : -1, cj: r ? r.cj : -1, scale: 0, from: null };
+        rows.push(hidRow);
+        if (r && /^\s*\d+\s*$/.test(r.v)) hidN = parseInt(r.v, 10);
+        else if (r && r.v.length) warns.push('반복부 <code>' + esc(key) + '</code> 앞 숨은 건수 자리(' + (off + 1) + '~' + (off + H) + ')가 숫자가 아닙니다: <code>' + esc(r.v) + '</code>. 시스템 헤더 길이나 앞 항목 길이를 확인하세요.');
+      }
       const g = guessCount(f, unit);
       const cntLike = prevLeaf && prevLeaf.val != null && /^\s*\d+\s*$/.test(prevLeaf.val) && /(cnt|count|num|nmbr|건수|개수|횟수|반복|수$)/i.test(prevLeaf.name + ' ' + prevLeaf.ko + ' ' + prevLeaf.desc);
       if (ov[key + '#'] != null){ n = ov[key + '#']; src = '직접 입력'; }
-      else if (g){ n = g.n; src = g.src; fixed = true; }
+      else if (g){ n = g.n; src = g.src; fixed = true; if (hidN != null && hidN > g.n) warns.push('반복부 <code>' + esc(key) + '</code> 숨은 건수 ' + hidN + '이 고정 건수 ' + g.n + '보다 큽니다.'); }
+      else if (hidN != null){ n = hidN; src = '전문의 숨은 건수 ' + H + '자리 값'; }
       else if (cntLike){ n = parseInt(prevLeaf.val, 10); src = '건수 항목 ' + prevLeaf.name + ' 값'; }
       else if (total > 0 && unit > 0 && !stop){
         const rem = total - pos - rest - tail;
@@ -554,6 +580,7 @@ function layout(root, msgChars, enc, skip){
         else { n = 1; src = '건수를 알 수 없음 — 직접 입력하세요'; warns.push('반복부 <code>' + esc(key) + '</code> 의 건수를 정하지 못했습니다 (남은 길이 ' + rem + ', 1건 ' + unit + '). 표의 건수 칸에 넣어 주세요.'); }
       } else { n = 1; src = total ? '건수를 알 수 없음' : '전문을 넣으면 계산'; }
       n = Math.max(0, Math.min(2000, n | 0));
+      if (hidRow) hidRow.forN = n;
       rows.push({ grp: true, arr: true, key: key, depth: depth, name: f.name, ko: nm.ko, desc: nm.desc || sub.doc, type: 'List<' + sub.name + '>', unit: unit, n: n, src: src, fixed: fixed, from: f.from });
       for (let k = 0; k < n; k++){
         rows.push({ grp: true, elem: true, key: key + '[' + k + ']', depth: depth + 1, name: '[' + k + ']  ' + (k + 1) + '건째', ko: '', desc: '', type: '', unit: unit });
@@ -625,7 +652,7 @@ function render(R){
   const has = R.raw.length > 0;
   const tags = [];
   tags.push('<span class="tag">레이아웃 <b>' + R.sum.toLocaleString() + '</b> ' + unit + ' · 항목 ' + R.leaf.length + '개</span>');
-  if (has) tags.push('<span class="tag">전문 <b>' + R.total.toLocaleString() + '</b> ' + unit + (R.skip ? ' (앞 ' + R.skip + ' 건너뜀)' : '') + '</span>');
+  if (has) tags.push('<span class="tag">전문 <b>' + R.total.toLocaleString() + '</b> ' + unit + (R.skip ? ' (시스템 헤더 ' + R.skip + ' 건너뜀)' : '') + '</span>');
   if (R.unk) tags.push('<span class="tag bad">길이를 모르는 항목 ' + R.unk + '개 — 표의 길이 칸에 넣어 주세요</span>');
   else if (has){
     if (rest === 0 && R.idx >= R.chars.length) tags.push('<span class="tag ok">✔ 길이가 딱 맞습니다</span>');
@@ -650,11 +677,11 @@ function render(R){
       return '<tr class="grp"><td class="n"></td><td class="key">' + pad + '▾ ' + esc(r.name) + cnt + '</td><td class="ko">' + ko + '</td><td class="mono">' + esc(r.type) + '</td><td colspan="4"></td></tr>';
     }
     no++;
-    const cls = [!r.len ? 'unk' : '', r.val != null && r.got > r.len ? 'cut' : ''].join(' ');
+    const cls = [!r.len ? 'unk' : '', r.val != null && r.got > r.len ? 'cut' : '', r.hid ? 'hid' : ''].join(' ');
     const val = r.val == null ? '<span style="color:var(--faint)">' + (has ? '—' : '') + '</span>' : '<mark>' + esc(r.val.replace(/\r\n/g, '↵↵').replace(/\n/g, '↵')) + '</mark>' + (r.val.length && !r.val.trim() ? ' <span style="color:var(--faint);font-family:var(--sans);font-size:12px">(공백)</span>' : '');
     const where = r.len ? (r.off + 1) + '~' + (r.off + r.len) : '';
-    return '<tr class="' + cls + '" data-r="' + idx + '"><td class="n">' + no + '</td><td class="key">' + pad + esc(r.name) + '</td><td class="ko">' + ko + '</td><td class="mono">' + esc(r.type) + '</td>'
-      + '<td class="n mono">' + where + '</td><td class="n len"><input type="number" min="0" data-len="' + esc(r.key) + '" value="' + (r.len || '') + '"' + (r.set ? ' class="ov" title="직접 고친 값 (원래 ' + (r.auto || '없음') + ')"' : r.asrc ? ' title="' + esc(r.asrc) + '에서 읽음"' : ' title="길이를 못 읽었습니다"') + '></td>'
+    return '<tr class="' + cls + '" data-r="' + idx + '"><td class="n">' + no + '</td><td class="key">' + pad + esc(r.name) + (r.hid ? '<span class="hidtag">VO에 없음</span>' : '') + '</td><td class="ko">' + ko + '</td><td class="mono">' + esc(r.type) + '</td>'
+      + '<td class="n mono">' + where + '</td><td class="n len">' + (r.hid ? '<span class="mono" title="위쪽 반복부 앞 숨은 건수 설정에서 바꿉니다">' + r.len + '</span>' : '<input type="number" min="0" data-len="' + esc(r.key) + '" value="' + (r.len || '') + '"' + (r.set ? ' class="ov" title="직접 고친 값 (원래 ' + (r.auto || '없음') + ')"' : r.asrc ? ' title="' + esc(r.asrc) + '에서 읽음"' : ' title="길이를 못 읽었습니다"') + '>') + '</td>'
       + '<td class="val">' + val + '</td><td class="num">' + esc(numView(r)) + '</td></tr>';
   }).join('');
   $('tb').innerHTML = html || '<tr><td colspan="8" class="empty">항목이 없습니다.</td></tr>';
@@ -664,11 +691,11 @@ function render(R){
   $('bandCard').hidden = false;
   const cs = R.chars, parts = [];
   const show = function(s){ return esc(s.replace(/\r\n/g, '↵↵').replace(/\n/g, '↵')); };
-  if (R.headEnd > 0) parts.push('<span class="hd" title="건너뛴 앞부분 ' + R.skip + '">' + show(cs.slice(0, R.headEnd).join('')) + '</span>');
+  if (R.headEnd > 0) parts.push('<span class="hd" title="시스템 헤더 (건너뛴 앞부분 ' + R.skip + ')">' + show(cs.slice(0, R.headEnd).join('')) + '</span>');
   let k = 0;
   R.rows.forEach(function(r, idx){
     if (r.grp || r.ci < 0 || r.cj <= r.ci) return;
-    parts.push('<span class="k' + (k++ % 5) + '" data-r="' + idx + '" title="' + esc(r.key + (r.ko ? ' · ' + r.ko : '') + ' (' + (r.off + 1) + '~' + (r.off + r.len) + ')') + '">' + show(cs.slice(r.ci, r.cj).join('')) + '</span>');
+    parts.push('<span class="' + (r.hid ? 'kh' : 'k' + (k++ % 5)) + '" data-r="' + idx + '" title="' + esc(r.key + (r.ko ? ' · ' + r.ko : '') + ' (' + (r.off + 1) + '~' + (r.off + r.len) + ')') + '">' + show(cs.slice(r.ci, r.cj).join('')) + '</span>');
   });
   if (R.idx < cs.length) parts.push('<span class="rest" title="레이아웃보다 남는 부분">' + show(cs.slice(R.idx).join('')) + '</span>');
   $('band').innerHTML = parts.join('');
@@ -697,7 +724,9 @@ $('band').addEventListener('click', function(e){
 /* 입력 변화 */
 let tmr = null;
 $('msg').addEventListener('input', function(){ clearTimeout(tmr); tmr = setTimeout(compute, 120); });
-$('skip').addEventListener('input', compute);
+$('skip').value = st.skip; $('hcnt').value = st.hcnt;
+$('skip').addEventListener('input', function(){ st.skip = Math.max(0, parseInt(this.value, 10) || 0); saveSt(); compute(); });
+$('hcnt').addEventListener('input', function(){ st.hcnt = Math.max(0, Math.min(9, parseInt(this.value, 10) || 0)); saveSt(); compute(); });
 $('enc').addEventListener('change', function(){ st.enc = this.value; saveSt(); compute(); });
 $('nl').addEventListener('change', function(){ st.nl = this.value; saveSt(); compute(); });
 $('clearMsg').addEventListener('click', function(){ $('msg').value = ''; compute(); });
@@ -730,6 +759,7 @@ $('mkSample').addEventListener('click', function(){
   const sym = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   let s = '', k = 0;
   R.leaf.forEach(function(r){
+    if (r.hid){ s += String(r.forN || 0).padStart(r.len, '0').slice(-r.len); return; }
     const ch = NUM_TYPES.test(r.base) ? String((k % 9) + 1) : sym[k % 26];
     s += new Array(r.len + 1).join(ch); k++;
   });
@@ -765,9 +795,6 @@ const SAMPLE_MAIN = [
   '    @LocalName("월보험료") @Length(13)',
   '    private BigDecimal prm;',
   '',
-  '    @LocalName("담보건수") @Length(3)',
-  '    private String cvrCnt;',
-  '',
   '    @LocalName("담보목록") @ArraySize(variable = true)',
   '    private List<NBCB0100CvrIVO> cvrList = new ArrayList<NBCB0100CvrIVO>();',
   '',
@@ -796,8 +823,10 @@ $('sample').addEventListener('click', function(){
   files.push({ name: 'NBCB0100IVO.java', classes: parseJava(SAMPLE_MAIN, 'NBCB0100IVO.java') });
   files.push({ name: 'NBCB0100CvrIVO.java', classes: parseJava(SAMPLE_SUB, 'NBCB0100CvrIVO.java') });
   rootName = 'NBCB0100IVO'; ov = {};
-  st.enc = 'euckr'; $('enc').value = 'euckr'; $('skip').value = 0;
-  $('msg').value = padB('NBCB0100T1', 10) + padB('202600012345', 12) + padB('홍길동', 20) + '19900101' + padB('125000', 13, 'euckr', true) + '002'
+  st.enc = 'euckr'; $('enc').value = 'euckr';
+  const sk = Math.max(0, parseInt($('skip').value, 10) || 0), hc = Math.max(0, Math.min(9, st.hcnt | 0));
+  const hdr = padB('SYSHDR' + '0'.repeat(20) + 'NBCB0100', sk).slice(0, sk);
+  $('msg').value = hdr + padB('NBCB0100T1', 10) + padB('202600012345', 12) + padB('홍길동', 20) + '19900101' + padB('125000', 13, 'euckr', true) + (hc ? String(2).padStart(hc, '0') : '')
     + 'CV0001' + padB('사망보험금', 20) + padB('100000000', 15, 'euckr', true)
     + 'CV0002' + padB('입원일당', 20) + padB('30000', 15, 'euckr', true);
   rebuild();
