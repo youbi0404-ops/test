@@ -106,6 +106,8 @@ aside ul{list-style:none;margin:5px 0;padding:0}aside li{margin:6px 0;line-heigh
 </header>
 <main id="main" class="wrap"></main>
 <script src="data.js"></script>
+<script>/* data.js가 없을 때 쓰는 처음 값 */
+window.KB_STARTER=null;</script>
 <script>
 "use strict";
 /* ---------- 정의 ---------- */
@@ -140,7 +142,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const clone=o=>JSON.parse(JSON.stringify(o));
 const blank=()=>({rev:0,savedAt:"",leaveDate:"",items:[],synonyms:[],handover:{delegates:[],firstDay:[],firstWeek:[],firstMonth:[],projects:[]}});
 const loaded=!!window.KB_DATA;
-const BASE=Object.assign(blank(),window.KB_DATA||{});
+const BASE=Object.assign(blank(),window.KB_DATA||window.KB_STARTER||{});
 /* 예전 분류로 저장된 data.js를 새 분류로 옮긴다 */
 function migrate(db){db.items.forEach(i=>i.subs=(i.subs||[]).map(x=>x.includes(">")?x:x.replace("/",">")));if(db.categories)return db;db.categories=clone(CATS);const M={"설계":"청약","초회보험료":"청약보험료","증권발행":"보험증권"};
  db.items.forEach(i=>{const o=i.stages||[];i.stages=[...new Set(o.map(x=>M[x]||x))].filter(x=>db.categories.some(c=>c.name===x));i.keywords=[...new Set([...(i.keywords||[]),...o.filter(x=>x==="설계"||x==="성립")])]});return db}
@@ -593,7 +595,7 @@ document.addEventListener("submit",e=>{e.preventDefault();const f=e.target,d=new
  if(k==="import"){const r=parseImport(d.get("type"),d.get("tsv"));if(r.err||!r.items.length){toast(r.err||"가져올 행이 없습니다.");return}
   r.items.forEach(i=>{i.id=nextId(i.type);DB.items.push(i)});formDirty=false;touch();toast(r.items.length+"건을 가져왔습니다. 내용을 확인한 뒤 ‘오늘 확인함’을 눌러 주세요.");location.hash="#/list/"+d.get("type")}});
 route();
-if(!loaded)$("#main").insertAdjacentHTML("afterbegin",'<p class="chip w" style="white-space:normal">data.js를 읽지 못했습니다. index.html과 같은 폴더에 있는지 확인해 주세요. 이 상태로 저장하면 빈 내용으로 덮어쓸 수 있습니다.</p>');
+if(!loaded)$("#main").insertAdjacentHTML("afterbegin",'<div class="empty" style="margin-bottom:24px"><b>data.js가 아직 없습니다.</b><p style="margin:4px 0 0">처음 쓰는 것이라면 정상입니다. 편집을 켜고 지식을 등록한 뒤 ‘data.js에 저장’을 눌러 index.html과 같은 폴더에 저장하면 만들어집니다. 전에 저장한 적이 있다면 저장하지 말고, data.js가 같은 폴더에 있는지 먼저 확인하세요.</p></div>');
 </script>
 </body>
 </html>
