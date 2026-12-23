@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<!-- 외부 통신 차단: 이 페이지는 같은 폴더의 data.js 외에는 어디에도 연결할 수 없습니다 -->
+<!-- 외부 통신 차단: 이 페이지는 같은 폴더의 data.txt 외에는 어디에도 연결할 수 없습니다 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>신계약 지식포털</title>
@@ -101,17 +101,19 @@ aside ul{list-style:none;margin:5px 0;padding:0}aside li{margin:6px 0;line-heigh
     <input id="q" type="search" placeholder="증상, 화면명, 테이블명, 배치 ID, 용어로 검색" aria-label="지식 검색" autocomplete="off">
     <nav id="nav"></nav>
   </div>
-  <div id="savebar" hidden><div class="wrap bar"><span id="savemsg"></span><button class="pri" data-act="save">data.js에 저장</button><button data-act="discard">변경 취소</button></div></div>
+  <div id="savebar" hidden><div class="wrap bar"><span id="savemsg"></span><button class="pri" data-act="save">data.txt에 저장</button><button data-act="discard">변경 취소</button></div></div>
   <div id="samplebar" hidden><div class="wrap bar">지금 보이는 내용은 전부 가상 예시입니다. 실제 업무 기준으로 쓰지 마세요.</div></div>
 </header>
 <main id="main" class="wrap"></main>
+<!-- 지식 내용은 data.txt에 있다. data.js는 예전 이름으로 저장한 파일을 읽기 위한 것이며 둘 다 있으면 data.txt를 쓴다 -->
 <script src="data.js"></script>
-<script>/* data.js가 없을 때 쓰는 처음 값 */
+<script src="data.txt"></script>
+<script>/* data.txt가 없을 때 쓰는 처음 값 */
 window.KB_STARTER=null;</script>
 <script>
 "use strict";
 /* ---------- 정의 ---------- */
-/* 업무 분류의 처음 값. 실제 분류는 data.js에 저장되며 화면(분류 관리)에서 고친다 */
+/* 업무 분류의 처음 값. 실제 분류는 data.txt에 저장되며 화면(분류 관리)에서 고친다 */
 const CATS=[
  {name:"청약",subs:["전자청약","서면청약","고지·서명","철회·반송"],words:["설계","자필서명"]},
  {name:"진단",subs:["대상 선정","진단 의뢰","결과 수신"],words:["건강검진","병원"]},
@@ -143,7 +145,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const blank=()=>({rev:0,savedAt:"",leaveDate:"",items:[],synonyms:[],handover:{delegates:[],firstDay:[],firstWeek:[],firstMonth:[],projects:[]}});
 const loaded=!!window.KB_DATA;
 const BASE=Object.assign(blank(),window.KB_DATA||window.KB_STARTER||{});
-/* 예전 분류로 저장된 data.js를 새 분류로 옮긴다 */
+/* 예전 분류로 저장된 data.txt를 새 분류로 옮긴다 */
 function migrate(db){db.items.forEach(i=>i.subs=(i.subs||[]).map(x=>x.includes(">")?x:x.replace("/",">")));if(db.categories)return db;db.categories=clone(CATS);const M={"설계":"청약","초회보험료":"청약보험료","증권발행":"보험증권"};
  db.items.forEach(i=>{const o=i.stages||[];i.stages=[...new Set(o.map(x=>M[x]||x))].filter(x=>db.categories.some(c=>c.name===x));i.keywords=[...new Set([...(i.keywords||[]),...o.filter(x=>x==="설계"||x==="성립")])]});return db}
 migrate(BASE);
@@ -165,7 +167,7 @@ const today=()=>ymd(new Date());
 const days=(a,b)=>Math.round((new Date(b+"T00:00")-new Date(a+"T00:00"))/864e5);
 const stale=i=>!i.verified||!(days(i.verified,today())<=STALE);
 let tt;function toast(m){document.querySelectorAll(".toast").forEach(e=>e.remove());const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=m;document.body.append(t);clearTimeout(tt);tt=setTimeout(()=>t.remove(),3500)}
-function touch(){dirty=true;if(!store.set(":draft",JSON.stringify({rev:BASE.rev,db:DB})))toast("임시 보관에 실패했습니다. 지금 data.js에 저장해 주세요.");chrome_()}
+function touch(){dirty=true;if(!store.set(":draft",JSON.stringify({rev:BASE.rev,db:DB})))toast("임시 보관에 실패했습니다. 지금 data.txt에 저장해 주세요.");chrome_()}
 /* ---------- 본문 표시 ---------- */
 function inline(s){return esc(s).replace(/\[\[([A-Z]\d+)\]\]/g,(m,id)=>{const i=byId(id);return i?`<a href="#/doc/${id}">${esc(i.title)}</a>`:m}).replace(/`([^`]+)`/g,"<code>$1</code>")}
 function rich(t){
@@ -418,7 +420,7 @@ function applyOrg(){
   i.sources=[...new Set([...(i.sources||[]),p.src])];i.verified="";i.updated=today();R.ids.add(i.id)});
  ORG.done=R;ORG.P=null;ORG.docs=[];touch();redraw();scrollTo(0,0)}
 V.organize=function(){
- if(ORG.done){const R=ORG.done;return `<h1>정리한 내용을 반영했습니다</h1><p>새로 등록 ${R.add}건, 기존 지식에 합침 ${R.merge}건, 넣지 않음 ${R.drop}건입니다.${R.skip?` 겹치는 문장 ${R.skip}개를 뺐습니다.`:""}${R.swap?` 문장 ${R.swap}개를 새 내용으로 바꿨습니다.`:""}</p><p>모두 ‘확인 필요’로 표시했습니다. 하나씩 열어 읽어 본 뒤 ‘오늘 확인함’을 눌러 주세요. 공유폴더에 반영하려면 위의 ‘data.js에 저장’도 눌러야 합니다.</p>
+ if(ORG.done){const R=ORG.done;return `<h1>정리한 내용을 반영했습니다</h1><p>새로 등록 ${R.add}건, 기존 지식에 합침 ${R.merge}건, 넣지 않음 ${R.drop}건입니다.${R.skip?` 겹치는 문장 ${R.skip}개를 뺐습니다.`:""}${R.swap?` 문장 ${R.swap}개를 새 내용으로 바꿨습니다.`:""}</p><p>모두 ‘확인 필요’로 표시했습니다. 하나씩 열어 읽어 본 뒤 ‘오늘 확인함’을 눌러 주세요. 공유폴더에 반영하려면 위의 ‘data.txt에 저장’도 눌러야 합니다.</p>
   <div class="btns"><button class="pri" data-org="again">다른 문서 정리하기</button><button data-org="undo">방금 정리 되돌리기</button></div>${list([...R.ids].map(byId).filter(Boolean),null,"바뀐 지식이 없습니다.")}`}
  if(ORG.P){const P=ORG.P,need=P.reduce((a,p)=>a+pending(p),0),same=P.reduce((a,p)=>a+(p.rep||0)+p.lines.filter(l=>l.m&&l.m.kind==="same").length,0);
   return `<h1>정리 결과 확인</h1><p>문서 ${ORG.docs.length}개를 지식 ${P.length}건으로 나눴습니다. 이미 있는 것과 똑같은 문장이 ${same}개 있습니다.${ORG.masked?` 개인정보나 접속정보로 보이는 ${ORG.masked}곳을 [가림]으로 바꿨습니다.`:""}</p>
@@ -499,7 +501,7 @@ function saveCats(){
  DB.items.forEach(i=>{const sb=[...new Set((i.subs||[]).map(k=>SM.get(k)).filter(Boolean))],mv=(i.subs||[]).filter(k=>SM.has(k)&&SM.get(k).split(">")[0]!==CM.get(k.split(">")[0])),moved=mv.map(k=>SM.get(k).split(">")[0]),
    gone=mv.map(k=>CM.get(k.split(">")[0])).filter(c=>!sb.some(x=>x.startsWith(c+">")));
   i.stages=[...new Set([...i.stages.map(c=>CM.get(c)).filter(c=>c&&!gone.includes(c)),...moved])];i.subs=sb});
- DB.categories=R.map(c=>({name:c.name,subs:c.subs.map(b=>b.name),words:c.words}));formDirty=false;touch();route();toast("분류를 바꿨습니다. 공유하려면 data.js에 저장해 주세요.")}
+ DB.categories=R.map(c=>({name:c.name,subs:c.subs.map(b=>b.name),words:c.words}));formDirty=false;touch();route();toast("분류를 바꿨습니다. 공유하려면 data.txt에 저장해 주세요.")}
 /* ---------- 라우팅 ---------- */
 const EDITONLY=["cats","organize","edit","new","import","fill","handover-edit"];
 let cur=location.hash;
@@ -515,7 +517,7 @@ function chrome_(v){curV=v||curV;
  const N=[["#/list/all","전체 목록",["list","doc"]],["#/handover","인수인계",["handover","handover-edit"]]];if(editing)N.push(["#/organize","문서 정리",["organize"]],["#/fill","채우기",["fill","new","edit","import"]],["#/cats","분류 관리",["cats"]]);
  $("#nav").innerHTML=N.map(([h,n,a])=>`<a href="${h}" class="${a.includes(curV)?"on":""}">${n}</a>`).join("")+`<button data-act="mode" aria-pressed="${editing}">${editing?"편집 끝내기":"편집"}</button>`;
  $("#savebar").hidden=!dirty;
- $("#savemsg").textContent=conflict?"이 PC에 저장하지 않은 변경이 있는데, 그 사이 data.js도 바뀌었습니다. 지금 저장하면 새 data.js 내용을 덮어씁니다.":"저장하지 않은 변경이 있습니다. 지금은 이 PC에서만 보입니다.";
+ $("#savemsg").textContent=conflict?"이 PC에 저장하지 않은 변경이 있는데, 그 사이 data.txt도 바뀌었습니다. 지금 저장하면 새 data.txt 내용을 덮어씁니다.":"저장하지 않은 변경이 있습니다. 지금은 이 PC에서만 보입니다.";
  $("#samplebar").hidden=!DB.items.some(i=>i.sample)}
 window.addEventListener("hashchange",()=>{if(location.hash===cur)return;
  if(formDirty&&!confirm("입력 중인 내용이 사라집니다. 이동할까요?")){history.replaceState(null,"",cur||"#/");$("#q").value="";return}
@@ -527,17 +529,17 @@ $("#q").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){const
 document.addEventListener("keydown",e=>{if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();$("#q").focus()}});
 /* ---------- 저장 ---------- */
 const fileText=db=>"window.KB_DATA = "+JSON.stringify(db,null,1).replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029")+";\n";
-function download(name,text){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([text],{type:"text/javascript"}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+function download(name,text){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([text],{type:"text/plain"}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}
 async function save(){
  if(formDirty){toast("입력 중인 내용을 먼저 적용해 주세요.");return}
- if(conflict&&!confirm("data.js가 다른 곳에서 바뀌었습니다. 그래도 이 PC의 내용으로 덮어쓸까요?"))return;
+ if(conflict&&!confirm("data.txt가 다른 곳에서 바뀌었습니다. 그래도 이 PC의 내용으로 덮어쓸까요?"))return;
  const next=clone(DB);next.rev=Date.now();next.savedAt=today();const text=fileText(next);let direct=false;
  if(window.showSaveFilePicker){try{
-   if(!fileHandle)fileHandle=await showSaveFilePicker({suggestedName:"data.js",types:[{description:"지식 데이터",accept:{"text/javascript":[".js"]}}]});
+   if(!fileHandle)fileHandle=await showSaveFilePicker({suggestedName:"data.txt",types:[{description:"지식 데이터",accept:{"text/plain":[".txt"]}}]});
    const w=await fileHandle.createWritable();await w.write(text);await w.close();direct=true}
   catch(e){fileHandle=null;if(e.name==="AbortError")return}}
  if(direct){DB=next;BASE.rev=next.rev;Object.assign(BASE,clone(next));dirty=false;conflict=false;store.del(":draft");chrome_();toast("저장했습니다. 다른 사람은 새로고침하면 보입니다.")}
- else{download("data.js",text);store.set(":draft",JSON.stringify({rev:BASE.rev,db:DB,pending:next.rev}));toast("data.js를 내려받았습니다. index.html과 같은 폴더의 data.js를 이 파일로 바꾼 뒤 새로고침하세요.")}}
+ else{download("data.txt",text);store.set(":draft",JSON.stringify({rev:BASE.rev,db:DB,pending:next.rev}));toast("data.txt를 내려받았습니다. index.html과 같은 폴더의 data.txt를 이 파일로 바꾼 뒤 새로고침하세요.")}}
 async function copy(t,m){try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement("textarea");x.value=t;document.body.append(x);x.select();document.execCommand("copy");x.remove()}toast(m)}
 /* 민감정보로 보이는 글자 */
 function risky(t){const r=[];
@@ -566,7 +568,7 @@ function parseImport(t,text){const R=tsv(text);if(!R.length)return{items:[],err:
 const ACT={
  mode(){if(formDirty&&!confirm("입력 중인 내용이 사라집니다. 편집을 끝낼까요?"))return;editing=!editing;store.set(":edit",editing?"1":"0");route()},
  save,print(){window.print()},
- discard(){if(!confirm("저장하지 않은 변경을 모두 버리고 data.js 내용으로 되돌릴까요?"))return;DB=clone(BASE);dirty=conflict=false;store.del(":draft");route()},
+ discard(){if(!confirm("저장하지 않은 변경을 모두 버리고 data.txt 내용으로 되돌릴까요?"))return;DB=clone(BASE);dirty=conflict=false;store.del(":draft");route()},
  ask(b){copy(`[신계약 지식포털 등록 요청]\n검색한 말: ${b.dataset.q}\n알고 싶은 내용: \n필요한 이유: `,"요청 문구를 복사했습니다.")},
  verify(b){const i=byId(b.dataset.id);i.verified=today();touch();route()},
  del(b){const i=byId(b.dataset.id);if(!confirm(`‘${i.title}’을(를) 삭제할까요?`))return;DB.items=DB.items.filter(x=>x!==i);DB.items.forEach(x=>x.related=(x.related||[]).filter(r=>r!==i.id));touch();location.hash="#/list/"+i.type},
@@ -577,7 +579,11 @@ const ACT={
  subadd(b){const x=b.closest(".crow").querySelector(".srs");x.insertAdjacentHTML("beforeend",subRow("",""));formDirty=true;x.lastElementChild.querySelector("input").focus()},
  catmerge(){pasteCats(false)},catsync(){pasteCats(true)},
  catcopy(){copy("대분류\t중분류\n"+readCats().map(c=>c.subs.length?c.subs.map(b=>c.name+"\t"+b.name).join("\n"):c.name+"\t").join("\n"),"현재 분류를 복사했습니다. 엑셀에 붙여넣으세요.")},
- backup(){download(`data-백업-${today()}.js`,fileText(DB))},
+ open(){const f=document.createElement("input");f.type="file";f.accept=".txt,.js";f.onchange=async()=>{let d;
+  try{d=JSON.parse((await f.files[0].text()).replace(/^\uFEFF?\s*window\.KB_DATA\s*=\s*/,"").replace(/;\s*$/,""));if(!Array.isArray(d.items))throw 0}catch(e){toast("지식 데이터 파일이 아니거나 내용이 손상되었습니다.");return}
+  if(dirty&&!confirm("저장하지 않은 변경을 버리고 이 파일을 열까요?"))return;
+  for(const k in BASE)delete BASE[k];Object.assign(BASE,migrate(Object.assign(blank(),d)));DB=clone(BASE);dirty=conflict=false;store.del(":draft");route();toast(`지식 ${DB.items.length}건을 열었습니다.`)};f.click()},
+ backup(){download(`data-백업-${today()}.txt`,fileText(DB))},
  tpl(){copy(cols($("[name=type]").value).join("\t"),"양식을 복사했습니다. 엑셀 첫 행에 붙여넣으세요.")}};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b)ACT[b.dataset.act](b)});
 document.addEventListener("input",e=>{const f=e.target.closest("[data-form]");if(!f)return;formDirty=true;
@@ -595,7 +601,7 @@ document.addEventListener("submit",e=>{e.preventDefault();const f=e.target,d=new
  if(k==="import"){const r=parseImport(d.get("type"),d.get("tsv"));if(r.err||!r.items.length){toast(r.err||"가져올 행이 없습니다.");return}
   r.items.forEach(i=>{i.id=nextId(i.type);DB.items.push(i)});formDirty=false;touch();toast(r.items.length+"건을 가져왔습니다. 내용을 확인한 뒤 ‘오늘 확인함’을 눌러 주세요.");location.hash="#/list/"+d.get("type")}});
 route();
-if(!loaded)$("#main").insertAdjacentHTML("afterbegin",'<div class="empty" style="margin-bottom:24px"><b>data.js가 아직 없습니다.</b><p style="margin:4px 0 0">처음 쓰는 것이라면 정상입니다. 편집을 켜고 지식을 등록한 뒤 ‘data.js에 저장’을 눌러 index.html과 같은 폴더에 저장하면 만들어집니다. 전에 저장한 적이 있다면 저장하지 말고, data.js가 같은 폴더에 있는지 먼저 확인하세요.</p></div>');
+if(!loaded)$("#main").insertAdjacentHTML("afterbegin",'<div class="empty" style="margin-bottom:24px"><b>data.txt가 아직 없습니다.</b><p style="margin:4px 0 0">처음 쓰는 것이라면 정상입니다. 편집을 켜고 지식을 등록한 뒤 ‘data.txt에 저장’을 눌러 index.html과 같은 폴더에 저장하면 만들어집니다. 전에 저장한 적이 있다면 저장하지 말고, data.txt가 같은 폴더에 있는지 먼저 확인하세요.</p><p style="margin:10px 0 0"><button data-act="open">data.txt 직접 열기</button></p></div>');
 </script>
 </body>
 </html>
