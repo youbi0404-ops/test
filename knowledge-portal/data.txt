@@ -880,6 +880,88 @@ window.KB_DATA = {
  ],
  "ops": {
   "sample": true,
+  "holidays": [],
+  "events": [
+   {
+    "id": "E1",
+    "title": "(가상) 정기 배포",
+    "kind": "change",
+    "freq": "week",
+    "date": "2026-12-03",
+    "time": "22:00",
+    "owner": "파트원 A",
+    "ref": "",
+    "memo": "배포 목록은 전날 17시까지 확정합니다.",
+    "adj": "skip",
+    "track": true,
+    "since": "2026-12-17",
+    "done": [
+     "2026-12-17"
+    ],
+    "sample": true
+   },
+   {
+    "id": "E2",
+    "title": "(가상) 현업 정기 회의",
+    "kind": "meet",
+    "freq": "mweek",
+    "date": "2026-12-09",
+    "time": "14:00",
+    "owner": "파트장",
+    "ref": "",
+    "memo": "",
+    "months": [],
+    "adj": "next",
+    "track": false,
+    "since": "2026-12-09",
+    "sample": true
+   },
+   {
+    "id": "E3",
+    "title": "(가상) 전자청약 화면 통합시험",
+    "kind": "check",
+    "freq": "once",
+    "date": "2027-01-11",
+    "end": "2027-01-15",
+    "time": "",
+    "owner": "파트원 C",
+    "ref": "",
+    "memo": "",
+    "track": true,
+    "since": "2026-12-20",
+    "sample": true
+   },
+   {
+    "id": "E4",
+    "title": "(가상) 증권 용지 재고 확인",
+    "kind": "etc",
+    "freq": "once",
+    "date": "2026-12-21",
+    "time": "",
+    "owner": "파트원 B",
+    "ref": "",
+    "memo": "",
+    "track": true,
+    "since": "2026-12-14",
+    "sample": true
+   },
+   {
+    "id": "E5",
+    "title": "(가상) 마감 대상 사전 점검",
+    "kind": "close",
+    "freq": "mlast",
+    "n": 3,
+    "date": "2026-12-01",
+    "time": "10:00",
+    "owner": "파트원 B",
+    "ref": "",
+    "memo": "성립 대기 건을 현업에 전달합니다.",
+    "months": [],
+    "track": true,
+    "since": "2026-12-20",
+    "sample": true
+   }
+  ],
   "notes": [
    "상품 개정 전날과 당일은 청약 시험을 각각 한 건씩 합니다. [[C3]]"
   ],
