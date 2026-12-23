@@ -48,10 +48,9 @@ nav a:hover{background:var(--hover);text-decoration:none}nav a.on{color:var(--ac
 #samplebar{background:var(--accent-bg);border-top:1px solid var(--line)}
 main{padding-top:26px!important;padding-bottom:70px!important}
 section{margin-bottom:36px}.sh{display:flex;align-items:baseline;gap:12px;margin-bottom:12px;flex-wrap:wrap}.sh small,.mute{color:var(--mute)}
-.rail{overflow:hidden;list-style:none;display:flex;flex-wrap:wrap;gap:10px 22px;margin:0;padding:3px}.rail li{flex:1 1 118px;max-width:220px;position:relative;display:flex}
-.rail li:not(:last-child)::after{content:"";position:absolute;right:-15px;top:calc(50% - 4px);width:8px;height:8px;border:2px solid var(--mute);border-width:2px 2px 0 0;transform:rotate(45deg)}
-.rail a{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 12px 10px;color:var(--text)}.rail a:hover{border-color:var(--accent);text-decoration:none}.rail .opt a{border-style:dashed;border-color:var(--mute)}
-.rail .on{background:var(--accent-bg);border-color:var(--accent)!important}.rail i{font-style:normal;font-size:13px;font-weight:700;color:var(--accent)}.rail b{display:block;line-height:1.4}.rail span{font-size:12.5px;color:var(--mute);line-height:1.4;display:block;margin-top:2px}
+.rail,.rail ul{list-style:none;margin:0;padding:0}.rail{display:flex;flex-wrap:wrap;gap:10px 26px;overflow:hidden}.rail>li{flex:1 1 170px;position:relative;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 8px}
+.rail>li:not(:last-child)::after{content:"";position:absolute;right:-17px;top:calc(50% - 4px);width:8px;height:8px;border:2px solid var(--mute);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.gn{display:block;font-size:13px;color:var(--mute);padding:0 8px 2px}.rail a{display:block;color:var(--text);padding:3px 8px;border-radius:6px;line-height:1.5}.rail a:hover{background:var(--hover);text-decoration:none}.rail .on{background:var(--accent-bg);font-weight:700}.rail i{font-style:normal;font-size:13px;font-weight:700;color:var(--accent);margin-right:7px}.rail small{color:var(--mute);font-weight:400}
 .fl{display:flex;flex-wrap:wrap;gap:4px 20px;margin:12px 0 0}.sd{margin-top:20px}.sd .lead{margin-top:6px}.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px 28px;border-top:1px solid var(--line);margin-top:18px;padding-top:16px}.sg ul{margin:5px 0 0;padding-left:18px}.sg li{margin:4px 0}
 .ft td:first-child{min-width:130px}.ft td:nth-child(2){min-width:220px}.ft td:nth-child(n+3){min-width:170px}.ft .body p{margin:0}.stuck{margin:6px 0 0;color:var(--warn)}
 .st{padding:14px 16px;margin-bottom:12px}.st .g2{margin-top:6px}.st label.f{margin-bottom:6px}.ccs select{margin-right:8px;width:auto;max-width:100%}.cc{font-size:13px;padding:2px 9px;margin:4px 4px 0 0;background:var(--accent-bg)}
@@ -59,6 +58,7 @@ section{margin-bottom:36px}.sh{display:flex;align-items:baseline;gap:12px;margin
 .tree{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.tc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px 14px}
 .tn{display:flex;justify-content:space-between;align-items:baseline;color:var(--text)}.tn b{font-size:16px}.tn span{font-size:13px;color:var(--mute)}
 .ts{display:flex;flex-wrap:wrap;gap:3px 14px;margin-top:6px;font-size:14px}.ts .z{color:var(--mute)}.ts b{font-size:12.5px}
+.lay{display:grid;grid-template-columns:215px minmax(0,1fr);gap:28px;align-items:start}.side{display:block;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px}.side a{display:flex;justify-content:space-between;gap:8px;color:var(--text);padding:4px 10px;font-size:14.5px;white-space:normal}.side em{font-style:normal;font-size:12.5px;color:var(--mute)}.side div{margin:2px 0 6px 12px;border-left:2px solid var(--line);padding-left:4px}.side div a{font-size:14px;padding:2px 8px}
 .filters.sub{padding-left:12px;border-left:3px solid var(--accent)}
 .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 16px;margin:6px 0 16px;align-items:start}.subs{display:flex;flex-wrap:wrap;gap:0 12px;padding-left:20px;font-size:14px;color:var(--mute)}.cat:not(:has(>label>input:checked)) .subs{display:none}
 #crows{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px;margin:18px 0;align-items:start}.crow.sheet{padding:14px 16px}.ch,.sr{display:flex;gap:6px;align-items:center;margin-bottom:6px}.ch input{font-weight:700}.sr{padding-left:12px}.sr input,.sr button{padding-top:3px;padding-bottom:3px}.sr button{padding-left:9px;padding-right:9px}.sr span{min-width:14px;font-size:13px}.crow>button{margin-left:12px;font-size:14px;padding:3px 10px}.cw{display:block;margin-top:10px}.cw small{color:var(--mute)}.xl{margin:14px 0}.stick{position:sticky;bottom:0;background:var(--bg);padding:10px 0}
@@ -99,8 +99,8 @@ aside ul{list-style:none;margin:5px 0;padding:0}aside li{margin:6px 0;line-heigh
 .ln{display:flex;gap:8px;align-items:baseline;margin:3px 0;white-space:pre-wrap}.prev{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer;color:var(--accent)}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 18px;border-radius:8px;z-index:20;max-width:90vw}
 [hidden]{display:none!important}
-@media(max-width:800px){#crows{grid-template-columns:minmax(0,1fr)}.doc,.two,.g2,.cmp{grid-template-columns:minmax(0,1fr)}.sheet{padding:18px}header{position:static}#q{order:3;flex-basis:100%}}
-@media print{header,aside .act,.noprint{display:none!important}body{background:#fff}.doc{display:block}.sheet{border:0;padding:0}}
+@media(max-width:800px){#crows{grid-template-columns:minmax(0,1fr)}.doc,.two,.g2,.cmp,.lay{grid-template-columns:minmax(0,1fr)}.sheet{padding:18px}header{position:static}#q{order:3;flex-basis:100%}}
+@media print{header,aside .act,.noprint,.side{display:none!important}body{background:#fff}.doc{display:block}.sheet{border:0;padding:0}}
 </style>
 </head>
 <body>
@@ -149,33 +149,33 @@ const ONELINE=["kind","code","cycle","when","sr","date","eff"];
 /* 업무 흐름의 처음 값(초안). 실제 흐름은 데이터 파일에 저장되며 화면(업무 흐름 > 수정)에서 고친다 */
 const FLOWS=[
  {name:"신계약 처리",desc:"청약이 들어와 증권이 나가기까지",steps:[
-  {name:"청약 등록",when:"",desc:"청약 내용과 서류를 등록합니다.",stuck:"",cats:["청약"]},
-  {name:"신용정보원 조회",when:"",desc:"심사에 필요한 정보를 조회합니다.",stuck:"",cats:["신용정보원"]},
-  {name:"진단",when:"진단 대상일 때",desc:"진단을 의뢰하고 결과를 받습니다.",stuck:"",cats:["진단"]},
-  {name:"적부",when:"적부 대상일 때",desc:"적부조사를 의뢰하고 결과를 받습니다.",stuck:"",cats:["적부"]},
-  {name:"심사",when:"",desc:"승낙, 조건부 승낙, 거절을 정합니다.",stuck:"",cats:["심사"]},
-  {name:"보험료 입금",when:"",desc:"청약보험료 입금 결과를 반영합니다.",stuck:"",cats:["청약보험료"]},
-  {name:"증권 발행",when:"",desc:"증권을 발행하고 발송합니다.",stuck:"",cats:["보험증권"]}]},
+  {name:"청약 등록",group:"접수",when:"",desc:"청약 내용과 서류를 등록합니다.",stuck:"",cats:["청약"]},
+  {name:"신용정보원 조회",group:"접수",when:"",desc:"심사에 필요한 정보를 조회합니다.",stuck:"",cats:["신용정보원"]},
+  {name:"보험료 입금",group:"입금",when:"",desc:"청약보험료 입금 결과를 반영합니다.",stuck:"",cats:["청약보험료"]},
+  {name:"진단",group:"심사",when:"진단 대상일 때",desc:"진단을 의뢰하고 결과를 받습니다.",stuck:"",cats:["진단"]},
+  {name:"적부",group:"심사",when:"적부 대상일 때",desc:"적부조사를 의뢰하고 결과를 받습니다.",stuck:"",cats:["적부"]},
+  {name:"심사",group:"심사",when:"",desc:"승낙, 조건부 승낙, 거절을 정합니다. 보험료가 입금된 뒤 심사하는 후심사가 기본이며, 선심사 건은 입금 전에 심사합니다.",stuck:"",cats:["심사"]},
+  {name:"증권 발행",group:"증권",when:"",desc:"증권을 발행하고 발송합니다.",stuck:"",cats:["보험증권"]}]},
  {name:"청약철회",desc:"철회 접수부터 보험료 반환까지",steps:[
-  {name:"철회 접수",when:"",desc:"철회 신청을 등록합니다.",stuck:"",cats:["청약>철회·반송"]},
-  {name:"가능 여부 확인",when:"",desc:"기간과 철회 대상 계약인지 확인합니다.",stuck:"",cats:["청약>철회·반송"]},
-  {name:"보험료 반환",when:"",desc:"받은 보험료를 돌려줍니다.",stuck:"",cats:["청약보험료>환급"]},
-  {name:"결과 확인",when:"",desc:"계약 상태와 반환 결과, 외부 전송 결과를 확인합니다.",stuck:"",cats:["신용정보원"]}]},
+  {name:"철회 접수",group:"접수",when:"",desc:"철회 신청을 등록합니다.",stuck:"",cats:["청약>철회·반송"]},
+  {name:"가능 여부 확인",group:"접수",when:"",desc:"기간과 철회 대상 계약인지 확인합니다.",stuck:"",cats:["청약>철회·반송"]},
+  {name:"보험료 반환",group:"반환",when:"",desc:"받은 보험료를 돌려줍니다.",stuck:"",cats:["청약보험료>환급"]},
+  {name:"결과 확인",group:"반환",when:"",desc:"계약 상태와 반환 결과, 외부 전송 결과를 확인합니다.",stuck:"",cats:["신용정보원"]}]},
  {name:"장애 대응",desc:"접수부터 재발 방지까지",steps:[
-  {name:"접수",when:"",desc:"증상, 발생 시각, 대상 건을 확인합니다. 같은 증상이 있었는지 이 포털에서 먼저 검색합니다.",stuck:"",cats:[]},
-  {name:"영향 파악",when:"",desc:"- 몇 건, 어느 채널인지\n- 고객이나 돈에 영향이 있는지\n- 연계 시스템과 후행 배치에 번지는지",stuck:"",cats:[]},
-  {name:"보고·공유",when:"",desc:"현업과 관련 파트에 영향 범위와 예상 시각을 알립니다. 보고 기준은 회사 장애 관리 절차를 따릅니다.",stuck:"",cats:[]},
-  {name:"임시 조치",when:"",desc:"업무를 먼저 살립니다. 조치 전 상태와 대상 건을 남겨 둡니다.",stuck:"",cats:[]},
-  {name:"원인 수정",when:"",desc:"원인을 고치고 변경 작업 절차로 반영합니다.",stuck:"",cats:[]},
-  {name:"기록",when:"",desc:"장애·문의 지식에 원인, 조치, 재발 방지, 발생 이력을 남깁니다.",stuck:"",cats:[]}]},
+  {name:"접수",group:"파악",when:"",desc:"증상, 발생 시각, 대상 건을 확인합니다. 같은 증상이 있었는지 이 포털에서 먼저 검색합니다.",stuck:"",cats:[]},
+  {name:"영향 파악",group:"파악",when:"",desc:"- 몇 건, 어느 채널인지\n- 고객이나 돈에 영향이 있는지\n- 연계 시스템과 후행 배치에 번지는지",stuck:"",cats:[]},
+  {name:"보고·공유",group:"파악",when:"",desc:"현업과 관련 파트에 영향 범위와 예상 시각을 알립니다. 보고 기준은 회사 장애 관리 절차를 따릅니다.",stuck:"",cats:[]},
+  {name:"임시 조치",group:"조치",when:"",desc:"업무를 먼저 살립니다. 조치 전 상태와 대상 건을 남겨 둡니다.",stuck:"",cats:[]},
+  {name:"원인 수정",group:"조치",when:"",desc:"원인을 고치고 변경 작업 절차로 반영합니다.",stuck:"",cats:[]},
+  {name:"기록",group:"마무리",when:"",desc:"장애·문의 지식에 원인, 조치, 재발 방지, 발생 이력을 남깁니다.",stuck:"",cats:[]}]},
  {name:"변경 작업",desc:"요청 접수부터 운영 반영까지",steps:[
-  {name:"요청 접수",when:"",desc:"무엇을, 왜, 언제까지 바꾸는지와 적용 기준일을 확정합니다.",stuck:"",cats:[]},
-  {name:"영향도 분석",when:"",desc:"- 화면과 프로그램\n- 배치와 선후행\n- 테이블과 코드값\n- 대내·대외 연계 전문\n- 마감과 통계\n- 이미 진행 중인 청약",stuck:"",cats:[]},
-  {name:"개발·단위 시험",when:"",desc:"정상 경우와 함께 경계값(적용일 전날과 당일)을 시험합니다.",stuck:"",cats:[]},
-  {name:"통합·현업 시험",when:"",desc:"앞뒤 업무까지 이어서 시험하고 현업 확인을 받습니다.",stuck:"",cats:[]},
-  {name:"승인",when:"",desc:"반영 시각, 원복 방법, 확인할 사람을 정하고 승인을 받습니다.",stuck:"",cats:[]},
-  {name:"운영 반영",when:"",desc:"정해진 순서로 반영하고 바로 확인합니다.",stuck:"이상이 있으면 미리 정한 원복 방법으로 되돌립니다.",cats:[]},
-  {name:"사후 확인·기록",when:"",desc:"첫 거래와 첫 배치를 확인하고 변경 이력을 등록합니다.",stuck:"",cats:[]}]}];
+  {name:"요청 접수",group:"준비",when:"",desc:"무엇을, 왜, 언제까지 바꾸는지와 적용 기준일을 확정합니다.",stuck:"",cats:[]},
+  {name:"영향도 분석",group:"준비",when:"",desc:"- 화면과 프로그램\n- 배치와 선후행\n- 테이블과 코드값\n- 대내·대외 연계 전문\n- 마감과 통계\n- 이미 진행 중인 청약",stuck:"",cats:[]},
+  {name:"개발·단위 시험",group:"개발·시험",when:"",desc:"정상 경우와 함께 경계값(적용일 전날과 당일)을 시험합니다.",stuck:"",cats:[]},
+  {name:"통합·현업 시험",group:"개발·시험",when:"",desc:"앞뒤 업무까지 이어서 시험하고 현업 확인을 받습니다.",stuck:"",cats:[]},
+  {name:"승인",group:"반영",when:"",desc:"반영 시각, 원복 방법, 확인할 사람을 정하고 승인을 받습니다.",stuck:"",cats:[]},
+  {name:"운영 반영",group:"반영",when:"",desc:"정해진 순서로 반영하고 바로 확인합니다.",stuck:"이상이 있으면 미리 정한 원복 방법으로 되돌립니다.",cats:[]},
+  {name:"사후 확인·기록",group:"반영",when:"",desc:"첫 거래와 첫 배치를 확인하고 변경 이력을 등록합니다.",stuck:"",cats:[]}]}];
 const STALE=180;
 /* ---------- 상태 ---------- */
 const LS="nbkb:"+location.pathname;
@@ -190,7 +190,9 @@ function migrate(db){
  /* 예전 운영 정보 형식을 옮긴다 */
  if(db.handover){const h=db.handover;db.ops={owners:h.delegates||[],projects:h.projects||[],notes:["firstDay","firstWeek","firstMonth"].flatMap(k=>h[k]||[])};if(h.sample)db.ops.sample=true;delete db.handover}
  delete db.leaveDate;
- if(!db.flows)db.flows=clone((window.KB_STARTER||{}).flows||FLOWS).map(f=>({draft:true,...f}));
+ const base=clone((window.KB_STARTER||{}).flows||FLOWS).map(f=>({draft:true,...f}));
+ /* 고치지 않은 예전 초안은 새 초안으로 바꾸되, 바뀐 분류 연결은 이어받는다 */
+ db.flows=!db.flows?base:db.flows.map(f=>{const n=f.draft&&!f.steps.some(x=>x.group)&&base.find(b=>b.name===f.name);if(!n)return f;n.steps.forEach(x=>{const o=f.steps.find(y=>y.name===x.name);if(o){x.cats=o.cats;x.refs=o.refs||[]}});return n});
 db.items.forEach(i=>i.subs=(i.subs||[]).map(x=>x.includes(">")?x:x.replace("/",">")));if(db.categories)return db;db.categories=clone(CATS);const M={"설계":"청약","초회보험료":"청약보험료","증권발행":"보험증권"};
  db.items.forEach(i=>{const o=i.stages||[];i.stages=[...new Set(o.map(x=>M[x]||x))].filter(x=>db.categories.some(c=>c.name===x));i.keywords=[...new Set([...(i.keywords||[]),...o.filter(x=>x==="설계"||x==="성립")])]});return db}
 migrate(BASE);
@@ -263,23 +265,25 @@ const head=(h,s)=>`<div class="sh"><h2>${h}</h2>${s?`<small>${s}</small>`:""}</d
 /* ---------- 업무 흐름 ---------- */
 const catHit=(i,c)=>c.includes(">")?(i.subs||[]).includes(c):i.stages.includes(c);
 const stepItems=x=>DB.items.filter(i=>(x.refs||[]).includes(i.id)||x.cats.some(c=>catHit(i,c))).sort((a,b)=>(b.priority?1:0)-(a.priority?1:0));
-const rail=(f,k,on)=>`<ol class="rail">${f.steps.map((x,j)=>{const n=stepItems(x);const e=n.filter(i=>i.type==="incident").length;return `<li class="${x.when?"opt":""}"><a href="#/flow/${k}/${j}" class="${on===j?"on":""}" ${on===j?'aria-current="step"':""}><i>${j+1}</i><b>${esc(x.name)}</b><span>${x.when?esc(x.when):n.length?`지식 ${n.length}${e?`, 장애 ${e}`:""}`:"&nbsp;"}</span></a></li>`}).join("")}</ol>`;
+/* 이어진 단계 중 묶음 이름이 같은 것끼리 한 칸에 모은다 */
+const rail=(f,k,on)=>{const G=[];f.steps.forEach((x,j)=>{const l=G.at(-1);if(x.group&&l&&l.g===x.group)l.s.push([x,j]);else G.push({g:x.group||"",s:[[x,j]]})});
+ return `<ol class="rail">${G.map(({g,s})=>`<li style="flex-grow:${1+s.length*.35}">${g?`<b class="gn">${esc(g)}</b>`:""}<ul>${s.map(([x,j])=>`<li><a href="#/flow/${k}/${j}" class="${on===j?"on":""}" ${on===j?'aria-current="step"':""}><i>${j+1}</i>${esc(x.name)}${x.when?` <small>${esc(x.when)}</small>`:""}</a></li>`).join("")}</ul></li>`).join("")}</ol>`};
 const inFlows=i=>DB.flows.flatMap((f,k)=>f.steps.map((x,j)=>({f,k,x,j}))).filter(({x})=>(x.refs||[]).includes(i.id)||x.cats.some(c=>catHit(i,c))).slice(0,4);
 const catOpts=()=>'<option value="">분류 연결…</option>'+names().map(c=>`<option>${esc(c)}</option>`+subsOf(c).map(b=>`<option value="${esc(c+">"+b)}">　${esc(c)} › ${esc(b)}</option>`).join("")).join("");
 const catChip=c=>`<button type="button" class="cc" data-act="chipdel" data-c="${esc(c)}" title="연결 해제">${esc(c.replace(">"," › "))} ✕</button>`;
-const stepRow=x=>`<div class="sheet st"><div class="ch"><input name="sname" aria-label="단계 이름" placeholder="단계 이름" value="${esc(x.name)}"><input name="swhen" aria-label="조건" placeholder="조건 (예: 진단 대상일 때)" value="${esc(x.when)}"><button type="button" data-act="catup" data-row="st" aria-label="앞으로">↑</button><button type="button" class="danger" data-act="catdel" data-row="st">삭제</button></div><div class="g2"><label class="f"><small>하는 일</small><textarea name="sdesc" rows="3">${esc(x.desc)}</textarea></label><label class="f"><small>막히면</small><textarea name="sstuck" rows="3">${esc(x.stuck)}</textarea></label></div><div class="g2"><div class="ccs"><select name="scat" aria-label="분류 연결">${catOpts()}</select><span class="cl">${x.cats.filter(knownCat).map(catChip).join("")}</span></div><input name="srefs" aria-label="문서 번호" placeholder="문서 번호 (예: I1, S2)" value="${esc((x.refs||[]).join(", "))}"></div></div>`;
+const stepRow=x=>`<div class="sheet st"><div class="ch"><input name="sname" aria-label="단계 이름" placeholder="단계 이름" value="${esc(x.name)}"><input name="sgroup" aria-label="묶음" placeholder="묶음 (예: 접수, 심사)" value="${esc(x.group||"")}"><input name="swhen" aria-label="조건" placeholder="조건 (예: 진단 대상일 때)" value="${esc(x.when)}"><button type="button" data-act="catup" data-row="st" aria-label="앞으로">↑</button><button type="button" class="danger" data-act="catdel" data-row="st">삭제</button></div><div class="g2"><label class="f"><small>하는 일</small><textarea name="sdesc" rows="3">${esc(x.desc)}</textarea></label><label class="f"><small>막히면</small><textarea name="sstuck" rows="3">${esc(x.stuck)}</textarea></label></div><div class="g2"><div class="ccs"><select name="scat" aria-label="분류 연결">${catOpts()}</select><span class="cl">${x.cats.filter(knownCat).map(catChip).join("")}</span></div><input name="srefs" aria-label="문서 번호" placeholder="문서 번호 (예: I1, S2)" value="${esc((x.refs||[]).join(", "))}"></div></div>`;
 const knownCat=c=>{const[a,b]=c.split(">");return names().includes(a)&&(!b||subsOf(a).includes(b))};
 /* ---------- 화면 ---------- */
 const V={
  home(){
   const pr=DB.items.filter(i=>i.priority),st=DB.items.filter(stale),rc=DB.items.slice().sort((a,b)=>(b.updated||"").localeCompare(a.updated||"")).slice(0,6),f=DB.flows[0];
-  return `${f?`<section>${head(esc(f.name)+" 흐름","단계를 누르면 관련 지식이 모두 나옵니다")}${rail(f,0)}<p class="fl">${DB.flows.slice(1).map((x,k)=>`<a href="#/flow/${k+1}">${esc(x.name)} 흐름</a>`).join("")}</p></section>`:""}
+  return `<section>${head("업무 분류","대분류와 중분류로 찾습니다. 숫자는 등록된 지식 수입니다")}${tree()}</section>
+  ${f?`<section>${head(esc(f.name)+" 흐름","단계를 누르면 관련 지식이 모두 나옵니다")}${rail(f,0)}<p class="fl">${DB.flows.slice(1).map((x,k)=>`<a href="#/flow/${k+1}">${esc(x.name)} 흐름</a>`).join("")}</p></section>`:""}
   <section>${head("지금 무엇을 하려고 하나요?")}<div class="situ">
    <a href="#/list/incident"><b>장애·문의 대응</b><span>증상별 확인 방법과 조치</span></a>
    <a href="#/list/change"><b>변경 영향 확인</b><span>과거 변경 내용과 영향 범위</span></a>
    <a href="#/ops"><b>정기 작업과 일정</b><span>이번 달 할 일, 진행 과제, 담당</span></a>
    <a href="#/list/rule"><b>업무 기준 확인</b><span>규칙과 그렇게 정한 이유</span></a></div></section>
-  <section>${head("업무별로 찾기","숫자는 등록된 지식 수입니다")}${tree()}</section>
   <div class="two"><section>${head("먼저 읽을 것")}${list(pr,null,"중요한 지식을 등록할 때 ‘필독’을 표시하면 여기에 나옵니다.")}</section><section>${head("최근 수정")}${list(rc)}</section></div>
   ${st.length?`<p class="mute">확인한 지 ${STALE}일이 넘은 지식이 ${st.length}건 있습니다. <a href="#/list/stale">목록 보기</a></p>`:""}`},
  list(t="all",s="",sb=""){
@@ -287,11 +291,11 @@ const V={
   let a=DB.items.filter(i=>(t==="all"||(t==="stale"?stale(i):i.type===t))&&(!s||inCat(i,s))&&(!sb||(i.subs||[]).includes(s+">"+sb)));
   a.sort((x,y)=>(t==="change"?(y.fields.date||"").localeCompare(x.fields.date||""):0)||(y.priority?1:0)-(x.priority?1:0)||x.title.localeCompare(y.title,"ko"));
   const sl=s&&s!==NOCAT?subsOf(s):[];
-  return `<h1>${s?esc(s)+(sb?" › "+esc(sb):"")+" ":""}${t==="all"?(s?"지식":"지식 전체"):t==="stale"?"확인 필요":TYPES[t].n}</h1>
+  const inT=i=>t==="all"||(t==="stale"?stale(i):i.type===t),cn=(c,b)=>DB.items.filter(i=>inT(i)&&(!c||inCat(i,c))&&(!b||(i.subs||[]).includes(c+">"+b))).length;
+  const side=`<nav class="side" aria-label="업무 분류"><a href="${catUrl(t)}" class="${s?"":"on"}"><span>모든 업무</span><em>${cn()}</em></a>${[...names(),...(DB.items.some(i=>!i.stages.length)?[NOCAT]:[])].map(c=>`<a href="${catUrl(t,c)}" class="${c===s&&!sb?"on":""}"><span>${esc(c)}</span><em>${cn(c)}</em></a>${c===s&&sl.length?`<div>${sl.map(b=>`<a href="${catUrl(t,c,b)}" class="${b===sb?"on":""}"><span>${esc(b)}</span><em>${cn(c,b)}</em></a>`).join("")}</div>`:""}`).join("")}</nav>`;
+  return `<div class="lay">${side}<div><h1>${s?esc(s)+(sb?" › "+esc(sb):"")+" ":""}${t==="all"?(s?"지식":"지식 전체"):t==="stale"?"확인 필요":TYPES[t].n}</h1>
   <div class="filters" aria-label="종류">${[["all","전체"],...Object.entries(TYPES).map(([k,v])=>[k,v.n]),["stale","확인 필요"]].map(([k,n])=>`<a href="${catUrl(k,s,sb)}" class="${k===t?"on":""}">${n}</a>`).join("")}</div>
-  <div class="filters" aria-label="업무 분류">${["",...names(),...(DB.items.some(i=>!i.stages.length)?[NOCAT]:[])].map(x=>`<a href="${catUrl(t,x)}" class="${x===s?"on":""}">${x?esc(x):"모든 업무"}</a>`).join("")}</div>
-  ${sl.length?`<div class="filters sub" aria-label="중분류">${["",...sl].map(x=>`<a href="${catUrl(t,s,x)}" class="${x===sb?"on":""}">${x?esc(x)+" "+DB.items.filter(i=>(t==="all"||(t==="stale"?stale(i):i.type===t))&&(i.subs||[]).includes(s+">"+x)).length:esc(s)+" 전체"}</a>`).join("")}</div>`:""}
-  <p class="mute">${a.length}건</p>${list(a,null,"이 조건에 맞는 지식이 아직 없습니다."+(editing&&TYPES[t]?` <a href="#/new/${t}">새로 등록하기</a>`:""))}`},
+  <p class="mute">${a.length}건</p>${list(a,null,"이 조건에 맞는 지식이 아직 없습니다."+(editing&&TYPES[t]?` <a href="#/new/${t}">새로 등록하기</a>`:""))}</div></div>`},
  search(q=""){
   const r=search(q);
   return `<h1>‘${esc(q)}’ 검색 결과 ${r.hits.length}건</h1><div style="margin-top:14px">${r.hits.length?list(r.hits,r.words):`<div class="empty"><b>찾는 내용이 없습니다.</b><p>화면명이나 업무용어처럼 짧은 단어로 다시 검색해 보세요. 그래도 없으면 아래 문구를 복사해 담당자에게 보내 주세요.</p></div>`}</div>
@@ -337,7 +341,7 @@ const V={
  "flow-edit"(k){
   const f=k==="new"?{name:"",desc:"",steps:[{name:"",when:"",desc:"",stuck:"",cats:[]}]}:DB.flows[+k];if(!f)return V.flow();
   return `<h1>${k==="new"?"업무 흐름 추가":"업무 흐름 수정"}</h1><form data-form="flow" data-k="${k}" style="margin-top:16px"><div class="g2"><label class="f"><b>흐름 이름</b><input name="fname" required value="${esc(f.name)}"></label><label class="f"><b>설명</b><input name="fdesc" value="${esc(f.desc)}"></label></div>
-  <p class="mute">분류를 연결하면 그 분류의 지식이 단계 화면에 자동으로 모입니다. 특정 지식만 넣으려면 문서 번호를 적으세요.</p>
+  <p class="mute">분류를 연결하면 그 분류의 지식이 단계 화면에 자동으로 모입니다. 특정 지식만 넣으려면 문서 번호를 적으세요. 이어진 단계에 같은 묶음 이름을 쓰면 한 칸에 모입니다.</p>
   <div id="steps">${f.steps.map(stepRow).join("")}</div><div class="btns stick"><button type="button" data-act="stepadd">단계 추가</button><button class="pri">적용</button><a class="btn" href="#/flow/${k==="new"?0:k}">취소</a>${k==="new"?"":`${+k?`<button type="button" data-act="flowfirst" data-k="${k}">첫 화면에 표시</button>`:""}<button type="button" class="danger" data-act="flowdel" data-k="${k}">흐름 삭제</button>`}</div></form>`},
  edit(id){const i=byId(id);return i?form(i):V.doc(id)},
  new(t,g){if(!TYPES[t])return `<h1>무엇을 등록할까요?</h1><div class="situ" style="margin-top:16px">${Object.entries(TYPES).map(([k,v])=>`<a href="#/new/${k}"><b style="color:var(--${k})">${v.n}</b><span>${v.d}</span></a>`).join("")}</div><p>엑셀에 정리해 둔 목록은 <a href="#/import">한꺼번에 가져올 수 있습니다</a>.</p>`;
@@ -583,7 +587,7 @@ function route(){
  chrome_(v)}
 let curV="home";
 function chrome_(v){curV=v||curV;
- const N=[["#/flow/0","업무 흐름",["flow","flow-edit"]],["#/ops","운영 일정",["ops","ops-edit"]],["#/list/all","전체 목록",["list","doc"]]];if(editing)N.push(["#/organize","문서 정리",["organize"]],["#/fill","지식 관리",["fill","new","edit","import"]],["#/cats","분류 관리",["cats"]]);
+ const N=[["#/list/all","업무 분류",["list","doc"]],["#/flow/0","업무 흐름",["flow","flow-edit"]],["#/ops","운영 일정",["ops","ops-edit"]]];if(editing)N.push(["#/organize","문서 정리",["organize"]],["#/fill","지식 관리",["fill","new","edit","import"]],["#/cats","분류 관리",["cats"]]);
  $("#nav").innerHTML=N.map(([h,n,a])=>`<a href="${h}" class="${a.includes(curV)?"on":""}">${n}</a>`).join("")+`<button data-act="mode" aria-pressed="${editing}">${editing?"편집 끝내기":"편집"}</button>`;
  $("#savebar").hidden=!dirty;
  $("#savemsg").textContent=conflict?"이 PC에 저장하지 않은 변경이 있는데, 그 사이 data.txt도 바뀌었습니다. 지금 저장하면 새 data.txt 내용을 덮어씁니다.":"저장하지 않은 변경이 있습니다. 지금은 이 PC에서만 보입니다.";
@@ -671,7 +675,7 @@ document.addEventListener("submit",e=>{e.preventDefault();const f=e.target,d=new
   TYPES[t].f.forEach(([n])=>{const v=d.get("f_"+n).trim();if(v)i.fields[n]=v});if(t==="routine")i.months=mons(d.get("months"));
   if(!old)DB.items.push(i);formDirty=false;touch();location.hash="#/doc/"+i.id}
  if(k==="ops"){const rows=n=>lines(n).map(l=>l.split(/[|\t]/).map(x=>x.trim()));DB.ops={projects:rows("projects"),owners:rows("owners"),notes:lines("notes")};formDirty=false;touch();location.hash="#/ops"}
- if(k==="flow"){const g=(e,n)=>e.querySelector(`[name=${n}]`).value.trim(),steps=[...f.querySelectorAll(".st")].map(e=>({name:g(e,"sname"),when:g(e,"swhen"),desc:g(e,"sdesc"),stuck:g(e,"sstuck"),cats:[...e.querySelectorAll(".cc")].map(c=>c.dataset.c),refs:csv(g(e,"srefs").toUpperCase())})).filter(x=>x.name);
+ if(k==="flow"){const g=(e,n)=>e.querySelector(`[name=${n}]`).value.trim(),steps=[...f.querySelectorAll(".st")].map(e=>({name:g(e,"sname"),group:g(e,"sgroup"),when:g(e,"swhen"),desc:g(e,"sdesc"),stuck:g(e,"sstuck"),cats:[...e.querySelectorAll(".cc")].map(c=>c.dataset.c),refs:csv(g(e,"srefs").toUpperCase())})).filter(x=>x.name);
   if(!steps.length){toast("단계 이름을 하나 이상 적어 주세요.");return}
   const bad=steps.flatMap(x=>x.refs).filter(x=>!byId(x));if(bad.length){toast("없는 문서 번호입니다: "+bad.join(", "));return}
   const nf={name:d.get("fname").trim(),desc:d.get("fdesc").trim(),steps};let n=f.dataset.k;if(n==="new"){DB.flows.push(nf);n=DB.flows.length-1}else DB.flows[+n]=nf;formDirty=false;touch();location.hash="#/flow/"+n}
