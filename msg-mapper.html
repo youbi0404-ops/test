@@ -67,6 +67,9 @@ button{cursor:pointer}
 .chip button{border:0;background:none;color:var(--faint);padding:0 5px;font-size:14px;line-height:1}
 .chip button:hover{color:var(--bad)}
 .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;font-size:13px}
+.lay{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:13px}
+.lay select{font-family:var(--mono);font-size:12.5px;border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:3px 6px;min-width:0;flex:1 1 200px;max-width:100%}
+.lay .hint{color:var(--mute);font-size:12px}
 .row label{display:flex;align-items:center;gap:6px;color:var(--mute);font-weight:700;font-size:12.5px}
 select,input.num{border:1px solid var(--line);background:var(--panel2);border-radius:7px;padding:4px 7px;font-size:13px}
 input.num{width:80px;font-family:var(--mono)}
@@ -165,8 +168,10 @@ td.len input.ov{border-color:var(--accent);color:var(--accent);font-weight:700}
   <div class="grid">
     <section class="card">
       <h3>① VO 레이아웃 <small>.java 파일</small><span class="r"><button class="sbtn" id="sample">예시로 해 보기</button><button class="sbtn" id="clearVo">모두 지우기</button></span></h3>
+      <div class="lay"><button class="pbtn" id="layOpen" title="저장해 둔 레이아웃 파일(.json)을 엽니다. 여러 레이아웃을 담은 묶음 파일도 됩니다">📂 레이아웃 불러오기</button><button class="sbtn" id="laySave" title="지금 VO 파일·매핑할 VO·고친 길이·헤더 길이 등을 파일로 저장합니다">💾 레이아웃 저장</button><select id="layPick" hidden></select><span class="hint" id="layInfo">자주 쓰는 전문은 저장해 두고, 불러온 뒤 전문만 붙여넣으세요</span></div>
+      <input type="file" id="layFile" accept=".json" hidden>
       <div class="drop" id="drop"><b>VO 파일(.java)을 끌어다 놓거나 클릭해서 고르세요</b><br>여러 개·폴더째 가능 — 안에 다른 VO를 품고 있거나 상위 클래스가 있으면 그 파일도 함께 올리세요</div>
-      <input type="file" id="file" accept=".java,.txt" multiple hidden>
+      <input type="file" id="file" accept=".java,.txt,.json" multiple hidden>
       <div class="files" id="files"></div>
       <div class="row"><label>매핑할 VO <select class="root" id="root"><option value="">(VO를 올리세요)</option></select></label></div>
       <details class="pastebox"><summary>또는 VO 소스를 직접 붙여넣기</summary>
@@ -231,6 +236,7 @@ td.len input.ov{border-color:var(--accent);color:var(--accent);font-weight:700}
       <ul>
         <li><b>길이가 안 맞음</b>: 전문 앞에 공통 헤더가 붙어 있으면 "앞에서 건너뛸 길이"에 헤더 길이를 넣으세요.</li>
         <li><b>한글이 잘림</b>: 길이 단위(EUC-KR / UTF-8)를 바꿔 보세요. 대부분 EUC-KR 바이트입니다.</li>
+        <li><b>자주 쓰는 전문</b>: VO를 올리고 길이를 맞춘 뒤 💾 <b>레이아웃 저장</b>. 다음엔 📂 불러오기 → 전문만 붙여넣기. 여러 레이아웃을 한 파일(묶음)에 모아 두고 골라 쓸 수 있습니다. 파일은 내 PC에만 저장됩니다.</li>
         <li><b>경계 확인</b>: "자리 표시 전문 만들기"로 레이아웃대로 채운 전문을 만들어 상대 시스템 담당자와 맞춰 볼 수 있습니다.</li>
       </ul>
     </div>
@@ -441,11 +447,12 @@ function decode(buf){
 async function addFiles(list){
   let added = 0;
   for (const f of list){
+    if (/\.json$/i.test(f.name)){ await openLayoutFile(f); return; }
     if (!/\.(java|txt)$/i.test(f.name)) continue;
     const text = decode(await f.arrayBuffer());
     const classes = parseJava(text, f.name);
     files = files.filter(function(x){ return x.name !== f.name; });
-    files.push({ name: f.name, classes: classes }); added++;
+    files.push({ name: f.name, src: text, classes: classes }); added++;
   }
   if (!added) toast('.java 파일이 없습니다');
   rebuild();
@@ -477,7 +484,7 @@ $('addPaste').addEventListener('click', function(){
   if (!classes.length){ toast('클래스를 찾지 못했습니다. class 선언부터 통째로 붙여 넣으세요'); return; }
   const nm = classes[0].name + '.java (붙여넣기)';
   files = files.filter(function(x){ return x.name !== nm; });
-  files.push({ name: nm, classes: classes }); $('paste').value = ''; rebuild();
+  files.push({ name: nm, src: t, classes: classes }); $('paste').value = ''; rebuild();
 });
 
 /* =====================================================================
@@ -573,7 +580,8 @@ function layout(root, msgChars, enc, skip){
         else if (r && r.v.length) warns.push('반복부 <code>' + esc(key) + '</code> 앞 숨은 건수 자리(' + (off + 1) + '~' + (off + H) + ')가 숫자가 아닙니다: <code>' + esc(r.v) + '</code>. 시스템 헤더 길이나 앞 항목 길이를 확인하세요.');
       }
       const g = guessCount(f, unit), dl = annoNum(f, 'Length');
-      if (dl && unit && dl !== unit && (g ? !g.fixed || dl % unit !== 0 : true)) warns.push('반복부 <code>' + esc(key) + '</code> 에 선언된 길이 @Length(' + dl + ')와 ' + esc(sub.name) + ' 1건 합계 ' + unit + '가 다릅니다. 하위 VO 파일이 다 올라왔는지, 항목 길이가 맞는지 확인하세요.');
+      let unit0 = unit; if (dl && unit && dl !== unit){ const sv = st.hcnt; st.hcnt = 0; unit0 = instLen(sub, key + '[0].', depth + 1); st.hcnt = sv; } // 선언 길이에 안쪽 숨은 건수가 빠진 경우
+      if (dl && unit && dl !== unit && dl !== unit0 && (g ? !g.fixed || dl % unit !== 0 : true)) warns.push('반복부 <code>' + esc(key) + '</code> 에 선언된 길이 @Length(' + dl + ')와 ' + esc(sub.name) + ' 1건 합계 ' + unit + '가 다릅니다. 하위 VO 파일이 다 올라왔는지, 항목 길이가 맞는지 확인하세요.');
       const cntLike = !H && prevLeaf && prevLeaf.val != null && /^\s*\d+\s*$/.test(prevLeaf.val) && /(cnt|count|num|nmbr|건수|개수|횟수|반복|수$)/i.test(prevLeaf.name + ' ' + prevLeaf.ko + ' ' + prevLeaf.desc);
       if (ov[key + '#'] != null){ n = ov[key + '#']; src = '직접 입력'; }
       else if (g){ n = g.n; src = g.src; fixed = true; if (hidN != null && hidN > g.n) warns.push('반복부 <code>' + esc(key) + '</code> 숨은 건수 ' + hidN + '이 고정 건수 ' + g.n + '보다 큽니다.'); }
@@ -829,8 +837,8 @@ const SAMPLE_SUB = [
 function padB(s, n, enc, right){ let w = 0; for (const ch of s) w += chW(ch, enc || 'euckr'); const p = new Array(Math.max(0, n - w) + 1).join(right ? '0' : ' '); return right ? p + s : s + p; }
 $('sample').addEventListener('click', function(){
   files = files.filter(function(f){ return !/^NBCB0100/.test(f.name); });
-  files.push({ name: 'NBCB0100IVO.java', classes: parseJava(SAMPLE_MAIN, 'NBCB0100IVO.java') });
-  files.push({ name: 'NBCB0100CvrIVO.java', classes: parseJava(SAMPLE_SUB, 'NBCB0100CvrIVO.java') });
+  files.push({ name: 'NBCB0100IVO.java', src: SAMPLE_MAIN, classes: parseJava(SAMPLE_MAIN, 'NBCB0100IVO.java') });
+  files.push({ name: 'NBCB0100CvrIVO.java', src: SAMPLE_SUB, classes: parseJava(SAMPLE_SUB, 'NBCB0100CvrIVO.java') });
   rootName = 'NBCB0100IVO'; ov = {};
   st.enc = 'euckr'; $('enc').value = 'euckr';
   const sk = Math.max(0, parseInt($('skip').value, 10) || 0), hc = Math.max(0, Math.min(9, st.hcnt | 0));
@@ -850,6 +858,69 @@ $('theme').addEventListener('click', function(){
   const nx = c === 'dark' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', nx);
   try { localStorage.setItem('devdict.theme', JSON.stringify(nx)); } catch (_) {}
+});
+
+
+/* =====================================================================
+   레이아웃 저장·불러오기 (파일로만 — 브라우저에는 저장하지 않음)
+   ===================================================================== */
+let BUNDLE = null; // { name: 파일 이름, layouts: [...] }
+function stampD(){ const d = new Date(); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); }
+function curLayout(name){
+  // 매핑할 VO 에서 닿는 클래스(하위 VO·상위 클래스)가 든 파일만 담음
+  const need = {}; (function walkC(n){ const c = CLS[n]; if (!c || need[n]) return; need[n] = 1; if (c.ext) walkC(c.ext); c.fields.forEach(function(f){ if (f.elem) walkC(f.elem); if (f.base) walkC(f.base); }); })(rootName);
+  const fs = files.filter(function(f){ return f.classes.some(function(c){ return need[c.name]; }); });
+  return { name: name, root: rootName, files: fs.map(function(f){ return { name: f.name, src: f.src || '' }; }), ov: ov,
+    skip: Math.max(0, parseInt($('skip').value, 10) || 0), hcnt: st.hcnt, enc: st.enc, nl: st.nl, savedAt: new Date().toISOString() };
+}
+function applyLayout(L){
+  files = (L.files || []).filter(function(f){ return f.src; }).map(function(f){ return { name: f.name, src: f.src, classes: parseJava(f.src, f.name) }; });
+  rootName = L.root || ''; ov = L.ov || {};
+  if (L.skip != null){ st.skip = L.skip; $('skip').value = L.skip; }
+  if (L.hcnt != null){ st.hcnt = L.hcnt; $('hcnt').value = L.hcnt; }
+  if (L.enc){ st.enc = L.enc; $('enc').value = L.enc; }
+  if (L.nl){ st.nl = L.nl; $('nl').value = L.nl; }
+  saveSt(); rebuild();
+  $('layInfo').textContent = '불러옴: ' + L.name + ' — 이제 ② 에 전문만 붙여넣으세요';
+  $('msg').focus();
+}
+function renderLayPick(sel){
+  const pk = $('layPick');
+  if (!BUNDLE || !BUNDLE.layouts.length){ pk.hidden = true; return; }
+  pk.hidden = false;
+  pk.innerHTML = '<option value="">— ' + esc(BUNDLE.name) + ' · ' + BUNDLE.layouts.length + '개 중 고르기 —</option>' + BUNDLE.layouts.map(function(L, i){ return '<option value="' + i + '"' + (L.name === sel ? ' selected' : '') + '>' + esc(L.name) + '</option>'; }).join('');
+}
+async function openLayoutFile(f){
+  let o;
+  try { o = JSON.parse(decode(await f.arrayBuffer())); } catch (_) { toast('레이아웃 파일을 읽지 못했습니다'); return; }
+  const list = o && o.app === 'bys-msgmapper' && Array.isArray(o.layouts) ? o.layouts.filter(function(L){ return L && Array.isArray(L.files); }) : null;
+  if (!list || !list.length){ toast('전문 매핑 레이아웃 파일이 아닙니다'); return; }
+  BUNDLE = { name: f.name, layouts: list };
+  renderLayPick(list[0].name);
+  applyLayout(list[0]);
+  toast(list.length > 1 ? list.length + '개 레이아웃 묶음을 열었습니다 — 목록에서 고르세요' : '레이아웃을 불러왔습니다');
+}
+$('layOpen').addEventListener('click', function(){ $('layFile').click(); });
+$('layFile').addEventListener('change', function(){ if (this.files[0]) openLayoutFile(this.files[0]); this.value = ''; });
+$('layPick').addEventListener('change', function(){ if (this.value !== '') applyLayout(BUNDLE.layouts[+this.value]); });
+$('laySave').addEventListener('click', function(){
+  if (!files.length || !rootName){ toast('먼저 VO 파일을 올리세요'); return; }
+  if (files.some(function(f){ return !f.src; })){ toast('소스가 없는 VO가 있어 저장할 수 없습니다. 다시 올려 주세요'); return; }
+  const c = CLS[rootName], def = rootName + (c && c.doc ? ' ' + c.doc.replace(/\s+/g, ' ').slice(0, 40) : '');
+  const nm = prompt('레이아웃 이름 (목록에 보일 이름)', def);
+  if (nm == null || !nm.trim()) return;
+  const L = curLayout(nm.trim());
+  let layouts = [L], fname;
+  if (BUNDLE && confirm('불러온 묶음 "' + BUNDLE.name + '"(' + BUNDLE.layouts.length + '개)에 넣어서 묶음 전체를 저장할까요?\n같은 이름이 있으면 바꿉니다.\n\n[취소] 이 레이아웃만 따로 파일로 저장')){
+    layouts = BUNDLE.layouts.filter(function(x){ return x.name !== L.name; }).concat([L]);
+    BUNDLE.layouts = layouts; fname = BUNDLE.name.replace(/(_\d{8})?\.json$/i, '') + '_' + stampD() + '.json';
+    BUNDLE.name = fname; renderLayPick(L.name);
+  } else fname = '전문레이아웃_' + nm.trim().split(/\s/)[0].replace(/[\\/:*?"<>|]+/g, '_').slice(0, 40) + '_' + stampD() + '.json';
+  const o = { app: 'bys-msgmapper', ver: 1, savedAt: new Date().toISOString(), layouts: layouts };
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' })); a.download = fname;
+  document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  $('layInfo').textContent = '저장: ' + fname + ' (' + layouts.length + '개)';
+  toast(fname + ' 으로 저장했습니다');
 });
 
 if (location.hash === '#test') window.__mm = { parseJava: parseJava, get last(){ return last; }, addSource: function(name, src){ files.push({ name: name, classes: parseJava(src, name) }); rebuild(); }, setRoot: function(n){ rootName = n; ov = {}; rebuild(); } };
