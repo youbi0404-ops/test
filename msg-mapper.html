@@ -70,7 +70,8 @@ button{cursor:pointer}
 .row label{display:flex;align-items:center;gap:6px;color:var(--mute);font-weight:700;font-size:12.5px}
 select,input.num{border:1px solid var(--line);background:var(--panel2);border-radius:7px;padding:4px 7px;font-size:13px}
 input.num{width:80px;font-family:var(--mono)}
-select.root{font-family:var(--mono);min-width:min(220px,55vw);max-width:100%}
+select.root{font-family:var(--mono);min-width:0;flex:1 1 220px;max-width:100%}
+.row label:has(select.root){min-width:0;max-width:100%}
 textarea{width:100%;border:1px solid var(--line);background:var(--code-bg);border-radius:10px;padding:10px 12px;font:13px/1.55 var(--mono);resize:vertical}
 #msg{min-height:120px;word-break:break-all}
 #paste{min-height:140px}
