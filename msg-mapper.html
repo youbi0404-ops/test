@@ -175,7 +175,7 @@ td.len input.ov{border-color:var(--accent);color:var(--accent);font-weight:700}
       <div class="row">
         <label title="전문 길이를 세는 단위">길이 단위 <select id="enc"><option value="euckr">EUC-KR 바이트 (한글 2)</option><option value="utf8">UTF-8 바이트 (한글 3)</option><option value="char">글자 수</option></select></label>
         <label title="전문 맨 앞의 시스템 헤더부처럼 VO에 정의되지 않은 앞부분 길이. 이 길이만큼 건너뛰고 VO 첫 항목부터 맞춥니다 (기본 571)">시스템 헤더 (건너뛸 길이) <input class="num" type="number" id="skip" min="0" value="571"></label>
-        <label title="반복부(List·배열) 바로 앞에 전문에는 있지만 VO에는 정의하지 않은 반복 건수의 자리수. 이 값을 읽어 반복 건수로 씁니다. 0이면 없음. VO에 건수 항목(cnt·건수 등)이 바로 앞에 정의돼 있으면 그 반복부에는 넣지 않습니다">반복부 앞 숨은 건수 <input class="num" type="number" id="hcnt" min="0" max="9" value="3"> 자리</label>
+        <label title="반복부(List·배열) 바로 앞에 전문에는 있지만 VO에는 정의하지 않은 반복 건수의 자리수. 이 값을 읽어 반복 건수로 씁니다. 0이면 없음. 바로 앞 VO 항목이 건수(소멸계약건수 등)여도 숨은 건수는 따로 있다고 봅니다">반복부 앞 숨은 건수 <input class="num" type="number" id="hcnt" min="0" max="9" value="3"> 자리</label>
         <label>줄바꿈 <select id="nl"><option value="auto">자동 (길이가 맞는 쪽)</option><option value="strip">제거</option><option value="lf">전문 내용 (1바이트)</option><option value="crlf">전문 내용 (2바이트)</option></select></label>
       </div>
     </section>
@@ -210,7 +210,8 @@ td.len input.ov{border-color:var(--accent);color:var(--accent);font-weight:700}
     <div>
       <h4>🔁 반복부 (List·배열) 건수</h4>
       <ul>
-        <li><b>반복부 앞 숨은 건수</b>(기본 3자리): 전문에는 있고 VO에는 없는 건수를 반복부 바로 앞에서 읽어 그 값만큼 반복. 표에 <i>VO에 없음</i>으로 표시 (바로 앞 VO 항목이 건수면 넣지 않음, 0이면 끔)</li>
+        <li><b>반복부 앞 숨은 건수</b>(기본 3자리): 전문에는 있고 VO에는 없는 건수를 반복부 바로 앞에서 읽어 그 값만큼 반복. 표에 <i>VO에 없음</i>으로 표시. 바로 앞 VO 항목 이름이 <code>...Cnt</code>·건수여도 숨은 건수를 따로 읽음 (0이면 끔)</li>
+        <li><code>@Length(917) @ArraySize(variable=true)</code> 처럼 List 에 붙은 길이는 <b>1건 길이</b>로 보고, VO 1건 합계와 다르면 알려 줌</li>
         <li><code>@ArraySize(5)</code> → 5건 고정</li>
         <li>바로 앞 항목이 <b>건수</b>(이름에 cnt·count·건수 등)면 그 값</li>
         <li><code>@ArraySize(variable=true)</code> 등 정해지지 않은 반복부가 하나면 <b>남은 길이 ÷ 1건 길이</b></li>
@@ -392,14 +393,9 @@ const KEY = 'devdict.msgmapper';
 const st = { enc: 'euckr', nl: 'auto', skip: 571, hcnt: 3 };
 try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) {}
 function saveSt(){ try { localStorage.setItem(KEY, JSON.stringify({ enc: st.enc, nl: st.nl, skip: st.skip, hcnt: st.hcnt })); } catch (_) {} } // 화면 설정만 저장 (소스·전문은 저장하지 않음)
-// 반복부 앞 숨은 건수: 전문에는 있지만 VO에는 없는 반복 건수 자리 (바로 앞 VO 항목이 건수면 VO에 정의된 것으로 보고 넣지 않음)
-const CNT_NAME = /(cnt|count|건수|개수|횟수)/i;
-function hidLen(fs, idx){
-  const h = Math.max(0, Math.min(9, st.hcnt | 0)); if (!h) return 0;
-  const pv = idx > 0 ? fs[idx - 1] : null;
-  if (pv && !subOf(pv)){ const nm = koName(pv); if (CNT_NAME.test(pv.name + ' ' + (nm.ko || '') + ' ' + (nm.desc || ''))) return 0; }
-  return h;
-}
+// 반복부 앞 숨은 건수: 전문에는 있지만 VO에는 없는 반복 건수 자리. 모든 반복부 앞에 항상 있음
+// (바로 앞 VO 항목이 nomlCntrCnt·소멸계약건수 같은 업무 건수여도 숨은 건수는 따로 있음)
+function hidLen(fs, idx){ return Math.max(0, Math.min(9, st.hcnt | 0)); }
 $('enc').value = st.enc; $('nl').value = st.nl;
 let files = [];          // {name, classes}
 let CLS = {};            // 이름 → 클래스
@@ -500,7 +496,8 @@ function guessCount(f, unit){
   const fixed = annoNum(f, 'ArraySize') || annoNum(f, 'ArraySize', 'size') || annoNum(f, 'Occurs') || annoNum(f, 'Count');
   if (fixed) return { n: fixed, src: '고정 @ArraySize(' + fixed + ')', fixed: true };
   const dl = annoNum(f, 'Length');
-  if (dl && unit && dl >= unit && dl % unit === 0) return { n: dl / unit, src: '선언 길이 ' + dl + ' ÷ 1건 ' + unit, fixed: true };
+  const vari = f.annos.ArraySize && f.annos.ArraySize.args.variable === true;
+  if (dl && unit && !vari && dl > unit && dl % unit === 0) return { n: dl / unit, src: '선언 길이 ' + dl + ' ÷ 1건 ' + unit, fixed: true };
   return null;
 }
 // 한 건(인스턴스)의 정적 길이 — 건수를 모르는 반복부는 1건으로 계산
@@ -568,8 +565,9 @@ function layout(root, msgChars, enc, skip){
         if (r && /^\s*\d+\s*$/.test(r.v)) hidN = parseInt(r.v, 10);
         else if (r && r.v.length) warns.push('반복부 <code>' + esc(key) + '</code> 앞 숨은 건수 자리(' + (off + 1) + '~' + (off + H) + ')가 숫자가 아닙니다: <code>' + esc(r.v) + '</code>. 시스템 헤더 길이나 앞 항목 길이를 확인하세요.');
       }
-      const g = guessCount(f, unit);
-      const cntLike = prevLeaf && prevLeaf.val != null && /^\s*\d+\s*$/.test(prevLeaf.val) && /(cnt|count|num|nmbr|건수|개수|횟수|반복|수$)/i.test(prevLeaf.name + ' ' + prevLeaf.ko + ' ' + prevLeaf.desc);
+      const g = guessCount(f, unit), dl = annoNum(f, 'Length');
+      if (dl && unit && dl !== unit && (g ? !g.fixed || dl % unit !== 0 : true)) warns.push('반복부 <code>' + esc(key) + '</code> 에 선언된 길이 @Length(' + dl + ')와 ' + esc(sub.name) + ' 1건 합계 ' + unit + '가 다릅니다. 하위 VO 파일이 다 올라왔는지, 항목 길이가 맞는지 확인하세요.');
+      const cntLike = !H && prevLeaf && prevLeaf.val != null && /^\s*\d+\s*$/.test(prevLeaf.val) && /(cnt|count|num|nmbr|건수|개수|횟수|반복|수$)/i.test(prevLeaf.name + ' ' + prevLeaf.ko + ' ' + prevLeaf.desc);
       if (ov[key + '#'] != null){ n = ov[key + '#']; src = '직접 입력'; }
       else if (g){ n = g.n; src = g.src; fixed = true; if (hidN != null && hidN > g.n) warns.push('반복부 <code>' + esc(key) + '</code> 숨은 건수 ' + hidN + '이 고정 건수 ' + g.n + '보다 큽니다.'); }
       else if (hidN != null){ n = hidN; src = '전문의 숨은 건수 ' + H + '자리 값'; }
@@ -590,7 +588,7 @@ function layout(root, msgChars, enc, skip){
     });
   }
   walk(root, '', 0, 0);
-  if (root.ext && !CLS[root.ext]) warns.unshift('상위 클래스 <code>' + esc(root.ext) + '</code> 파일이 없어 그 안의 항목은 빠졌습니다. 상위 클래스가 전문 항목을 갖고 있다면 함께 올리세요.');
+  if (root.ext && !CLS[root.ext] && !/^Abstract(Vo|VO|Dto|DTO|Value\w*)$/.test(root.ext)) warns.unshift('상위 클래스 <code>' + esc(root.ext) + '</code> 파일이 없어 그 안의 항목은 빠졌습니다. 상위 클래스가 전문 항목을 갖고 있다면 함께 올리세요.');
   Object.keys(missing).forEach(function(t){ warns.push('<code>' + esc(t) + '</code> 파일이 없어 그 항목을 펼치지 못했습니다. 함께 올려 주세요.'); });
   const leaf = rows.filter(function(r){ return !r.grp; });
   const sum = leaf.reduce(function(a, r){ return a + (r.len || 0); }, 0);
