@@ -880,6 +880,98 @@ window.KB_DATA = {
  ],
  "ops": {
   "sample": true,
+  "routines": [
+   {
+    "id": "L1",
+    "cyc": "day",
+    "title": "(가상) 밤사이 문의 메일 확인",
+    "when": "출근 직후",
+    "owner": "파트원 A",
+    "ref": "",
+    "memo": "- 장애 신고부터 봅니다.\n- 답하는 데 시간이 걸리면 접수했다고 먼저 회신합니다.",
+    "sample": true
+   },
+   {
+    "id": "L2",
+    "cyc": "day",
+    "title": "(가상) 심사 연계 미전송 건수 확인",
+    "when": "오전, 오후 한 번씩",
+    "owner": "파트원 A",
+    "ref": "S2",
+    "memo": "",
+    "sample": true
+   },
+   {
+    "id": "L3",
+    "cyc": "day",
+    "title": "(가상) 미처리 요청 정리",
+    "when": "퇴근 전",
+    "owner": "파트원 B",
+    "ref": "",
+    "memo": "",
+    "sample": true
+   },
+   {
+    "id": "L4",
+    "cyc": "week",
+    "title": "(가상) 주간 변경 요청 취합",
+    "when": "월요일 오전",
+    "owner": "파트장",
+    "ref": "",
+    "memo": "",
+    "sample": true
+   },
+   {
+    "id": "L5",
+    "cyc": "week",
+    "title": "(가상) 배포 목록 확정",
+    "when": "수요일 17시까지",
+    "owner": "파트원 A",
+    "ref": "",
+    "memo": "",
+    "sample": true
+   },
+   {
+    "id": "L6",
+    "cyc": "month",
+    "title": "(가상) 다음 달 상품 개정 목록 받기",
+    "when": "월초",
+    "owner": "파트원 C",
+    "ref": "C3",
+    "memo": "",
+    "sample": true
+   },
+   {
+    "id": "L7",
+    "cyc": "month",
+    "title": "(가상) 시스템 접근 권한 점검",
+    "when": "셋째 주",
+    "owner": "파트원 B",
+    "ref": "",
+    "memo": "퇴직자와 부서 이동자의 권한이 남아 있는지 봅니다.",
+    "sample": true
+   },
+   {
+    "id": "L8",
+    "cyc": "quarter",
+    "title": "(가상) 배치 처리 시간 추이 점검",
+    "when": "분기 마지막 달",
+    "owner": "파트원 A",
+    "ref": "",
+    "memo": "",
+    "sample": true
+   },
+   {
+    "id": "L9",
+    "cyc": "any",
+    "title": "(가상) 상품 개정 후 첫날 청약 확인",
+    "when": "개정 당일",
+    "owner": "파트원 C",
+    "ref": "C3",
+    "memo": "",
+    "sample": true
+   }
+  ],
   "holidays": [],
   "events": [
    {
