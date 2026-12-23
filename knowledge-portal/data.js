@@ -3,7 +3,6 @@ window.KB_DATA = {
  "categories": [
   {
    "name": "청약",
-   "flow": true,
    "subs": [
     "전자청약",
     "서면청약",
@@ -17,7 +16,6 @@ window.KB_DATA = {
   },
   {
    "name": "진단",
-   "flow": true,
    "subs": [
     "대상 선정",
     "진단 의뢰",
@@ -30,7 +28,6 @@ window.KB_DATA = {
   },
   {
    "name": "적부",
-   "flow": true,
    "subs": [
     "대상 선정",
     "적부 의뢰",
@@ -43,7 +40,6 @@ window.KB_DATA = {
   },
   {
    "name": "심사",
-   "flow": true,
    "subs": [
     "자동심사",
     "수기심사",
@@ -56,7 +52,6 @@ window.KB_DATA = {
   },
   {
    "name": "청약보험료",
-   "flow": true,
    "subs": [
     "보험료 산출",
     "입금·수납",
@@ -72,7 +67,6 @@ window.KB_DATA = {
   },
   {
    "name": "보험증권",
-   "flow": true,
    "subs": [
     "발행",
     "재발행",
@@ -84,13 +78,11 @@ window.KB_DATA = {
   },
   {
    "name": "정책보험",
-   "flow": false,
    "subs": [],
    "words": []
   },
   {
    "name": "신용정보원",
-   "flow": false,
    "subs": [
     "조회",
     "정보 등록",
@@ -102,7 +94,6 @@ window.KB_DATA = {
   },
   {
    "name": "코드관리",
-   "flow": false,
    "subs": [],
    "words": [
     "공통코드",
@@ -111,7 +102,6 @@ window.KB_DATA = {
   },
   {
    "name": "배치",
-   "flow": false,
    "subs": [
     "일배치",
     "월배치"
@@ -122,7 +112,6 @@ window.KB_DATA = {
   },
   {
    "name": "인터페이스",
-   "flow": false,
    "subs": [
     "대내 연계",
     "대외 연계"
@@ -169,7 +158,7 @@ window.KB_DATA = {
    "priority": true,
    "sample": true,
    "subs": [
-    "배치/일배치"
+    "배치>일배치"
    ]
   },
   {
@@ -204,7 +193,7 @@ window.KB_DATA = {
    "priority": true,
    "sample": true,
    "subs": [
-    "청약보험료/입금·수납"
+    "청약보험료>입금·수납"
    ]
   },
   {
@@ -237,8 +226,8 @@ window.KB_DATA = {
    "priority": false,
    "sample": true,
    "subs": [
-    "보험증권/발행",
-    "보험증권/재발행"
+    "보험증권>발행",
+    "보험증권>재발행"
    ]
   },
   {
@@ -269,7 +258,7 @@ window.KB_DATA = {
    "priority": false,
    "sample": true,
    "subs": [
-    "청약보험료/보험료 산출"
+    "청약보험료>보험료 산출"
    ]
   },
   {
@@ -302,7 +291,7 @@ window.KB_DATA = {
    "priority": true,
    "sample": true,
    "subs": [
-    "청약/철회·반송"
+    "청약>철회·반송"
    ]
   },
   {
@@ -334,7 +323,7 @@ window.KB_DATA = {
    "priority": false,
    "sample": true,
    "subs": [
-    "청약/철회·반송"
+    "청약>철회·반송"
    ]
   },
   {
@@ -427,8 +416,8 @@ window.KB_DATA = {
    "priority": false,
    "sample": true,
    "subs": [
-    "배치/일배치",
-    "인터페이스/대내 연계"
+    "배치>일배치",
+    "인터페이스>대내 연계"
    ]
   },
   {
@@ -459,8 +448,8 @@ window.KB_DATA = {
    "priority": false,
    "sample": true,
    "subs": [
-    "보험증권/발행",
-    "배치/일배치"
+    "보험증권>발행",
+    "배치>일배치"
    ]
   },
   {
@@ -492,7 +481,7 @@ window.KB_DATA = {
    "priority": true,
    "sample": true,
    "subs": [
-    "배치/일배치"
+    "배치>일배치"
    ]
   },
   {
@@ -524,7 +513,7 @@ window.KB_DATA = {
    "priority": false,
    "sample": true,
    "subs": [
-    "배치/월배치"
+    "배치>월배치"
    ]
   },
   {
@@ -561,7 +550,7 @@ window.KB_DATA = {
     4
    ],
    "subs": [
-    "청약보험료/보험료 산출"
+    "청약보험료>보험료 산출"
    ]
   },
   {
@@ -643,7 +632,7 @@ window.KB_DATA = {
    "priority": false,
    "sample": true,
    "subs": [
-    "청약/철회·반송"
+    "청약>철회·반송"
    ]
   },
   {
@@ -725,7 +714,7 @@ window.KB_DATA = {
    "priority": false,
    "sample": true,
    "subs": [
-    "청약보험료/입금·수납"
+    "청약보험료>입금·수납"
    ]
   },
   {
@@ -752,7 +741,7 @@ window.KB_DATA = {
    "priority": false,
    "sample": true,
    "subs": [
-    "진단/결과 수신"
+    "진단>결과 수신"
    ]
   },
   {
@@ -784,8 +773,8 @@ window.KB_DATA = {
    "priority": false,
    "sample": true,
    "subs": [
-    "신용정보원/조회",
-    "인터페이스/대외 연계"
+    "신용정보원>조회",
+    "인터페이스>대외 연계"
    ]
   }
  ],
