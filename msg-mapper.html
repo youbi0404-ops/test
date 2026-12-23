@@ -70,7 +70,7 @@ button{cursor:pointer}
 .row label{display:flex;align-items:center;gap:6px;color:var(--mute);font-weight:700;font-size:12.5px}
 select,input.num{border:1px solid var(--line);background:var(--panel2);border-radius:7px;padding:4px 7px;font-size:13px}
 input.num{width:80px;font-family:var(--mono)}
-select.root{font-family:var(--mono);min-width:220px;max-width:100%}
+select.root{font-family:var(--mono);min-width:min(220px,55vw);max-width:100%}
 textarea{width:100%;border:1px solid var(--line);background:var(--code-bg);border-radius:10px;padding:10px 12px;font:13px/1.55 var(--mono);resize:vertical}
 #msg{min-height:120px;word-break:break-all}
 #paste{min-height:140px}
@@ -110,7 +110,13 @@ td.key{font-family:var(--mono);font-size:12.5px;white-space:nowrap}
 td.val{font-family:var(--mono);font-size:13px;white-space:pre-wrap;word-break:break-all;min-width:160px}
 td.val mark{background:var(--mark);color:inherit;padding:0 1px;border-radius:2px}
 td.ko{min-width:120px}
-td.ko small{display:block;color:var(--mute);font-size:12px}
+td.ko{font-weight:600;white-space:nowrap}
+td.ko .nok{color:var(--faint);font-weight:400}
+td.key{color:var(--mute)}
+td.typ{font-family:var(--mono);font-size:12px;color:var(--faint);white-space:nowrap}
+td.gk{white-space:nowrap}
+td.gk .en{font-family:var(--mono);font-size:12px;color:var(--mute);font-weight:400;margin-left:4px}
+#tb tr:not(.grp):hover td{background:color-mix(in srgb,var(--accent) 6%,transparent)}
 td.num{font-family:var(--mono);font-size:12.5px;white-space:nowrap;color:var(--mute)}
 tr.grp td{background:var(--panel2);font-weight:700}
 tr.grp td.key{font-weight:700}
@@ -192,7 +198,7 @@ td.len input.ov{border-color:var(--accent);color:var(--accent);font-weight:700}
   <section class="card" style="margin-top:14px">
     <h3>항목별 값 <small id="tblSub"></small><span class="r"><button class="sbtn" id="copyTbl">표 복사 (엑셀)</button></span></h3>
     <div class="tblwrap"><table>
-      <thead><tr><th class="n">#</th><th>항목</th><th>한글명 · 설명</th><th>타입</th><th class="n">위치</th><th class="n">길이</th><th>값</th><th>숫자로 보면</th></tr></thead>
+      <thead><tr><th class="n">#</th><th>한글명</th><th>값</th><th>숫자로 보면</th><th>항목</th><th class="n">위치</th><th class="n">길이</th><th>타입</th></tr></thead>
       <tbody id="tb"><tr><td colspan="8" class="empty">VO를 올리고 전문을 붙여 넣으면 항목별로 나눠 보여 드립니다.</td></tr></tbody>
     </table></div>
   </section>
@@ -668,19 +674,23 @@ function render(R){
   let no = 0;
   const html = R.rows.map(function(r, idx){
     const pad = '<span class="ind" style="width:' + (r.depth * 16) + 'px"></span>';
-    const ko = (r.ko ? esc(r.ko) : '') + (r.desc && r.desc !== r.ko ? '<small>' + esc(r.desc.length > 90 ? r.desc.slice(0, 90) + '…' : r.desc) + '</small>' : '') + (r.from ? '<small>상위 클래스 ' + esc(r.from) + '</small>' : '');
+    // 한글명만 보여 주고, 주석 설명·상위 클래스는 마우스를 올리면 보이게
+    const tip = [r.desc && r.desc !== r.ko ? r.desc : '', r.from ? '상위 클래스 ' + r.from : ''].filter(Boolean).join('\n');
+    const koTxt = r.ko ? esc(r.ko) : '<span class="nok">' + esc(r.name) + '</span>';
+    const koAttr = tip ? ' title="' + esc(tip.length > 300 ? tip.slice(0, 300) + '…' : tip) + '"' : '';
     if (r.grp){
+      if (r.elem) return '<tr class="grp elem"><td class="n"></td><td colspan="7">' + pad + esc(r.name) + '</td></tr>';
       const cnt = r.arr ? ' <span class="cnt">× <input type="number" min="0" max="2000" data-cnt="' + esc(r.key) + '" value="' + r.n + '"> 건</span><span class="src">' + esc(r.src) + ' · 1건 ' + r.unit + unit + '</span>' : '<span class="src">' + r.unit + unit + '</span>';
-      if (r.elem) return '<tr class="grp elem"><td class="n"></td><td class="key">' + pad + esc(r.name) + '</td><td colspan="6"></td></tr>';
-      return '<tr class="grp"><td class="n"></td><td class="key">' + pad + '▾ ' + esc(r.name) + cnt + '</td><td class="ko">' + ko + '</td><td class="mono">' + esc(r.type) + '</td><td colspan="4"></td></tr>';
+      return '<tr class="grp"><td class="n"></td><td class="gk" colspan="3"' + koAttr + '>' + pad + '▾ ' + (r.ko ? esc(r.ko) : esc(r.name)) + cnt + '</td><td class="key">' + esc(r.name) + '</td><td colspan="2"></td><td class="typ">' + esc(r.type) + '</td></tr>';
     }
     no++;
     const cls = [!r.len ? 'unk' : '', r.val != null && r.got > r.len ? 'cut' : '', r.hid ? 'hid' : ''].join(' ');
     const val = r.val == null ? '<span style="color:var(--faint)">' + (has ? '—' : '') + '</span>' : '<mark>' + esc(r.val.replace(/\r\n/g, '↵↵').replace(/\n/g, '↵')) + '</mark>' + (r.val.length && !r.val.trim() ? ' <span style="color:var(--faint);font-family:var(--sans);font-size:12px">(공백)</span>' : '');
     const where = r.len ? (r.off + 1) + '~' + (r.off + r.len) : '';
-    return '<tr class="' + cls + '" data-r="' + idx + '"><td class="n">' + no + '</td><td class="key">' + pad + esc(r.name) + (r.hid ? '<span class="hidtag">VO에 없음</span>' : '') + '</td><td class="ko">' + ko + '</td><td class="mono">' + esc(r.type) + '</td>'
+    return '<tr class="' + cls + '" data-r="' + idx + '"><td class="n">' + no + '</td><td class="ko"' + koAttr + '>' + pad + koTxt + (r.hid ? '<span class="hidtag">VO에 없음</span>' : '') + '</td>'
+      + '<td class="val">' + val + '</td><td class="num">' + esc(numView(r)) + '</td><td class="key">' + esc(r.name) + '</td>'
       + '<td class="n mono">' + where + '</td><td class="n len">' + (r.hid ? '<span class="mono" title="위쪽 반복부 앞 숨은 건수 설정에서 바꿉니다">' + r.len + '</span>' : '<input type="number" min="0" data-len="' + esc(r.key) + '" value="' + (r.len || '') + '"' + (r.set ? ' class="ov" title="직접 고친 값 (원래 ' + (r.auto || '없음') + ')"' : r.asrc ? ' title="' + esc(r.asrc) + '에서 읽음"' : ' title="길이를 못 읽었습니다"') + '>') + '</td>'
-      + '<td class="val">' + val + '</td><td class="num">' + esc(numView(r)) + '</td></tr>';
+      + '<td class="typ">' + esc(r.type) + '</td></tr>';
   }).join('');
   $('tb').innerHTML = html || '<tr><td colspan="8" class="empty">항목이 없습니다.</td></tr>';
 
@@ -737,13 +747,13 @@ function copyText(text, msg){
 }
 $('copyTbl').addEventListener('click', function(){
   if (!last){ toast('표가 비어 있습니다'); return; }
-  const head = ['#', '항목', '한글명', '설명', '타입', '시작', '끝', '길이', '값', '숫자로 보면'];
+  const head = ['#', '한글명', '값', '숫자로 보면', '항목', '시작', '끝', '길이', '타입'];
   let no = 0;
   const lines = [head.join('\t')].concat(last.rows.map(function(r){
     if (r.elem) return null;
-    if (r.grp) return ['', r.key + (r.arr ? ' (' + r.n + '건)' : ''), r.ko, r.desc, r.type, '', '', '', '', ''].join('\t');
+    if (r.grp) return ['', (r.ko || r.name) + (r.arr ? ' (' + r.n + '건)' : ''), '', '', r.key, '', '', '', r.type].join('\t');
     no++;
-    return [no, r.key, r.ko, (r.desc || '').replace(/\t/g, ' '), r.type, r.len ? r.off + 1 : '', r.len ? r.off + r.len : '', r.len || '', r.val == null ? '' : "'" + r.val.replace(/[\t\r\n]/g, ' '), numView(r)].join('\t');
+    return [no, r.ko || '', r.val == null ? '' : "'" + r.val.replace(/[\t\r\n]/g, ' '), numView(r), r.key, r.len ? r.off + 1 : '', r.len ? r.off + r.len : '', r.len || '', r.type].join('\t');
   }).filter(function(x){ return x != null; }));
   copyText(lines.join('\n'), '엑셀에 붙여넣을 수 있게 복사했습니다');
 });
